@@ -1,6 +1,8 @@
 [submodule "FrontEnd"]
 	path = FrontEnd
 	url = https://lab.ssafy.com/specialized-pjt-e202/frontend.git
+	branch = release
 [submodule "BackEnd"]
 	path = BackEnd
 	url = https://lab.ssafy.com/specialized-pjt-e202/backend.git
+	branch = release
