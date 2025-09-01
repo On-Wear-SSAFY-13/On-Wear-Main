@@ -6,3 +6,7 @@
 	path = BackEnd
 	url = https://lab.ssafy.com/specialized-pjt-e202/backend.git
 	branch = release
+[submodule "Data"]
+	path = Data
+	url = https://lab.ssafy.com/specialized-pjt-e202/data.git
+	branch = release
