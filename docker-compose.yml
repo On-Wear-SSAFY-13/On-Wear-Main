@@ -1,0 +1,26 @@
+services:
+  frontend:
+    build:
+      context: ./FrontEnd
+      dockerfile: Dockerfile
+    volumes:
+      - dist-data:/app/dist   # build 결과 저장소
+
+  test-app:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: test_app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - dist-data:/usr/share/nginx/html:ro  # 같은 volume에서 서빙
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    restart: always
+    depends_on:
+      - frontend
+
+volumes:
+  dist-data:
+
