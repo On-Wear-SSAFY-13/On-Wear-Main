@@ -77,86 +77,51 @@
 ![MongoDB](https://img.shields.io/badge/mongodb-47A248.svg?style=for-the-badge&logo=mongodb&logoColor=white)
 
 ## 역할분배
-<head>
-<style>
-.team-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 20px 0;
-}
-.team-table td {
-    width: 33%;
-    text-align: center;
-    vertical-align: top;
-    padding: 20px;
-}
-.team-table img {
-    border-radius: 50%;
-    width: 140px;
-    height: 140px;
-    object-fit: cover;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-}
-.team-table a {
-    text-decoration: none;
-    color: inherit;
-    font-weight: bold;
-    display: inline-block;
-    margin-top: 10px;
-    font-size: 16px;
-}
-.team-table small {
-    display: block;
-    font-size: 14px;
-    color: #555;
-    margin-top: 5px;
-}
-</style>
-</head>
-
-<table class="team-table">
-    <tr>
-        <td> 
-            <a href="https://github.com/01seok">
-                <img src="submit-src/image-1.png" alt="이석재"/> <br>
-                🏋️‍♀️ 이석재 <small>(Team Leader, Backend)</small>
-            </a>
-        </td>
-        <td> 
-            <a href="https://github.com/gyudol">
-                <img src="submit-src/image-2.png" alt="이재훈"/> <br>
-                🍖 이재훈 <small>(AI, Infra)</small>
-            </a>
-        </td>
-        <td> 
-            <a href="https://github.com/0w0n2">
-                <img src="submit-src/image-3.png" alt="임성룡"/> <br>
-                👻 임성룡 <small>(AI, Backend)</small>
-            </a>
-        </td>
-    </tr>
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/01seok">
+        <img src="submit-src/image-1.png" alt="이석재" width="140"/><br>
+        🏋️‍♀️ <b>이석재</b><br>
+        <sub>(Team Leader, Backend)</sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/gyudol">
+        <img src="submit-src/image-2.png" alt="이재훈" width="140"/><br>
+        🍖 <b>이재훈</b><br>
+        <sub>(AI, Infra)</sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/0w0n2">
+        <img src="submit-src/image-3.png" alt="임성룡" width="140"/><br>
+        👻 <b>임성룡</b><br>
+        <sub>(AI, Backend)</sub>
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/OPENARMS1027">
+        <img src="submit-src/image-4.png" alt="이진모" width="140"/><br>
+        🍥 <b>이진모</b><br>
+        <sub>(Frontend Leader, Backend)</sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/soomkim00">
+        <img src="submit-src/image-5.png" alt="백종석" width="140"/><br>
+        🐶 <b>백종석</b><br>
+        <sub>(Frontend)</sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/??">
+        <img src="submit-src/image-6.png" alt="권주회" width="140"/><br>
+        🎨 <b>권주회</b><br>
+        <sub>(Frontend)</sub>
+      </a>
+    </td>
+  </tr>
 </table>
-
-<table class="team-table">
-    <tr>
-        <td> 
-            <a href="https://github.com/OPENARMS1027">
-                <img src="submit-src/image-4.png" alt="이진모"/> <br>
-                🍥 이진모 <small>(Frontend Leader, Backend)</small>
-            </a>
-        </td>
-        <td> 
-            <a href="https://github.com/soomkim00">
-                <img src="submit-src/image-5.png" alt="백종석"/> <br>
-                🐶 백종석 <small>(Frontend)</small>
-            </a>
-        </td>
-        <td> 
-            <a href="https://github.com/??">
-                <img src="submit-src/image-6.png" alt="권주회"/> <br>
-                🎨 권주회 <small>(Frontend)</small>
-            </a>
-        </td>
-    </tr>
-</table>
-
