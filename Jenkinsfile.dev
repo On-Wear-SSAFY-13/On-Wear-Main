@@ -74,4 +74,39 @@ pipeline {
             }
         }
     }
+
+    post {
+        success {
+            script {
+                withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                    mattermostSend(
+                        color: 'good',
+                        message: ":white_check_mark: **메인 파이프라인 성공**\n" +
+                                 "*Job*: `${env.JOB_NAME}`\n" +
+                                 "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n" +
+                                 "*Branch*: `${params.BRANCH_NAME}` / *Endpoint*: `${params.ENDPOINT}`",
+                        endpoint: MM_WEBHOOK
+                    )
+                }
+            }
+        }
+        failure {
+            script {
+                def errorMsg = env.ERROR_LOG ?: "로그 캡처 실패"
+                def logLink = "${env.BUILD_URL}consoleFull"
+
+                withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                    mattermostSend(
+                        color: 'danger',
+                        message: ":x: **메인 파이프라인 실패**\n" +
+                                 "*Job*: `${env.JOB_NAME}`\n" +
+                                 "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n\n" +
+                                 "```" + errorMsg + "```\n" +
+                                 ":page_facing_up: [전체 로그 보기](${logLink})",
+                        endpoint: MM_WEBHOOK
+                    )
+                }
+            }
+        }
+    }
 }
