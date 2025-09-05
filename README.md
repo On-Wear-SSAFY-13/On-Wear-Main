@@ -77,6 +77,7 @@
 ![MongoDB](https://img.shields.io/badge/mongodb-47A248.svg?style=for-the-badge&logo=mongodb&logoColor=white)
 
 ## 역할분배
+
 <style>
 .team-table {
     width: 100%;
