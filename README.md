@@ -88,7 +88,7 @@
       </a>
     </td>
     <td align="center">
-      <a href="https://github.com/gyudol">
+      <a href="https://github.com/DAN-MU-ZI">
         <img src="submit-src/image-2.png" alt="이재훈" width="140"/><br>
         🍖 <b>이재훈</b><br>
         <sub>(AI, Infra)</sub>
