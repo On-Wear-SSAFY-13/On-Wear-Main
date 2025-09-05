@@ -31,7 +31,7 @@ pipeline {
                     '''
                 }
 
-                withCredentials([usernamePassword(credentialsId: '	gitlab-main-dev-auth',
+                withCredentials([usernamePassword(credentialsId: 'gitlab-main-dev-auth',
                                                     usernameVariable: 'MAIN_USER',
                                                     passwordVariable: 'MAIN_PASS')]) {
                     sh '''
