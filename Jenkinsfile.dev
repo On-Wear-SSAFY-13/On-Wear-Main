@@ -1,0 +1,53 @@
+pipeline {
+    agent any
+
+    parameters {
+        string(name: 'BRANCH_NAME', defaultValue: 'develop', description: 'Branch to build')
+        string(name: 'ENDPOINT', defaultValue: 'frontend', description: 'Service endpoint (ex: frontend, backend)')
+    }
+
+    stages {
+        stage('Checkout & Update Subtree') {
+            steps {
+                checkout([
+                    $class: 'GitSCM',
+                    branches: [[name: "*/${params.BRANCH_NAME}"]],
+                    userRemoteConfigs: [[
+                        credentialsId: '	gitlab-main-dev-auth',
+                        url: 'https://lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git'
+                    ]]
+                ])
+
+                withCredentials([usernamePassword(credentialsId: 'gitlab-frontend-dev-auth',
+                                                  usernameVariable: 'FRONT_USER',
+                                                  passwordVariable: 'FRONT_PASS')]) {
+                    sh '''
+                        git checkout -B ${BRANCH_NAME} origin/${BRANCH_NAME}
+                        git config user.name "이재훈"
+                        git config user.email "dlwogns6818@lab.ssafy.com"
+
+                        # frontend subtree 갱신
+                        git subtree pull --prefix=frontend https://$FRONT_USER:$FRONT_PASS@lab.ssafy.com/specialized-pjt-e202/frontend.git ${BRANCH_NAME} || true
+                    '''
+                }
+
+                withCredentials([usernamePassword(credentialsId: '	gitlab-main-dev-auth',
+                                                    usernameVariable: 'MAIN_USER',
+                                                    passwordVariable: 'MAIN_PASS')]) {
+                    sh '''
+                        git push https://$MAIN_USER:$MAIN_PASS@lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git ${BRANCH_NAME}
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh '''
+                docker compose -f docker-compose.yml down
+                docker compose -f docker-compose.yml up -d --build
+                '''
+            }
+        }
+    }
+}
