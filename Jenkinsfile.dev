@@ -27,7 +27,7 @@ pipeline {
                         git config user.email "dlwogns6818@lab.ssafy.com"
 
                         # frontend subtree 갱신
-                        git subtree pull --prefix=frontend https://$FRONT_USER:$FRONT_PASS@lab.ssafy.com/specialized-pjt-e202/frontend.git ${BRANCH_NAME} || true
+                        git subtree pull --prefix=FrontEnd https://$FRONT_USER:$FRONT_PASS@lab.ssafy.com/specialized-pjt-e202/frontend.git ${BRANCH_NAME} || true
                     '''
                 }
 
