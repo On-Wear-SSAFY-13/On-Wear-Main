@@ -5,6 +5,8 @@ services:
       dockerfile: Dockerfile
     volumes:
       - dist-data:/app/dist   # build 결과 저장소
+    command: sh -c "npm run build"
+    restart: "no"
 
   test-app:
     build:
@@ -23,4 +25,3 @@ services:
 
 volumes:
   dist-data:
-

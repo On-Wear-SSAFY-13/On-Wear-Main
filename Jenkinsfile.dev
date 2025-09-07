@@ -20,6 +20,22 @@ pipeline {
             }
         }
 
+        stage('Prepare Env') {
+            when {
+                expression { params.ENDPOINT == 'frontend' }
+            }
+            steps {
+                withCredentials([file(credentialsId: 'frontend-env-file', variable: 'FRONT_ENV')]) {
+                    sh """
+                        cp $FRONT_ENV FrontEnd/.env
+                        echo '[INFO] Copied .env to FrontEnd/.env'
+                        ls -al FrontEnd/.env
+                        head -n 5 FrontEnd/.env   # 내용 일부 확인 (보안 때문에 전체 출력은 피하기)
+                    """
+                }
+            }
+        }
+
         stage('Update Subtree') {
             steps {
                 script {
