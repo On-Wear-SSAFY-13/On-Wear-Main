@@ -25,16 +25,28 @@ pipeline {
                 expression { params.ENDPOINT == 'frontend' }
             }
             steps {
-                withCredentials([file(credentialsId: 'frontend-env-file', variable: 'FRONT_ENV')]) {
-                    sh '''
-                    echo "[DEBUG] .env 복사 시작 (cat 사용)"
-                    cat "$FRONT_ENV" > FrontEnd/.env
-                    chmod 600 FrontEnd/.env
-                    ls -l FrontEnd/.env
-                    '''
+                dir('FrontEnd') {
+                    withCredentials([file(credentialsId: 'frontend-env-file', variable: 'FRONT_ENV')]) {
+                        sh '''
+                        echo "[DEBUG] Injecting .env file (withCredentials - file)"
+                        # Secret file 경로 확인
+                        ls -l "$FRONT_ENV"
+
+                        # Secret file 내용을 FrontEnd/.env 로 복사
+                        cp "$FRONT_ENV" .env
+
+                        # 권한 조정
+                        chmod 600 .env
+
+                        # 결과 확인
+                        ls -l .env
+                        head -n 5 .env || true
+                        '''
+                    }
                 }
             }
         }
+
 
 
         stage('Update Subtree') {
