@@ -32,7 +32,15 @@ pipeline {
                         # Secret file 경로 확인
                         ls -l "$FRONT_ENV"
 
-                        # Secret file 내용을 FrontEnd/.env 로 복사
+                        # FrontEnd 디렉토리 권한 보정
+                        echo "[DEBUG] FrontEnd permission before:"
+                        ls -ld .
+                        chmod u+w .
+                        chown $(id -u):$(id -g) .
+                        echo "[DEBUG] FrontEnd permission after:"
+                        ls -ld .
+
+                        # Secret file 내용을 .env 로 복사
                         cp "$FRONT_ENV" .env
 
                         # 권한 조정
@@ -46,6 +54,7 @@ pipeline {
                 }
             }
         }
+
 
 
 
