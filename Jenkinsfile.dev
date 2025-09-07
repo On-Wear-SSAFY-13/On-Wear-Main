@@ -25,28 +25,11 @@ pipeline {
                 expression { params.ENDPOINT == 'frontend' }
             }
             steps {
-                sh '''
-                echo "[DEBUG] 현재 유저: $(whoami)"
-                echo "[DEBUG] 현재 UID/GID: $(id -u):$(id -g)"
-                echo "[DEBUG] 워크스페이스 소유권:"
-                ls -ld .
-                echo "[DEBUG] FrontEnd 디렉토리 상태:"
-                ls -ld FrontEnd || true
-                mkdir -p FrontEnd
-                # 권한 변경 시도
-                chown -R jenkins:jenkins .
-                echo "[DEBUG] 권한 변경 후 FrontEnd 상태:"
-                ls -ld FrontEnd
-                '''
                 withCredentials([file(credentialsId: 'frontend-env-file', variable: 'FRONT_ENV')]) {
                     sh '''
-                    echo "[DEBUG] FRONT_ENV 파일 경로: $FRONT_ENV"
-                    ls -l $FRONT_ENV
-                    echo "[DEBUG] FrontEnd 쓰기 권한 확인:"
-                    touch FrontEnd/testfile && ls -l FrontEnd/testfile
-                    echo "[DEBUG] .env 복사 시작"
-                    cp "$FRONT_ENV" FrontEnd/.env
-                    echo "[DEBUG] .env 복사 완료"
+                    echo "[DEBUG] .env 복사 시작 (cat 사용)"
+                    cat "$FRONT_ENV" > FrontEnd/.env
+                    chmod 600 FrontEnd/.env
                     ls -l FrontEnd/.env
                     '''
                 }
