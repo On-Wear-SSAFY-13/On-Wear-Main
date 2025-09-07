@@ -25,13 +25,13 @@ pipeline {
                 expression { params.ENDPOINT == 'frontend' }
             }
             steps {
+                sh '''
+                mkdir -p FrontEnd
+                # 워크스페이스 전체를 jenkins:jenkins 로 맞춤
+                chown -R jenkins:jenkins .
+                '''
                 withCredentials([file(credentialsId: 'frontend-env-file', variable: 'FRONT_ENV')]) {
-                    sh """
-                        cp $FRONT_ENV FrontEnd/.env
-                        echo '[INFO] Copied .env to FrontEnd/.env'
-                        ls -al FrontEnd/.env
-                        head -n 5 FrontEnd/.env   # 내용 일부 확인 (보안 때문에 전체 출력은 피하기)
-                    """
+                    sh 'cp "$FRONT_ENV" FrontEnd/.env'
                 }
             }
         }
