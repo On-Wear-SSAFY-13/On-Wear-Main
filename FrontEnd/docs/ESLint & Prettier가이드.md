@@ -8,12 +8,14 @@
 **Prettier**: 코드 포맷팅 (스타일 통일)
 
 ### 주요 역할 분담
+
 - **ESLint**: 버그 방지, 베스트 프랙티스 강제
 - **Prettier**: 코드 스타일 통일, 가독성 향상
 
 ## 📦 설치 & 설정
 
 ### 1. 패키지 설치
+
 ### (이미 패키지 설치를 해놨으므로 팀원들은 npm install만 하셔도 됩니다.)
 
 ```bash
@@ -30,17 +32,19 @@ npm install --save-dev @typescript-eslint/eslint-plugin @typescript-eslint/parse
 ### 2. 설정 파일
 
 **ESLint 설정** (`eslint.config.js`):
+
 ```javascript
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config([
   js.configs.recommended,
-  tseslint.configs.recommended
+  tseslint.configs.recommended,
 ])
 ```
 
 **Prettier 설정** (`.prettierrc`):
+
 ```json
 {
   "useTabs": false,
@@ -88,6 +92,7 @@ npm run format:check
 ### IDE 자동화 (VS Code)
 
 `.vscode/settings.json`:
+
 ```json
 {
   "editor.formatOnSave": true,
@@ -110,12 +115,14 @@ npm run format:check
 ### 통합 이슈
 
 **1. ESLint vs Prettier 충돌**
+
 ```bash
 # eslint-config-prettier 설치 확인
 npm install --save-dev eslint-config-prettier
 ```
 
 **2. 파일이 계속 변경됨**
+
 ```bash
 # 설정 불일치, .prettierrc와 .eslintrc 확인 필요
 npm run format && npm run lint:fix
@@ -129,7 +136,7 @@ npm run format && npm run lint:fix
 # ESLint 설정 확인
 npx eslint --print-config src/App.tsx
 
-# Prettier 설정 확인  
+# Prettier 설정 확인
 npx prettier --find-config-path src/App.tsx
 
 # 특정 파일 검사
