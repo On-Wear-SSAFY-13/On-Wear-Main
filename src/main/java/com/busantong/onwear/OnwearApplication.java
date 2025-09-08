@@ -1,21 +1,15 @@
 package com.busantong.onwear;
 
 import io.awspring.cloud.autoconfigure.s3.S3AutoConfiguration;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration;
-import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration;
 
-// todo: DB 올라가고 나면 제거
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
+
+// todo: MySQL, S3 연동될 때까지 자동 설정 꺼둠
 @SpringBootApplication(exclude = {
-		DataSourceAutoConfiguration.class,
-		S3AutoConfiguration.class,
-		MongoAutoConfiguration.class,
-		MongoDataAutoConfiguration.class,
-		RedisAutoConfiguration.class
+	DataSourceAutoConfiguration.class,
+	S3AutoConfiguration.class,
 })
 public class OnwearApplication {
 
