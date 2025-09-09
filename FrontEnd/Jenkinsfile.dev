@@ -26,7 +26,10 @@ pipeline {
 
                 script {
                     try {
-                        sh 'docker build -t frontend:latest .'
+                        sh '''
+                        docker build -t frontend .
+                        docker run --rm frontend
+                        '''
                     } catch (Exception e) {
                         env.ERROR_LOG = e.getMessage()
                         throw e
