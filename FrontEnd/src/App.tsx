@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import FittingRoom from './features/fitting/pages/FittingRoom'
 
-function App() {
+function HomePage() {
   const [count, setCount] = useState(0)
 
   return (
@@ -29,6 +31,17 @@ function App() {
         API URL: <code>{import.meta.env.VITE_API_URL}</code>
       </p>
     </>
+  )
+}
+
+function App() {
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/fittingroom" element={<FittingRoom />} />
+      </Routes>
+    </Router>
   )
 }
 
