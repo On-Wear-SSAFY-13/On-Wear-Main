@@ -20,7 +20,7 @@ pipeline {
             }
         }
 
-        stage('Prepare Env') {
+        stage('Prepare Env (Frontend)') {
             when {
                 expression { params.ENDPOINT == 'frontend' }
             }
@@ -28,20 +28,24 @@ pipeline {
                 dir('FrontEnd') {
                     withCredentials([file(credentialsId: 'frontend-env-file', variable: 'FRONT_ENV')]) {
                         sh '''
-                        echo "[DEBUG] Injecting .env file (withCredentials - file)"
-                        # Secret file 경로 확인
-                        ls -l "$FRONT_ENV"
-
-                        # FrontEnd 디렉토리 권한 보정
-                        echo "[DEBUG] FrontEnd permission before:"
-                        ls -ld .
-                        chmod u+w .
-                        chown $(id -u):$(id -g) .
-                        echo "[DEBUG] FrontEnd permission after:"
-                        ls -ld .
-
-                        # Secret file 내용을 .env 로 복사
+                        echo "[DEBUG] Injecting .env file for frontend"
                         cp "$FRONT_ENV" .env
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Prepare Env (Backend)') {
+            when {
+                expression { params.ENDPOINT == 'backend' }
+            }
+            steps {
+                dir('BackEnd') {
+                    withCredentials([file(credentialsId: 'backend-env-file', variable: 'BACK_ENV')]) {
+                        sh '''
+                        echo "[DEBUG] Injecting .env file for backend"
+                        cp "$BACK_ENV" .env
                         '''
                     }
                 }

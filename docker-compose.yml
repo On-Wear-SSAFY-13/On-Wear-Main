@@ -21,6 +21,17 @@ services:
     depends_on:
       - frontend
 
+  backend:
+    build:
+      context: ./BackEnd
+      dockerfile: Dockerfile
+    env_file:
+      - ./BackEnd/.env
+    ports:
+      - "8080:8080"   # 필요 포트 매핑 (예시)
+    depends_on:
+      - mysql
+
   mysql:
     build:
       context: ./db
