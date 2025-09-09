@@ -8,9 +8,6 @@ spring:
   application:
     name: onwear
 
-  config:
-    import: optional:file:.env[.properties]
-
   servlet:
     multipart:
       max-file-size: 10MB

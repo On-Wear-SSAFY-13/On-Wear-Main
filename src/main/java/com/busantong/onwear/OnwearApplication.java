@@ -8,5 +8,4 @@ public class OnwearApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(OnwearApplication.class, args);
 	}
-
 }
