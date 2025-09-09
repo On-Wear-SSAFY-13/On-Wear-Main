@@ -28,6 +28,12 @@ spring:
       hibernate:
         format_sql: true
 
+  # MongoDB
+  data:
+    mongodb:
+      uri: ${MONGO_URI}
+      database: ${MONGO_DB_NAME}
+
   # AWS S3
   cloud:
     aws:
