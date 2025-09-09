@@ -42,7 +42,7 @@ pipeline {
 
                         # Secret file 내용을 .env 로 복사
                         cp "$FRONT_ENV" .env
-                        ```
+                        '''
                     }
                 }
             }
