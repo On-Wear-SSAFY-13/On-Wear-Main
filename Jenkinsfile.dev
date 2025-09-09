@@ -29,6 +29,9 @@ pipeline {
                     withCredentials([file(credentialsId: 'frontend-env-file', variable: 'FRONT_ENV')]) {
                         sh '''
                         echo "[DEBUG] Injecting .env file for frontend"
+                        chmod u+w .
+                        chown $(id -u):$(id -g) .
+
                         cp "$FRONT_ENV" .env
                         '''
                     }
@@ -45,6 +48,9 @@ pipeline {
                     withCredentials([file(credentialsId: 'backend-env-file', variable: 'BACK_ENV')]) {
                         sh '''
                         echo "[DEBUG] Injecting .env file for backend"
+                        chmod u+w .
+                        chown $(id -u):$(id -g) .
+
                         cp "$BACK_ENV" .env
                         '''
                     }
