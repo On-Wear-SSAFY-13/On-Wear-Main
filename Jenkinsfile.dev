@@ -78,6 +78,10 @@ pipeline {
                                                           usernameVariable: 'BACK_USER',
                                                           passwordVariable: 'BACK_PASS')]) {
                             sh """
+                                git checkout -B ${params.BRANCH_NAME} origin/${params.BRANCH_NAME}
+                                git config user.name "이재훈"
+                                git config user.email "dlwogns6818@lab.ssafy.com"
+
                                 git subtree pull --prefix=BackEnd https://$BACK_USER:$BACK_PASS@lab.ssafy.com/specialized-pjt-e202/backend.git ${params.BRANCH_NAME} -m "Update backend subtree from ${params.BRANCH_NAME}"
                             """
                         }
