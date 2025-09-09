@@ -98,13 +98,17 @@ pipeline {
         stage('Deploy') {
             steps {
                 script {
-                    if (params.ENDPOINT == 'frontend') {
-                        sh "docker compose -f docker-compose.yml up -d --build frontend"
-                    } else if (params.ENDPOINT == 'backend') {
-                        sh "docker compose -f docker-compose.yml up -d --build backend"
-                    } else {
-                        sh "docker compose -f docker-compose.yml up -d --build"
-                    }
+                if (params.ENDPOINT == 'frontend') {
+                    sh """
+                    docker compose -f docker-compose.yml build frontend
+                    docker compose -f docker-compose.yml run --rm frontend sh -lc 'npm ci && npm run build && cp -r dist/* /app/dist/'
+                    docker compose -f docker-compose.yml up -d test-app
+                    """
+                } else if (params.ENDPOINT == 'backend') {
+                    sh "docker compose -f docker-compose.yml up -d --build backend"
+                } else {
+                    sh "docker compose -f docker-compose.yml up -d --build"
+                }
                 }
             }
         }

@@ -5,6 +5,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - dist-data:/app/dist   # build 결과 저장소
+    command: sh -lc "npm ci && npm run build && cp -r dist/* /app/dist/"
 
   test-app:
     build:
