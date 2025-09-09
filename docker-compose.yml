@@ -27,8 +27,6 @@ services:
       dockerfile: Dockerfile
     env_file:
       - ./BackEnd/.env
-    ports:
-      - "8080:8080"   # 필요 포트 매핑 (예시)
     depends_on:
       - mysql
 
