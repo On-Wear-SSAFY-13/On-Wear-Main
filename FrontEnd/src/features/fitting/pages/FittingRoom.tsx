@@ -11,13 +11,20 @@ const FittingRoom: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'wishlist' | 'mycodi'>('wishlist')
   const [currentPage, setCurrentPage] = useState(1)
   const [showUploadModal, setShowUploadModal] = useState(false)
-  const [mannequinImage, setMannequinImage] = useState<string>(defaultMannequinImage)
+  const [mannequinImage, setMannequinImage] = useState<string>(
+    defaultMannequinImage,
+  )
   const [isDragOver, setIsDragOver] = useState(false)
   const [currentAvatarIndex, setCurrentAvatarIndex] = useState(0)
   const [savedCodiImages, setSavedCodiImages] = useState<string[]>([])
 
   // 아바타 이미지 배열
-  const avatarImages = [defaultMannequinImage1, defaultMannequinImage, defaultMannequinImage3, defaultMannequinImage4]
+  const avatarImages = [
+    defaultMannequinImage1,
+    defaultMannequinImage,
+    defaultMannequinImage3,
+    defaultMannequinImage4,
+  ]
 
   const itemsPerPage = 12
   const maxPages = 10
@@ -26,14 +33,14 @@ const FittingRoom: React.FC = () => {
   const wishlistItems = Array.from({ length: 120 }, (_, index) => ({
     id: index + 1,
     image: clothingImage,
-    type: 'clothing'
+    type: 'clothing',
   }))
 
   // 내 코디 목록 더미 데이터 (120개 - 10페이지)
   const myCodiItems = Array.from({ length: 120 }, (_, index) => ({
     id: index + 1,
-    image: index === 0 && savedCodiImages.length > 0 ? savedCodiImages[0] : codiImage,
-    type: 'codi'
+    image: index < savedCodiImages.length ? savedCodiImages[index] : codiImage,
+    type: 'codi',
   }))
 
   const getCurrentItems = () => {
@@ -100,7 +107,7 @@ const FittingRoom: React.FC = () => {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
     setIsDragOver(false)
-    
+
     const files = Array.from(e.dataTransfer.files)
     if (files.length > 0) {
       processUploadedFile(files[0])
@@ -108,28 +115,34 @@ const FittingRoom: React.FC = () => {
   }
 
   const handleLeftArrow = () => {
-    const newIndex = currentAvatarIndex === 0 ? avatarImages.length - 1 : currentAvatarIndex - 1
+    const newIndex =
+      currentAvatarIndex === 0
+        ? avatarImages.length - 1
+        : currentAvatarIndex - 1
     setCurrentAvatarIndex(newIndex)
     setMannequinImage(avatarImages[newIndex])
   }
 
   const handleRightArrow = () => {
-    const newIndex = currentAvatarIndex === avatarImages.length - 1 ? 0 : currentAvatarIndex + 1
+    const newIndex =
+      currentAvatarIndex === avatarImages.length - 1
+        ? 0
+        : currentAvatarIndex + 1
     setCurrentAvatarIndex(newIndex)
     setMannequinImage(avatarImages[newIndex])
   }
 
   const handleSaveClick = () => {
     // 현재 마네킹 이미지를 저장된 코디 목록에 추가
-    setSavedCodiImages(prev => {
+    setSavedCodiImages((prev) => {
       const newImages = [mannequinImage, ...prev]
       return newImages.slice(0, 10) // 최대 10개까지만 저장
     })
-    
+
     // 내코디 목록 탭으로 자동 전환하여 사용자가 저장된 결과를 확인할 수 있도록 함
     setActiveTab('mycodi')
     setCurrentPage(1)
-    
+
     alert('코디가 저장되었습니다!')
   }
   return (
@@ -148,7 +161,7 @@ const FittingRoom: React.FC = () => {
             </NavigationButtons>
             <PhotoGallery>
               {avatarImages.map((image, index) => (
-                <PhotoThumbnail 
+                <PhotoThumbnail
                   key={index}
                   $imageUrl={image}
                   $isActive={index === currentAvatarIndex}
@@ -169,21 +182,36 @@ const FittingRoom: React.FC = () => {
         <SidePanel>
           <TabContainer>
             <TabButtons>
-              <Tab $active={activeTab === 'wishlist'} onClick={() => handleTabClick('wishlist')}>찜 목록</Tab>
-              <Tab $active={activeTab === 'mycodi'} onClick={() => handleTabClick('mycodi')}>내 코디 목록</Tab>
+              <Tab
+                $active={activeTab === 'wishlist'}
+                onClick={() => handleTabClick('wishlist')}
+              >
+                찜 목록
+              </Tab>
+              <Tab
+                $active={activeTab === 'mycodi'}
+                onClick={() => handleTabClick('mycodi')}
+              >
+                내 코디 목록
+              </Tab>
             </TabButtons>
           </TabContainer>
           <ClothingGrid>
             {getCurrentItems().map((item) => (
               <ClothingItem key={item.id}>
-                <ClothingImage style={{
-                  backgroundImage: `url(${item.image})`
-                }} />
+                <ClothingImage
+                  style={{
+                    backgroundImage: `url(${item.image})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    backgroundRepeat: 'no-repeat',
+                  }}
+                />
               </ClothingItem>
             ))}
           </ClothingGrid>
           <Pagination>
-            <PaginationButton 
+            <PaginationButton
               disabled={currentPage === 1}
               onClick={() => handlePageChange(currentPage - 1)}
             >
@@ -198,7 +226,7 @@ const FittingRoom: React.FC = () => {
                 {index + 1}
               </PageNumber>
             ))}
-            <PaginationButton 
+            <PaginationButton
               disabled={currentPage === getTotalPages()}
               onClick={() => handlePageChange(currentPage + 1)}
             >
@@ -230,10 +258,9 @@ const FittingRoom: React.FC = () => {
               <UploadLabel htmlFor="fileInput">
                 <UploadIcon>📁</UploadIcon>
                 <UploadText>
-                  {isDragOver 
-                    ? '파일을 여기에 놓으세요' 
-                    : '클릭하여 이미지를 선택하거나 파일을 드래그하세요'
-                  }
+                  {isDragOver
+                    ? '파일을 여기에 놓으세요'
+                    : '클릭하여 이미지를 선택하거나 파일을 드래그하세요'}
                 </UploadText>
                 <UploadSubtext>JPG, PNG 파일만 업로드 가능합니다</UploadSubtext>
               </UploadLabel>
@@ -246,26 +273,24 @@ const FittingRoom: React.FC = () => {
 }
 
 const FittingRoomContainer = styled.div`
-  width: 90%;
-  height: 90%;
-  margin: 0 auto;
+  width: 100%; /* 전체 너비 사용 */
+  height: 100vh; /* 전체 뷰포트 높이 - GlobalStyles에서 body padding-top으로 헤더 오프셋 처리 */
+  margin: 0;
   background-color: #ffffff;
-  border: 1px solid #cac4d0;
-  border-radius: 18px;
+  border: none; /* 테두리 완전 제거 */
+  border-radius: 0; /* 모서리 둥글기 제거 */
   overflow: hidden;
   position: relative;
 
-  @media (max-width: 968px) {
+  @media (max-width: 1200px) {
     width: 100%;
-    max-width: 905px;
     height: auto;
-    min-height: 680px;
+    min-height: calc(100vh - 76px);
   }
 
   @media (max-width: 768px) {
-    border-radius: 0;
-    border: none;
-    height: 100vh;
+    width: 100%;
+    height: calc(100vh - 76px);
     min-height: auto;
   }
 `
@@ -273,12 +298,13 @@ const FittingRoomContainer = styled.div`
 const MainContent = styled.div`
   display: flex;
   width: 100%;
-  height: 680px;
+  height: 100%; /* 부모 컨테이너의 높이를 그대로 사용 */
+  min-height: 800px; /* 최소 높이 설정 */
 
   @media (max-width: 768px) {
     flex-direction: column;
     height: auto;
-    min-height: 100vh;
+    min-height: calc(100vh - 76px);
   }
 `
 
@@ -300,7 +326,10 @@ const ModelSection = styled.div`
 const ModelFrame = styled.div`
   position: relative;
   width: 100%;
-  height: 520px;
+  height: calc(
+    100vh - 200px
+  ); /* 버튼을 위한 공간 확보 (헤더는 GlobalStyles에서 처리) */
+  max-height: calc(100vh - 200px);
   background-color: #f8f8f8;
   border-radius: 20px;
   display: flex;
@@ -323,7 +352,7 @@ const ModelFrame = styled.div`
 const ModelImage = styled.div<{ $imageUrl: string }>`
   width: 100%;
   height: 100%;
-  background-image: url(${props => props.$imageUrl});
+  background-image: url(${(props) => props.$imageUrl});
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
@@ -377,15 +406,25 @@ const PhotoGallery = styled.div`
   z-index: 10;
 `
 
-const PhotoThumbnail = styled.div<{ $isEmpty?: boolean; $imageUrl?: string; $isActive?: boolean }>`
+const PhotoThumbnail = styled.div<{
+  $isEmpty?: boolean
+  $imageUrl?: string
+  $isActive?: boolean
+}>`
   width: 32px;
   height: 43px;
-  background-color: ${props => props.$isEmpty ? '#ffffff' : '#e0e0e0'};
-  background-image: ${props => props.$isEmpty ? 'none' : props.$imageUrl ? `url(${props.$imageUrl})` : `url(${defaultMannequinImage})`};
+  background-color: ${(props) => (props.$isEmpty ? '#ffffff' : '#e0e0e0')};
+  background-image: ${(props) =>
+    props.$isEmpty
+      ? 'none'
+      : props.$imageUrl
+        ? `url(${props.$imageUrl})`
+        : `url(${defaultMannequinImage})`};
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  border: 2px solid ${props => props.$isActive ? '#404040' : 'rgba(0, 0, 0, 0.69)'};
+  border: 2px solid
+    ${(props) => (props.$isActive ? '#404040' : 'rgba(0, 0, 0, 0.69)')};
   border-radius: 5px;
   cursor: pointer;
   transition: border-color 0.2s ease;
@@ -399,7 +438,11 @@ const ActionButtons = styled.div`
   display: flex;
   gap: 17px;
   justify-content: center;
-  margin-top: 8px;
+  margin-top: 16px;
+  padding: 12px 0;
+  position: sticky; /* 고정 위치로 항상 보이게 */
+  bottom: 20px;
+  z-index: 10;
 `
 
 const UploadButton = styled.button`
@@ -490,12 +533,12 @@ const Tab = styled.button<{ $active?: boolean }>`
   height: 25px;
   border: none;
   border-radius: 100px;
-  background: ${props => props.$active ? '#ededed' : 'transparent'};
-  color: ${props => props.$active ? '#404040' : '#8c8c8c'};
+  background: ${(props) => (props.$active ? '#ededed' : 'transparent')};
+  color: ${(props) => (props.$active ? '#404040' : '#8c8c8c')};
   font-family: 'SF Pro', sans-serif;
-  font-weight: ${props => props.$active ? 590 : 510};
+  font-weight: ${(props) => (props.$active ? 590 : 510)};
   font-size: 10px;
-  letter-spacing: ${props => props.$active ? '-0.1px' : '0px'};
+  letter-spacing: ${(props) => (props.$active ? '-0.1px' : '0px')};
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
@@ -503,20 +546,24 @@ const Tab = styled.button<{ $active?: boolean }>`
   justify-content: center;
 
   &:hover {
-    background: ${props => props.$active ? '#ededed' : 'rgba(237, 237, 237, 0.3)'};
+    background: ${(props) =>
+      props.$active ? '#ededed' : 'rgba(237, 237, 237, 0.3)'};
   }
 `
 
 const ClothingGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(4, 1fr); /* 4열로 설정 */
+  grid-template-rows: repeat(3, 1fr); /* 3행으로 설정 */
+  gap: 16px; /* 적절한 간격 */
   overflow-y: auto;
   flex: 1;
-  height: calc(100vh - 250px);
-  max-height: 420px;
-  padding: 8px;
-  padding-right: 12px;
+  height: calc(100vh - 250px); /* GlobalStyles에서 헤더 오프셋 처리 */
+  max-height: 450px; /* 3행에 맞게 높이 조정 */
+  padding: 16px;
+  padding-right: 20px;
+  align-items: stretch; /* 각 행의 높이를 균등하게 */
+  justify-items: center;
 
   &::-webkit-scrollbar {
     width: 6px;
@@ -538,27 +585,36 @@ const ClothingGrid = styled.div`
 
   @media (max-width: 768px) {
     grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(4, 1fr);
     gap: 14px;
     max-height: none;
-    padding: 6px;
+    padding: 12px;
   }
 
   @media (max-width: 480px) {
     grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(6, 1fr);
     gap: 12px;
-    padding: 4px;
+    padding: 8px;
   }
 `
 
 const ClothingItem = styled.div`
+  width: 100%;
+  max-width: 110px; /* 4열에 맞게 최대 크기 조정 */
   aspect-ratio: 82/120;
   border-radius: 13px;
   overflow: hidden;
   cursor: pointer;
   transition: transform 0.2s ease;
+  position: relative;
+  display: flex;
+  flex-shrink: 0; /* 크기 축소 방지 */
+  box-sizing: border-box;
 
   &:hover {
-    transform: scale(1.05);
+    transform: scale(1.02); /* 겹침 방지를 위해 더 작은 확대 */
+    z-index: 10;
   }
 `
 
@@ -569,8 +625,12 @@ const ClothingImage = styled.div`
   background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="%23f0f0f0"/><path d="M20 15l5 5-5 5-5-5z" fill="%23ccc"/></svg>');
   background-repeat: no-repeat;
   background-position: center;
-  background-size: 110px;
+  background-size: cover; /* 이미지가 컨테이너를 완전히 채우도록 설정 */
   border-radius: 13px;
+  position: relative; /* 명시적인 positioning */
+  display: block; /* 블록 레벨 요소 */
+  box-sizing: border-box; /* 박스 모델 명시 */
+  z-index: 1; /* 스택 순서 명시 */
 `
 
 const Pagination = styled.div`
@@ -610,21 +670,21 @@ const PaginationButton = styled.button`
 const PageNumber = styled.button<{ $active?: boolean }>`
   width: 32px;
   height: 32px;
-  border: 1px solid ${props => props.$active ? '#404040' : '#ddd'};
-  background: ${props => props.$active ? '#404040' : '#fff'};
-  color: ${props => props.$active ? '#fff' : '#666'};
+  border: 1px solid ${(props) => (props.$active ? '#404040' : '#ddd')};
+  background: ${(props) => (props.$active ? '#404040' : '#fff')};
+  color: ${(props) => (props.$active ? '#fff' : '#666')};
   border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   font-size: 14px;
-  font-weight: ${props => props.$active ? '600' : '400'};
+  font-weight: ${(props) => (props.$active ? '600' : '400')};
   transition: all 0.2s ease;
 
   &:hover {
-    background: ${props => props.$active ? '#333' : '#f5f5f5'};
-    border-color: ${props => props.$active ? '#333' : '#999'};
+    background: ${(props) => (props.$active ? '#333' : '#f5f5f5')};
+    border-color: ${(props) => (props.$active ? '#333' : '#999')};
   }
 `
 
@@ -683,16 +743,18 @@ const CloseButton = styled.button`
 `
 
 const UploadArea = styled.div<{ $isDragOver?: boolean }>`
-  border: 2px dashed ${props => props.$isDragOver ? '#404040' : '#ddd'};
+  border: 2px dashed ${(props) => (props.$isDragOver ? '#404040' : '#ddd')};
   border-radius: 8px;
   padding: 40px 20px;
   text-align: center;
   transition: all 0.2s ease;
-  background-color: ${props => props.$isDragOver ? 'rgba(64, 64, 64, 0.05)' : 'transparent'};
+  background-color: ${(props) =>
+    props.$isDragOver ? 'rgba(64, 64, 64, 0.05)' : 'transparent'};
 
   &:hover {
-    border-color: ${props => props.$isDragOver ? '#404040' : '#999'};
-    background-color: ${props => props.$isDragOver ? 'rgba(64, 64, 64, 0.05)' : 'rgba(0, 0, 0, 0.02)'};
+    border-color: ${(props) => (props.$isDragOver ? '#404040' : '#999')};
+    background-color: ${(props) =>
+      props.$isDragOver ? 'rgba(64, 64, 64, 0.05)' : 'rgba(0, 0, 0, 0.02)'};
   }
 `
 

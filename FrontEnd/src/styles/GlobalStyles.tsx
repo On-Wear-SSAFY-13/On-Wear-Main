@@ -61,6 +61,7 @@ const GlobalStyles = () => (
 
       body {
         font-family: 'NanumSquare', sans-serif;
+        padding-top: 76px; /* 고정 헤더를 위한 전역 오프셋 */
       }
 
       [lang='en'] {

@@ -1,1 +1,1 @@
-export { default as FittingRoom } from './FittingRoom'
+export { default as FittingRoom } from '@/features/fitting/pages/FittingRoom'
