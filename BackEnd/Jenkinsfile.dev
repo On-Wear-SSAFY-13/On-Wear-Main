@@ -99,7 +99,7 @@ pipeline {
                 script {
                     echo "하위 모듈 merge 완료 → 상위 모듈 Job 호출"
                     // 상위 모듈 Job 실행 (wait: false 로 비동기 실행 가능)
-                    build job: 'main-deploy-job',
+                    build job: 'main-deploy',
                     parameters: [string(name: 'BRANCH_NAME', value: 'develop'), string(name: 'ENDPOINT', value: 'backend')],
                     wait: false
                 }
