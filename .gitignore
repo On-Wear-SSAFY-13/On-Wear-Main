@@ -47,3 +47,6 @@ out/
 
 ### Mac ###
 .DS_Store
+/gradle/
+gradlew
+gradlew.bat
