@@ -65,7 +65,7 @@ pipeline {
             steps {
                 script {
                     if (params.ENDPOINT == 'frontend') {
-                        withCredentials([usernamePassword(credentialsId: 'gitlab-frontend-dev-auth',
+                        withCredentials([usernamePassword(credentialsId: 'front-repo-auth',
                                                           usernameVariable: 'FRONT_USER',
                                                           passwordVariable: 'FRONT_PASS')]) {
                             sh """
@@ -77,7 +77,7 @@ pipeline {
                             """
                         }
                     } else if (params.ENDPOINT == 'backend') {
-                        withCredentials([usernamePassword(credentialsId: 'gitlab-backend-dev-auth',
+                        withCredentials([usernamePassword(credentialsId: 'back-repo-auth',
                                                           usernameVariable: 'BACK_USER',
                                                           passwordVariable: 'BACK_PASS')]) {
                             sh """
@@ -95,7 +95,7 @@ pipeline {
 
         stage('Push') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'gitlab-main-dev-auth',
+                withCredentials([usernamePassword(credentialsId: 'main-repo-auth',
                                                   usernameVariable: 'MAIN_USER',
                                                   passwordVariable: 'MAIN_PASS')]) {
                     sh """
