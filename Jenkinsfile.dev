@@ -39,25 +39,24 @@ pipeline {
             }
         }
 
-        stage('Prepare Env (Backend)') {
-            when {
-                expression { params.ENDPOINT == 'backend' }
-            }
+        stage('Prepare Env (Frontend)') {
+            when { expression { params.ENDPOINT == 'frontend' } }
             steps {
-                dir('BackEnd') {
-                    withCredentials([file(credentialsId: 'backend-env-file', variable: 'BACK_ENV')]) {
+                dir('FrontEnd') {
+                    withCredentials([file(credentialsId: 'frontend-env-file', variable: 'FRONT_ENV')]) {
                         sh '''
-                        echo "[DEBUG] Injecting .env file for backend"
+                        echo "[DEBUG] Injecting .env file for frontend"
+                        rm -f .env
                         chmod u+w .
-                        chown $(id -u):$(id -g) .
-
-                        cp "$BACK_ENV" .env
+                        chown -R $(id -u):$(id -g) .
+                        cp "$FRONT_ENV" .env
                         chmod 600 .env
                         '''
                     }
                 }
             }
         }
+
 
 
 
