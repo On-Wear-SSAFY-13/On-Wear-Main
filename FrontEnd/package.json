@@ -52,6 +52,9 @@
     "typescript-eslint": "^8.41.0",
     "vite": "^7.1.2"
   },
+  "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "4.25.0"
+  },
   "lint-staged": {
     "*.{js,cjs,mjs,ts,tsx,json,css,md}": [
       "prettier --write",
