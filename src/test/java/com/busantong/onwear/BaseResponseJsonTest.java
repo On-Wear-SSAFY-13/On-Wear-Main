@@ -7,14 +7,19 @@ import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.json.JsonTest;
 import org.springframework.http.HttpStatus;
 
 import com.busantong.onwear.global.response.BaseResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 
+@JsonTest
 public class BaseResponseJsonTest {
-	private final ObjectMapper om = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+
+	@Autowired
+	private ObjectMapper om;
 
 	@Test
 	@DisplayName("BaseResponse 직렬화 시 의도한 JSON 구조가 생성되는지 검증")
@@ -37,7 +42,7 @@ public class BaseResponseJsonTest {
 
 		// when: 직렬화
 		String json = om.writeValueAsString(response);
-
+		System.out.println(json);
 		// then
 		assertThat(json).contains("\"success\" : true");
 		assertThat(json).contains("\"code\" : 200");

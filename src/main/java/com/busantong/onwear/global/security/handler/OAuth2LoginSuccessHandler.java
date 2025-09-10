@@ -2,6 +2,7 @@ package com.busantong.onwear.global.security.handler;
 
 import java.io.IOException;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -22,7 +23,9 @@ import lombok.extern.slf4j.Slf4j;
 public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
 	private final JwtProvider jwtProvider;
-	private static final String REDIRECT_URL = "http://myssafy.com/main";
+
+	@Value("${onwear.oauth2.redirect-url}")
+	private String redirectUrl;
 
 	@Override
 	public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -30,7 +33,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 		TokenDto tokenDto = jwtProvider.createTokens(authentication);
 		log.info("access token : {}", authentication.getName());
 
-		String targetUrl = UriComponentsBuilder.fromUriString(REDIRECT_URL)
+		String targetUrl = UriComponentsBuilder.fromUriString(redirectUrl)
 			.queryParam("grantType", tokenDto.grantType())
 			.queryParam("accessToken", tokenDto.accessToken())
 			.build()

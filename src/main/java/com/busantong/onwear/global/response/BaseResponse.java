@@ -6,11 +6,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
-@JsonPropertyOrder({"isSuccess", "code", "message", "data"})
+@JsonPropertyOrder({"success", "code", "message", "data"})
 public record BaseResponse<T>(
 	@JsonIgnore
 	HttpStatus httpStatus,
-	boolean isSuccess,
+	boolean success,
 	int code,
 	String message,
 	@JsonInclude(JsonInclude.Include.NON_NULL)
@@ -25,7 +25,7 @@ public record BaseResponse<T>(
 			data);
 	}
 
-	// 실패 또는 특정 성공시 사용할 생성자
+	// 실패 시 사용할 생성자
 	public BaseResponse(BaseResponseStatus status) {
 		this(status.getHttpStatus(),
 			status.isSuccess(),
