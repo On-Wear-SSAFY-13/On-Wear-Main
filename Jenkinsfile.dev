@@ -13,7 +13,7 @@ pipeline {
                     $class: 'GitSCM',
                     branches: [[name: "*/${params.BRANCH_NAME}"]],
                     userRemoteConfigs: [[
-                        credentialsId: 'gitlab-main-dev-auth',
+                        credentialsId: 'main-repo-auth',
                         url: 'https://lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git'
                     ]]
                 ])
