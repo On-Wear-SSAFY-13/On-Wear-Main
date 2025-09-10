@@ -1,7 +1,7 @@
 FROM redis:7
 
-# redis.conf 파일을 컨테이너 안으로 복사
-COPY redis.conf /usr/local/etc/redis/redis.conf
+# 특별히 redis.conf에 수정사항이 없다면 이 COPY는 굳이 필요 없음
+# COPY redis.conf /usr/local/etc/redis/redis.conf
 
 # .env에서 REDIS_PASSWORD 받아와서 requirepass 적용
-CMD ["sh", "-c", "exec redis-server /usr/local/etc/redis/redis.conf --requirepass ${REDIS_PASSWORD}"]
+CMD ["sh", "-c", "exec redis-server --requirepass ${REDIS_PASSWORD}"]
