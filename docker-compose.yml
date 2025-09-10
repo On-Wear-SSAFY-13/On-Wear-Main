@@ -29,6 +29,7 @@ services:
       - ./BackEnd/.env
     depends_on:
       - mysql
+      - redis
 
   mysql:
     build:
@@ -43,7 +44,20 @@ services:
       MYSQL_USER: myuser
       MYSQL_PASSWORD: mypassword
     volumes:
-      - .data:/var/lib/mysql
+      - ./data/mysql:/var/lib/mysql
+
+  redis:
+    build:
+      context: ./redis
+      dockerfile: Dockerfile-redis
+    container_name: redis
+    ports:
+      - "6379:6379"
+    env_file:
+      - ./BackEnd/.env
+    volumes:
+      - ./data/redis:/data
+    restart: always
 
 volumes:
   dist-data:
