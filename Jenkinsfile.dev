@@ -52,6 +52,7 @@ pipeline {
                         chown $(id -u):$(id -g) .
 
                         cp "$BACK_ENV" .env
+                        chmod 600 .env
                         '''
                     }
                 }
