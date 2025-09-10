@@ -108,7 +108,7 @@ pipeline {
                 if (params.ENDPOINT == 'frontend') {
                     sh """
                     docker compose -f docker-compose.yml build frontend
-                    docker compose -f docker-compose.yml run --rm frontend sh -lc 'npm ci && npm run build'
+                    docker compose -f docker-compose.yml up -d frontend
                     docker compose -f docker-compose.yml up -d test-app
                     """
                 } else if (params.ENDPOINT == 'backend') {
