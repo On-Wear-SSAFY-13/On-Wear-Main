@@ -20,24 +20,6 @@ pipeline {
             }
         }
 
-        stage('Prepare Env (Frontend)') {
-            when {
-                expression { params.ENDPOINT == 'frontend' }
-            }
-            steps {
-                dir('FrontEnd') {
-                    withCredentials([file(credentialsId: 'frontend-env-file', variable: 'FRONT_ENV')]) {
-                        sh '''
-                        echo "[DEBUG] Injecting .env file for frontend"
-                        chmod u+w .
-                        chown $(id -u):$(id -g) .
-
-                        cp "$FRONT_ENV" .env
-                        '''
-                    }
-                }
-            }
-        }
 
         stage('Prepare Env (Frontend)') {
             when { expression { params.ENDPOINT == 'frontend' } }
@@ -56,8 +38,6 @@ pipeline {
                 }
             }
         }
-
-
 
 
 
