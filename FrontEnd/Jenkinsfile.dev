@@ -20,7 +20,7 @@ pipeline {
                     branches: [[name: "*/${env.gitlabSourceBranch ?: env.gitlabBranch}"]],
                     userRemoteConfigs: [[
                         url: 'https://lab.ssafy.com/specialized-pjt-e202/frontend.git',
-                        credentialsId: 'gitlab-frontend-dev-auth'
+                        credentialsId: 'front-repo-auth'
                     ]]
                 ])
 

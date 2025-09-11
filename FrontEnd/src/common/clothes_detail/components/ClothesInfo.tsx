@@ -151,15 +151,22 @@ const tagsContainerStyle = css`
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  align-items: center;
 `
 
 const tagStyle = css`
   background: #e3f2fd;
   color: #1976d2;
-  padding: 4px 8px;
-  border-radius: 12px;
+  padding: 6px 12px;
+  border-radius: 16px;
   font-size: 0.85em;
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  min-height: 28px;
+  line-height: 1;
 `
 
 const actionsStyle = css`

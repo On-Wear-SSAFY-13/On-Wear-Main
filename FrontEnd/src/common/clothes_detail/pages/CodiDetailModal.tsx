@@ -1,0 +1,221 @@
+/** @jsxImportSource @emotion/react */
+import { css } from '@emotion/react'
+import { useState } from 'react'
+import CodiImages from '@/common/clothes_detail/components/CodiImages'
+import CodiDetail from '@/common/clothes_detail/components/CodiInfo'
+
+type ClothesItem = {
+  id: string
+  brand: string
+  name: string
+  price: number
+  productUrl: string
+  tags?: string[]
+  imageUrl: string
+}
+
+type CodiDetailData = {
+  id: string
+  upper?: ClothesItem
+  lower?: ClothesItem
+}
+
+type CodiDetailModalProps = {
+  open: boolean
+  onClose: () => void
+  data: CodiDetailData
+  upperLiked: boolean
+  lowerLiked: boolean
+  onToggleUpperLike: () => void
+  onToggleLowerLike: () => void
+  onTryOn: () => void
+}
+
+export default function CodiDetailModal({
+  open,
+  onClose,
+  data,
+  upperLiked,
+  lowerLiked,
+  onToggleUpperLike,
+  onToggleLowerLike,
+  onTryOn,
+}: CodiDetailModalProps) {
+  const [viewMode, setViewMode] = useState<'upper' | 'lower'>('upper')
+
+  if (!open) return null
+
+  const currentItem = viewMode === 'upper' ? data.upper : data.lower
+
+  if (!currentItem) {
+    return (
+      <div css={backdropStyle} onClick={onClose}>
+        <div css={containerStyle} onClick={(e) => e.stopPropagation()}>
+          <button css={closeButtonStyle} onClick={onClose}>
+            ✕
+          </button>
+          <p>
+            선택한 {viewMode === 'upper' ? '상의' : '하의'} 정보가 없습니다.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div css={backdropStyle} onClick={onClose}>
+      <div css={containerStyle} onClick={(e) => e.stopPropagation()}>
+        <button css={closeButtonStyle} onClick={onClose}>
+          ✕
+        </button>
+
+        <section css={leftSectionStyle}>
+          <CodiImages src={currentItem.imageUrl} alt={currentItem.name} />
+          <div css={sliderContainerStyle}>
+            <div css={sliderTrackStyle}>
+              <div
+                css={[
+                  sliderThumbStyle,
+                  viewMode === 'lower' && sliderThumbActiveStyle,
+                ]}
+              />
+            </div>
+            <button
+              css={[
+                sliderButtonStyle,
+                viewMode === 'upper' && sliderButtonActiveStyle,
+              ]}
+              onClick={() => setViewMode('upper')}
+            >
+              상의
+            </button>
+            <button
+              css={[
+                sliderButtonStyle,
+                viewMode === 'lower' && sliderButtonActiveStyle,
+              ]}
+              onClick={() => setViewMode('lower')}
+            >
+              하의
+            </button>
+          </div>
+        </section>
+
+        <section css={rightSectionStyle}>
+          <CodiDetail
+            brand={currentItem.brand}
+            name={currentItem.name}
+            price={currentItem.price}
+            productUrl={currentItem.productUrl}
+            tags={currentItem.tags}
+            liked={viewMode === 'upper' ? upperLiked : lowerLiked}
+            onToggleLike={
+              viewMode === 'upper' ? onToggleUpperLike : onToggleLowerLike
+            }
+            onTryOn={onTryOn}
+          />
+        </section>
+      </div>
+    </div>
+  )
+}
+
+const backdropStyle = css`
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 50;
+`
+
+const containerStyle = css`
+  background: #fff;
+  border-radius: 16px;
+  max-width: 700px;
+  width: 90%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 24px;
+  position: relative;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+`
+
+const closeButtonStyle = css`
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+`
+
+const leftSectionStyle = css`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+`
+
+const sliderContainerStyle = css`
+  display: flex;
+  align-items: center;
+  background: #f5f5f5;
+  border-radius: 18px;
+  padding: 3px;
+  position: relative;
+  margin-top: 16px;
+  justify-content: center;
+`
+
+const sliderTrackStyle = css`
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  background: transparent;
+  border-radius: 15px;
+  pointer-events: none;
+`
+
+const sliderThumbStyle = css`
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  background: #fff;
+  border-radius: 16px;
+  transition: transform 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+`
+
+const sliderThumbActiveStyle = css`
+  transform: translateX(100%);
+`
+
+const sliderButtonStyle = css`
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: #666;
+  transition: color 0.3s ease;
+  position: relative;
+  z-index: 1;
+  border-radius: 14px;
+  min-width: 50px;
+`
+
+const sliderButtonActiveStyle = css`
+  color: #333;
+`
+const rightSectionStyle = css``
