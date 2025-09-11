@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     command: sh -c "npm run build && cp -r dist/* /app/dist"
     volumes:
-      - dist-data:/app/dist
+      - dist-data:/app/dist   # build 결과 저장소
 
   test-app:
     build:
@@ -45,7 +45,7 @@ services:
       MYSQL_USER: myuser
       MYSQL_PASSWORD: mypassword
     volumes:
-      - ./data/mysql:/var/lib/mysql
+      - /home/ubuntu/data/mysql:/var/lib/mysql
 
   redis:
     build:
@@ -57,7 +57,7 @@ services:
     env_file:
       - ./BackEnd/.env
     volumes:
-      - ./data/redis:/data
+      - /home/ubuntu/data/redis:/data
     restart: always
 
 volumes:
