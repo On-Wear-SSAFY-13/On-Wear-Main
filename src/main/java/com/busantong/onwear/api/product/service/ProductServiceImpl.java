@@ -71,21 +71,22 @@ public class ProductServiceImpl implements ProductService {
 		return Optional.ofNullable(metaProduct);
 	}
 
+	private Optional<Product> findProductById(String category, String productId) {
+		Query query = new Query(Criteria.where("id").is(productId));
+		return Optional.ofNullable(mongoTemplate.findOne(query, Product.class, category));
+	}
+
 	@Override
 	public ProductDetailResponseDto getProductDetailById(String category, String productId) {
-		Query query = Query.query(Criteria.where("id").is(productId));
-		Product product = mongoTemplate.findOne(query, Product.class, category);
-		if (product == null)
-			throw new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND);
+		Product product = findProductById(category, productId)
+			.orElseThrow(() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
 		return new ProductDetailResponseDto(product);
 	}
 
 	@Override
 	public ProductDetailResponseDto getProductDetailResponseDto(String productId) {
-		Optional<MetaProduct> metaProductOpt = getMetaProductById(productId);
-		if (metaProductOpt.isEmpty())
-			throw new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND);
-		MetaProduct metaProduct = metaProductOpt.get();
+		MetaProduct metaProduct = getMetaProductById(productId).orElseThrow(
+			() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
 		String category = metaProduct.getMajorCategory() + "/" + metaProduct.getSubCategory();
 		return getProductDetailById(category, productId);
 	}
