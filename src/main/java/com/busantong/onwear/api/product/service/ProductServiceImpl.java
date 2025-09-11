@@ -1,10 +1,8 @@
 package com.busantong.onwear.api.product.service;
 
-import com.busantong.onwear.api.product.domain.MetaProduct;
-import com.busantong.onwear.api.product.domain.Product;
-import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
-import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
-import lombok.RequiredArgsConstructor;
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -15,67 +13,80 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Optional;
+import com.busantong.onwear.api.product.domain.MetaProduct;
+import com.busantong.onwear.api.product.domain.Product;
+import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
+import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
+import com.busantong.onwear.global.exception.BaseException;
+import com.busantong.onwear.global.response.BaseResponseStatus;
+
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 @Service
 public class ProductServiceImpl implements ProductService {
-    private final MongoTemplate mongoTemplate;
+	private final MongoTemplate mongoTemplate;
 
-    @Override
-    public Page<Product> getPopularProducts(String category, Pageable pageable) {
-        Sort sortByRank = Sort.by(Sort.Direction.ASC, "rank");
+	@Override
+	public Page<Product> getPopularProducts(String category, Pageable pageable) {
+		Sort sortByRank = Sort.by(Sort.Direction.ASC, "rank");
 
-        Pageable sortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sortByRank);
+		Pageable sortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sortByRank);
 
-        Query query = new Query().with(sortedPageable);
-        List<Product> products = mongoTemplate.find(query, Product.class, category);
+		Query query = new Query().with(sortedPageable);
+		List<Product> products = mongoTemplate.find(query, Product.class, category);
 
-        long count = mongoTemplate.count(query.skip(-1).limit(-1), Product.class, category);
+		if (products.isEmpty()) {
+			throw new BaseException(BaseResponseStatus.CATEGORY_INVALID);
+		}
 
-        return PageableExecutionUtils.getPage(products, sortedPageable, () -> count);
-    }
+		long count = mongoTemplate.count(query.skip(-1).limit(-1), Product.class, category);
 
-    @Override
-    public ProductPopularResponseDto getProductPopularResponseDto(String category, int page, int size) {
-        if (page < 0 || size <= 0) {
-            throw new IllegalArgumentException("Page and Size must be greater than 0");
-        }
+		return PageableExecutionUtils.getPage(products, sortedPageable, () -> count);
+	}
 
-        Pageable pageable = PageRequest.of(page, size);
+	@Override
+	public ProductPopularResponseDto getProductPopularResponseDto(String category, int page, int size) {
+		if (page < 0) {
+			throw new BaseException(BaseResponseStatus.PAGE_NUMBER_INVALID);
+		}
+		if (size <= 0) {
+			throw new BaseException(BaseResponseStatus.PRODUCT_COUNT_INVALID);
+		}
+		if (size > 100) {
+			throw new BaseException(BaseResponseStatus.PRODUCT_COUNT_EXCEED_LIMIT);
+		}
 
-        Page<Product> productPage = getPopularProducts(category, pageable);
+		Pageable pageable = PageRequest.of(page, size);
 
-        return new ProductPopularResponseDto(productPage);
-    }
+		Page<Product> productPage = getPopularProducts(category, pageable);
 
+		return new ProductPopularResponseDto(productPage);
+	}
 
-    @Override
-    public Optional<MetaProduct> getMetaProductById(String productId) {
-        Query query = Query.query(Criteria.where("id").is(productId));
-        MetaProduct metaProduct = mongoTemplate.findOne(query, MetaProduct.class, "metadata");
-        return Optional.ofNullable(metaProduct);
-    }
+	@Override
+	public Optional<MetaProduct> getMetaProductById(String productId) {
+		Query query = Query.query(Criteria.where("id").is(productId));
+		MetaProduct metaProduct = mongoTemplate.findOne(query, MetaProduct.class, "metadata");
+		return Optional.ofNullable(metaProduct);
+	}
 
-    @Override
-    public ProductDetailResponseDto getProductDetailById(String category, String productId) {
-        Query query = Query.query(Criteria.where("id").is(productId));
-        Product product = mongoTemplate.findOne(query, Product.class, category);
-        if (product == null) {
-            throw new IllegalArgumentException("Product not found with id: " + productId);
-        }
-        return new ProductDetailResponseDto(product);
-    }
+	@Override
+	public ProductDetailResponseDto getProductDetailById(String category, String productId) {
+		Query query = Query.query(Criteria.where("id").is(productId));
+		Product product = mongoTemplate.findOne(query, Product.class, category);
+		if (product == null)
+			throw new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND);
+		return new ProductDetailResponseDto(product);
+	}
 
-    @Override
-    public ProductDetailResponseDto getProductDetailResponseDto(String productId) {
-        Optional<MetaProduct> metaProductOpt = getMetaProductById(productId);
-        if (metaProductOpt.isEmpty()) {
-            throw new IllegalArgumentException("MetaProduct not found with id: " + productId);
-        }
-        MetaProduct metaProduct = metaProductOpt.get();
-        String category = metaProduct.getMajorCategory() + "/" + metaProduct.getSubCategory();
-        return getProductDetailById(category, productId);
-    }
+	@Override
+	public ProductDetailResponseDto getProductDetailResponseDto(String productId) {
+		Optional<MetaProduct> metaProductOpt = getMetaProductById(productId);
+		if (metaProductOpt.isEmpty())
+			throw new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND);
+		MetaProduct metaProduct = metaProductOpt.get();
+		String category = metaProduct.getMajorCategory() + "/" + metaProduct.getSubCategory();
+		return getProductDetailById(category, productId);
+	}
 }
