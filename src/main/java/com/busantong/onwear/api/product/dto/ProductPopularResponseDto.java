@@ -53,12 +53,14 @@ public class ProductPopularResponseDto {
     @NoArgsConstructor
     @AllArgsConstructor
     private static class PopularProduct {
+        private String productId;
         private String productImageUrl;
         private String productBrand;
         private String productName;
         private int productPrice;
 
         public PopularProduct(Product product) {
+            this.productId = product.getId();
             this.productImageUrl = product.getThumbnail();
             this.productBrand = product.getBrand();
             this.productName = product.getName();
