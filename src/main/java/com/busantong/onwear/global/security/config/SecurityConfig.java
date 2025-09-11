@@ -8,10 +8,12 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.busantong.onwear.global.security.filter.JwtAuthenticationFilter;
 import com.busantong.onwear.global.security.handler.OAuth2LoginSuccessHandler;
 import com.busantong.onwear.global.security.oauth2.service.CustomOAuth2UserService;
 
@@ -26,6 +28,7 @@ public class SecurityConfig {
 	private final CustomOAuth2UserService customOAuth2UserService;
 	// success handler
 	private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
+	private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
 	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -50,7 +53,8 @@ public class SecurityConfig {
 				.successHandler(oAuth2LoginSuccessHandler)
 				// 로그인 성공 후 사용자 정보 가져올 때 설정
 				.userInfoEndpoint(userInfo -> userInfo
-					.userService(customOAuth2UserService)));
+					.userService(customOAuth2UserService)))
+				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
 		return http.build();
 	}
