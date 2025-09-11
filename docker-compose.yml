@@ -29,8 +29,10 @@ services:
     env_file:
       - ./BackEnd/.env
     depends_on:
-      - mysql
-      - redis
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   mysql:
     build:
@@ -46,6 +48,11 @@ services:
       MYSQL_PASSWORD: mypassword
     volumes:
       - /home/ubuntu/data/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   redis:
     build:
@@ -59,6 +66,11 @@ services:
     volumes:
       - /home/ubuntu/data/redis:/data
     restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   dist-data:
