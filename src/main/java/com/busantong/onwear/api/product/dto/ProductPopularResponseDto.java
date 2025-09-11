@@ -1,7 +1,6 @@
 package com.busantong.onwear.api.product.dto;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -36,7 +35,7 @@ public class ProductPopularResponseDto {
 		public PopularClothes(Page<Product> page) {
 			this.content = page.getContent().stream()
 				.map(PopularProduct::new)
-				.collect(Collectors.toList());
+				.toList();
 			this.pageable = page.getPageable();
 			this.last = page.isLast();
 			this.totalPages = page.getTotalPages();
