@@ -40,6 +40,7 @@ public enum BaseResponseStatus {
 	 */
 	PAGE_NUMBER_INVALID(false, HttpStatus.BAD_REQUEST, -10601, "페이지 번호는 0 이상이어야 합니다."),
 	PRODUCT_COUNT_INVALID(false, HttpStatus.BAD_REQUEST, -10602, "상품 개수는 1 이상이어야 합니다."),
+	PRODUCT_COUNT_EXCEED_LIMIT(false, HttpStatus.BAD_REQUEST, -10606, "상품 개수는 100 이하이어야 합니다."),
 	CATEGORY_INVALID(false, HttpStatus.BAD_REQUEST, -10600, "존재하지 않거나 잘못된 카테고리입니다."),
 	CATEGORY_DUPLICATE(false, HttpStatus.CONFLICT, -10603, "중복된 카테고리입니다."),
 	PRODUCT_NOT_FOUND(false, HttpStatus.NOT_FOUND, -10604, "존재하지 않는 상품입니다."),
