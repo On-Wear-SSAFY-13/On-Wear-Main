@@ -74,10 +74,12 @@ public class ProductServiceImpl implements ProductService {
 		return Optional.ofNullable(mongoTemplate.findOne(query, Product.class, category));
 	}
 
+	// 상품 상세 정보 조회
 	private ProductDetailResponseDto getProductDetailById(String category, String productId) {
 		Product product = findProductById(category, productId)
 			.orElseThrow(() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
-		return new ProductDetailResponseDto(product);
+		// todo: isLiked 구현되면 수정 예정
+		return new ProductDetailResponseDto(product, false);
 	}
 
 	@Override
