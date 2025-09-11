@@ -66,3 +66,7 @@ jwt:
   expire-time:
     access: 14d
     refresh: 14d
+
+onwear:
+  oauth2:
+    redirect-url: ${OAUTH2_REDIRECT_URL}
