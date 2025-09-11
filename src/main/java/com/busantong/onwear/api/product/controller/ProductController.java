@@ -1,15 +1,19 @@
 package com.busantong.onwear.api.product.controller;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
 import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 import com.busantong.onwear.api.product.service.ProductService;
 import com.busantong.onwear.global.response.BaseResponse;
+import com.busantong.onwear.global.response.BaseResponseStatus;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,9 +40,20 @@ public class ProductController {
 	@Operation(summary = "상품 상세 조회", description = "상품 ID로 상품의 상세 정보를 조회합니다.")
 	@GetMapping("/detail/{productId}")
 	public BaseResponse<ProductDetailResponseDto> getProductDetail(
+		@AuthenticationPrincipal Member member,
 		@PathVariable String productId
 	) {
-		ProductDetailResponseDto responseDto = productService.getProductDetailResponseDto(productId);
+		ProductDetailResponseDto responseDto = productService.getProductDetailResponseDto(member, productId);
 		return new BaseResponse<>(responseDto);
+	}
+
+	@Operation(summary = "상품 찜하기/찜취소", description = "상품 ID로 상품을 찜하거나 취소합니다.")
+	@PostMapping("/likes/{productId}")
+	public BaseResponse<Void> likeProduct(
+		@AuthenticationPrincipal Member member,
+		@PathVariable String productId
+	) {
+		productService.likeProduct(member, productId);
+		return new BaseResponse<>(BaseResponseStatus.SUCCESS);
 	}
 }
