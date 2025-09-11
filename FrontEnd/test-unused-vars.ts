@@ -6,12 +6,12 @@ export function testUnusedVariables() {
   // const unusedVar = 'this will cause error';
 
   // ✅ _ 접두사가 있는 변수들은 ESLint 에러를 발생시키지 않습니다
-  const _unusedApiData = 'API 준비되면 나중에 사용할 예정'
-  const _futureConfig = {
+  const unusedApiData = 'API 준비되면 나중에 사용할 예정'
+  const futureConfig = {
     apiUrl: 'https://api.example.com',
     timeout: 5000,
   }
-  const _temporaryVariable = '향후 개발을 위한 임시 변수'
+  const temporaryVariable = '향후 개발을 위한 임시 변수'
 
   // ✅ _ 접두사가 있는 함수 매개변수도 무시됩니다
   const handleClick = (_event: MouseEvent, _data: unknown) => {
@@ -22,7 +22,7 @@ export function testUnusedVariables() {
   // ✅ _ 접두사가 있는 catch 에러 변수
   try {
     throw new Error('test')
-  } catch (_error) {
+  } catch (error) {
     // _error는 사용되지 않지만 ESLint 에러를 발생시키지 않습니다
     console.log('에러 캐치됨')
   }
@@ -39,12 +39,12 @@ export function testDestructuring() {
   const data = { name: 'John', age: 30, email: 'john@example.com' }
 
   // ✅ _ 접두사가 있는 사용되지 않는 구조분해할당 변수
-  const { name, _age, _email } = data
+  const { name, age, email } = data
 
   return name // name만 사용하고, _age와 _email은 ESLint에서 무시됩니다
 }
 
 // _ 접두사로 화살표 함수 매개변수 테스트
-export const testArrowFunction = (_unused: string, used: number) => {
+export const testArrowFunction = (unused: string, used: number) => {
   return used * 2
 }
