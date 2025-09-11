@@ -26,14 +26,3 @@ public class Product {
     private LocalDateTime crawledAt;
 }
 
-@Getter
-class Style {
-    private String name;
-    private int percentage;
-}
-
-@Getter
-class MinorCategory {
-    private String name;
-    private int percentage;
-}
