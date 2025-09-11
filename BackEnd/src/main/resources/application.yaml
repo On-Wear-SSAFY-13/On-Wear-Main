@@ -3,7 +3,10 @@ server:
 
 # swagger:
 #   url: ${SWAGGER_URL}
-
+springdoc:
+  cache:
+    disabled: true
+    
 spring:
   application:
     name: onwear
