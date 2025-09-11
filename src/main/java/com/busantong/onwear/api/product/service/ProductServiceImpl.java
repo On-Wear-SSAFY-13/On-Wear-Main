@@ -27,8 +27,7 @@ import lombok.RequiredArgsConstructor;
 public class ProductServiceImpl implements ProductService {
 	private final MongoTemplate mongoTemplate;
 
-	@Override
-	public Page<Product> getPopularProducts(String category, Pageable pageable) {
+	private Page<Product> getPopularProducts(String category, Pageable pageable) {
 		Sort sortByRank = Sort.by(Sort.Direction.ASC, "rank");
 
 		Pageable sortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sortByRank);
@@ -64,8 +63,7 @@ public class ProductServiceImpl implements ProductService {
 		return new ProductPopularResponseDto(productPage);
 	}
 
-	@Override
-	public Optional<MetaProduct> getMetaProductById(String productId) {
+	private Optional<MetaProduct> getMetaProductById(String productId) {
 		Query query = Query.query(Criteria.where("id").is(productId));
 		MetaProduct metaProduct = mongoTemplate.findOne(query, MetaProduct.class, "metadata");
 		return Optional.ofNullable(metaProduct);
@@ -76,8 +74,7 @@ public class ProductServiceImpl implements ProductService {
 		return Optional.ofNullable(mongoTemplate.findOne(query, Product.class, category));
 	}
 
-	@Override
-	public ProductDetailResponseDto getProductDetailById(String category, String productId) {
+	private ProductDetailResponseDto getProductDetailById(String category, String productId) {
 		Product product = findProductById(category, productId)
 			.orElseThrow(() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
 		return new ProductDetailResponseDto(product);
