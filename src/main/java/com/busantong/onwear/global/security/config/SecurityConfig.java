@@ -54,7 +54,7 @@ public class SecurityConfig {
 				// 로그인 성공 후 사용자 정보 가져올 때 설정
 				.userInfoEndpoint(userInfo -> userInfo
 					.userService(customOAuth2UserService)))
-				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+			.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
 		return http.build();
 	}
