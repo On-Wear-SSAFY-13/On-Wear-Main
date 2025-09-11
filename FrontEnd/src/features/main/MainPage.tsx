@@ -3,6 +3,21 @@ import { css } from '@emotion/react'
 import MainMenu from '@/features/main/components/MainMenu'
 import Categories from '@/features/main/components/Categories'
 import CategoryDetail from '@/features/main/components/CategoryDetail'
+import sampleClothesImage from '@/common/assets/의류_예시이미지_1.webp'
+import type { ClothesData } from '@/common/clothes_detail/types/clothes'
+
+// API 연결 전 임시 데이터
+const tempClothesData: ClothesData[] = [
+  {
+    id: '1',
+    brand: '햄햄부기햄',
+    name: "진모's 후디",
+    price: 69000,
+    imageUrl: sampleClothesImage,
+    tags: ['스트릿', '오버사이즈/루즈핏', '캐주얼'],
+    productUrl: 'https://musinsa',
+  },
+]
 
 export default function MainPage() {
   return (
@@ -16,7 +31,7 @@ export default function MainPage() {
       </div>
 
       <section>
-        <CategoryDetail />
+        <CategoryDetail clothes={tempClothesData} />
       </section>
     </main>
   )

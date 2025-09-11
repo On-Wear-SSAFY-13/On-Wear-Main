@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { useState } from 'react'
 import styled from '@emotion/styled'
 import Logo from '@/common/components/Logo'
+import Google from '@/common/assets/Google__G__logo.svg'
 
 // ========================================
 // Styled Components
@@ -54,8 +55,8 @@ const StyledNavLink = styled(NavLink)`
 `
 
 const PrimaryButton = styled.button`
-  border: 1px solid #0ea5e9;
-  background: #0ea5e9;
+  border: 1px solid #80cff4ff;
+  background: #80cff4ff;
   color: #fff;
   padding: 6px 12px;
   border-radius: 10px;
@@ -68,7 +69,7 @@ const PrimaryButton = styled.button`
   transition: background-color 0.2s ease;
 
   &:hover {
-    background: #0284c7;
+    background: #24abefff;
   }
 
   i {
@@ -105,7 +106,11 @@ export function Navbar() {
                 setIsLoggedIn(true) // 로그인 성공했다고 가정
               }}
             >
-              <i className="fi fi-brands-google" />
+              <img
+                src={Google}
+                alt="Google Logo"
+                style={{ width: 16, height: 16 }}
+              />
               LOGIN
             </PrimaryButton>
           ) : (
