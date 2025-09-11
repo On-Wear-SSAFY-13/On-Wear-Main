@@ -3,8 +3,9 @@ services:
     build:
       context: ./FrontEnd
       dockerfile: Dockerfile
+    command: sh -c "npm run build && cp -r dist/* /app/dist"
     volumes:
-      - dist-data:/app/dist   # build 결과 저장소
+      - dist-data:/app/dist
 
   test-app:
     build:
