@@ -7,9 +7,7 @@ import org.springframework.data.domain.Pageable;
 
 import com.busantong.onwear.api.product.domain.Product;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 @Data
 public class ProductPopularResponseDto {
@@ -49,8 +47,6 @@ public class ProductPopularResponseDto {
 	}
 
 	@Data
-	@NoArgsConstructor
-	@AllArgsConstructor
 	private static class PopularProduct {
 		private String productId;
 		private String productImageUrl;
