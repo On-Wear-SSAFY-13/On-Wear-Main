@@ -1,40 +1,44 @@
 package com.busantong.onwear.api.product.controller;
 
-import com.busantong.onwear.api.product.domain.Product;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
 import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 import com.busantong.onwear.api.product.service.ProductService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 
 @RequestMapping("/products")
 @Tag(name = "Product", description = "상품 관련 API")
 @RequiredArgsConstructor
 @RestController
 public class ProductController {
-    private final ProductService productService;
+	private final ProductService productService;
 
-    @Operation(summary = "인기 상품 조회", description = "카테고리별 인기 상품을 조회합니다.")
-    @GetMapping("/popular")
-    public ResponseEntity<ProductPopularResponseDto> getPopularProducts(
-            @RequestParam(required = false, defaultValue = "lower_cotton") String category,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
-    ) {
-        if (page < 0 || size <= 0) {
-            throw new IllegalArgumentException("Page and Size must be greater than 0");
-        }
+	@Operation(summary = "인기 상품 조회", description = "카테고리별 인기 상품을 조회합니다.")
+	@GetMapping("/rank")
+	public ResponseEntity<ProductPopularResponseDto> getPopularProducts(
+		@RequestParam(required = false, defaultValue = "lower/cotton") String category,
+		@RequestParam(defaultValue = "0") int page,
+		@RequestParam(defaultValue = "10") int size
+	) {
+		ProductPopularResponseDto responseDto = productService.getProductPopularResponseDto(category, page, size);
+		return ResponseEntity.ok(responseDto);
+	}
 
-        Pageable pageable = PageRequest.of(page, size);
-
-        Page<Product> productPage = productService.getPopularProducts(category, pageable);
-
-        ProductPopularResponseDto responseDto = new ProductPopularResponseDto(productPage);
-        return ResponseEntity.ok(responseDto);
-    }
+	@Operation(summary = "상품 상세 조회", description = "상품 ID로 상품의 상세 정보를 조회합니다.")
+	@GetMapping("/{productId}")
+	public ResponseEntity<ProductDetailResponseDto> getProductDetail(
+		@PathVariable String productId
+	) {
+		ProductDetailResponseDto responseDto = productService.getProductDetailResponseDto(productId);
+		return ResponseEntity.ok(responseDto);
+	}
 }

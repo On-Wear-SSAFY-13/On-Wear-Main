@@ -1,12 +1,16 @@
 package com.busantong.onwear.api.product.service;
 
+import com.busantong.onwear.api.product.domain.MetaProduct;
 import com.busantong.onwear.api.product.domain.Product;
+import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
+import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.stereotype.Service;
@@ -34,8 +38,44 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public Optional<Product> getProductById(String collectionName, String productId) {
-        Product product = mongoTemplate.findById(productId, Product.class, collectionName);
-        return Optional.ofNullable(product);
+    public ProductPopularResponseDto getProductPopularResponseDto(String category, int page, int size) {
+        if (page < 0 || size <= 0) {
+            throw new IllegalArgumentException("Page and Size must be greater than 0");
+        }
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<Product> productPage = getPopularProducts(category, pageable);
+
+        return new ProductPopularResponseDto(productPage);
+    }
+
+
+    @Override
+    public Optional<MetaProduct> getMetaProductById(String productId) {
+        Query query = Query.query(Criteria.where("id").is(productId));
+        MetaProduct metaProduct = mongoTemplate.findOne(query, MetaProduct.class, "metadata");
+        return Optional.ofNullable(metaProduct);
+    }
+
+    @Override
+    public ProductDetailResponseDto getProductDetailById(String category, String productId) {
+        Query query = Query.query(Criteria.where("id").is(productId));
+        Product product = mongoTemplate.findOne(query, Product.class, category);
+        if (product == null) {
+            throw new IllegalArgumentException("Product not found with id: " + productId);
+        }
+        return new ProductDetailResponseDto(product);
+    }
+
+    @Override
+    public ProductDetailResponseDto getProductDetailResponseDto(String productId) {
+        Optional<MetaProduct> metaProductOpt = getMetaProductById(productId);
+        if (metaProductOpt.isEmpty()) {
+            throw new IllegalArgumentException("MetaProduct not found with id: " + productId);
+        }
+        MetaProduct metaProduct = metaProductOpt.get();
+        String category = metaProduct.getMajorCategory() + "/" + metaProduct.getSubCategory();
+        return getProductDetailById(category, productId);
     }
 }

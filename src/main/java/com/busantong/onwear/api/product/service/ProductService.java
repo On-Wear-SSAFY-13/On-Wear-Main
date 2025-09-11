@@ -1,14 +1,23 @@
 package com.busantong.onwear.api.product.service;
 
-import com.busantong.onwear.api.product.domain.Product;
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.util.List;
-import java.util.Optional;
+import com.busantong.onwear.api.product.domain.MetaProduct;
+import com.busantong.onwear.api.product.domain.Product;
+import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
+import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 
 public interface ProductService {
-    Page<Product> getPopularProducts(String category, Pageable pageable);
+	Page<Product> getPopularProducts(String category, Pageable pageable);
 
-    Optional<Product> getProductById(String collectionName, String productId);
+	ProductPopularResponseDto getProductPopularResponseDto(String category, int page, int size);
+
+	Optional<MetaProduct> getMetaProductById(String productId);
+
+	ProductDetailResponseDto getProductDetailById(String category, String productId);
+
+	ProductDetailResponseDto getProductDetailResponseDto(String productId);
 }
