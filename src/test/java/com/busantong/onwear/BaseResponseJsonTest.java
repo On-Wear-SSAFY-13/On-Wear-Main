@@ -42,6 +42,7 @@ public class BaseResponseJsonTest {
 
 		// when: 직렬화
 		String json = om.writeValueAsString(response);
+		System.out.println(json);
 		// then
 		assertThat(json).contains("\"success\" : true");
 		assertThat(json).contains("\"code\" : 200");
