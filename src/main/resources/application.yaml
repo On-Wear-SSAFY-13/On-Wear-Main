@@ -4,8 +4,8 @@ server:
 # swagger:
 #   url: ${SWAGGER_URL}
 springdoc:
-  cache:
-    disabled: true
+  swagger-ui:
+    disable-swagger-default-url: true
     
 spring:
   application:
