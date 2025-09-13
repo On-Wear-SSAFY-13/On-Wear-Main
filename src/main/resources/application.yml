@@ -1,12 +1,10 @@
 server:
   port: 8080
 
-# swagger:
-#   url: ${SWAGGER_URL}
 springdoc:
-  cache:
-    disabled: true
-    
+  swagger-ui:
+    url: /api/v3/api-docs
+
 spring:
   application:
     name: onwear
