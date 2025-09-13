@@ -1,19 +1,28 @@
 package com.busantong.onwear.global.security.jwt;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.Date;
+import java.util.Optional;
+import java.util.Set;
 
 import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
-import com.busantong.onwear.global.security.jwt.dto.TokenDto;
+import com.busantong.onwear.api.member.domain.Member;
+import com.busantong.onwear.api.member.service.MemberService;
+import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
@@ -26,45 +35,43 @@ public class JwtProvider {
 	private final long accessExpireTime;
 	private final long refreshExpireTime;
 	private SecretKey secretKey;
+	private final MemberService memberService;
 
 	public JwtProvider(
 		@Value("${jwt.secret}") String secret,
 		@Value("${jwt.expire-time.access}") Duration accessExpireTime,
-		@Value("${jwt.expire-time.refresh}") Duration refreshExpireTime) {
+		@Value("${jwt.expire-time.refresh}") Duration refreshExpireTime,
+		MemberService memberService
+	) {
 		this.secret = secret;
 		this.accessExpireTime = accessExpireTime.toMillis();
 		this.refreshExpireTime = refreshExpireTime.toMillis();
+		this.memberService = memberService;
 	}
 
 	@PostConstruct
 	private void init() {
 		// Base64 디코딩하여 SecretKey 객체로
-		this.secretKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
+		this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+		log.info("JWT Secret (as string) = {}", secret);
+		log.info("JWT SecretKey length = {}", secretKey.getEncoded().length);
 	}
 
-	// Access Token과 Refresh Token을 생성하는 핵심 메서드
-	public TokenDto createTokens(Authentication authentication) {
-		long now = (new Date()).getTime();
+	public String createToken(String username) {
+		return createToken(username, "ROLE_USER");
+	}
 
-		// Access Token 생성
-		String accessToken = Jwts.builder()
-			.subject(authentication.getName()) // 토큰의 주체
-			.claim("auth", "ROLE_USER")  // 권한 정보
-			.expiration(new Date(now + accessExpireTime)) // 만료 시간 설정
-			.signWith(secretKey)  // 서명
-			.compact();
+	public String createToken(String username, String role) {
+		Date now = new Date();
+		Date expiryDate = new Date(now.getTime() + accessExpireTime);
 
-		// Refresh Token 생성
-		String refreshToken = Jwts.builder()
-			.expiration(new Date(now + refreshExpireTime))
+		return Jwts.builder()
+			.subject(username)
+			.claim("role", role)
+			.issuedAt(now)
+			.expiration(expiryDate)
 			.signWith(secretKey)
 			.compact();
-
-		return TokenDto.builder()
-			.grantType("Bearer")
-			.accessToken(accessToken)
-			.refreshToken(refreshToken)
-			.build();
 	}
 
 	// 토큰 유효성 검증
@@ -85,5 +92,26 @@ public class JwtProvider {
 			.build()
 			.parseSignedClaims(token)
 			.getPayload();
+	}
+
+	public Authentication getAuthentication(String token) {
+		if (validateToken(token)) {
+			Claims claims = getClaims(token);
+			String email = claims.getSubject();
+			String role = claims.get("role", String.class);
+			Optional<Member> memberOpt = memberService.findByEmail(email);
+
+			if (memberOpt.isPresent()) {
+
+				Member member = memberOpt.get();
+				UserDetails userDetails = new CustomUserDetails(member);
+				Set<GrantedAuthority> authorities = Collections.singleton(new SimpleGrantedAuthority(role));
+				UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(userDetails, "",
+					authorities);
+				log.info("Authenticated user: {}", email);
+				return auth;
+			}
+		}
+		return null;
 	}
 }

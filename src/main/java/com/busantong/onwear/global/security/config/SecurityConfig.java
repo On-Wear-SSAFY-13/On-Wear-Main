@@ -15,7 +15,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.busantong.onwear.global.security.filter.JwtAuthenticationFilter;
 import com.busantong.onwear.global.security.handler.OAuth2LoginSuccessHandler;
-import com.busantong.onwear.global.security.oauth2.service.CustomOAuth2UserService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,8 +23,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-	// 실제 서비스 객체
-	private final CustomOAuth2UserService customOAuth2UserService;
 	// success handler
 	private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
 	private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -50,10 +47,8 @@ public class SecurityConfig {
 			// 로그인 관련 설정
 			.oauth2Login(oauth2 -> oauth2
 				// 로그인 성공 시 success handler 등록
-				.successHandler(oAuth2LoginSuccessHandler)
-				// 로그인 성공 후 사용자 정보 가져올 때 설정
-				.userInfoEndpoint(userInfo -> userInfo
-					.userService(customOAuth2UserService)))
+				.successHandler(oAuth2LoginSuccessHandler))
+			// 로그인 성공 후 사용자 정보 가져올 때 설정
 			.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
 		return http.build();

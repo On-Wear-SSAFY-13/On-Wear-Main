@@ -4,12 +4,13 @@ import java.io.IOException;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import com.busantong.onwear.api.member.service.MemberService;
 import com.busantong.onwear.global.security.jwt.JwtProvider;
-import com.busantong.onwear.global.security.jwt.dto.TokenDto;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,15 +28,24 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 	@Value("${onwear.oauth2.redirect-url}")
 	private String redirectUrl;
 
+	private final MemberService memberService;
+
 	@Override
 	public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
 		Authentication authentication) throws IOException, ServletException {
-		TokenDto tokenDto = jwtProvider.createTokens(authentication);
-		log.info("access token : {}", authentication.getName());
+		OAuth2User oAuth2User = (OAuth2User)authentication.getPrincipal();
+		String email = oAuth2User.getAttribute("email");
+
+		memberService.saveOrUpdate(email,
+			oAuth2User.getAttribute("name"),
+			oAuth2User.getAttribute("picture"));
+
+		String accessToken = jwtProvider.createToken(email);
+		log.info("access token : {}", accessToken);
 
 		String targetUrl = UriComponentsBuilder.fromUriString(redirectUrl)
-			.queryParam("grantType", tokenDto.grantType())
-			.queryParam("accessToken", tokenDto.accessToken())
+			.queryParam("grantType", "Bearer")
+			.queryParam("accessToken", accessToken)
 			.build()
 			.toUriString();
 
