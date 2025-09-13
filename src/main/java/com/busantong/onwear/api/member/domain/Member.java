@@ -1,5 +1,7 @@
 package com.busantong.onwear.api.member.domain;
 
+import org.hibernate.validator.constraints.Length;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -29,6 +31,7 @@ public class Member {
 	@Column(nullable = false)
 	private String name;
 
+	@Length(max = 2048)
 	private String picture;
 
 	public Member update(String name, String picture) {

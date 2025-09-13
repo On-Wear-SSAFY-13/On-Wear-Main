@@ -26,6 +26,7 @@ public enum BaseResponseStatus {
 	BAD_REQUEST(false, HttpStatus.BAD_REQUEST, -10400, "잘못된 요청입니다."),
 	INVALID_ACCESS_TOKEN(false, HttpStatus.UNAUTHORIZED, -10401, "유효하지 않은 엑세스 토큰입니다."),
 	USER_NOT_FOUND(false, HttpStatus.NOT_FOUND, -10402, "존재하지 않는 사용자입니다."),
+	NEED_LOGIN(false, HttpStatus.BAD_REQUEST, -10403, "로그인이 필요한 서비스입니다."),
 
 	/**
 	 * -10500 : 서버 에러
