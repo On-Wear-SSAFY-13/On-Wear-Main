@@ -2,6 +2,7 @@ package com.busantong.onwear.api.product.service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -19,6 +20,7 @@ import com.busantong.onwear.api.member.repository.MemberRepository;
 import com.busantong.onwear.api.product.domain.LikeProduct;
 import com.busantong.onwear.api.product.domain.MetaProduct;
 import com.busantong.onwear.api.product.domain.Product;
+import com.busantong.onwear.api.product.dto.LikeProductListResponseDto;
 import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
 import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 import com.busantong.onwear.api.product.repository.LikeProductRepository;
@@ -138,5 +140,21 @@ public class ProductServiceImpl implements ProductService {
 					likeProductRepository.save(newLikeProduct);
 				}
 			);
+	}
+
+	@Override
+	public List<LikeProductListResponseDto> getLikeProducts(Member member) {
+
+		if (member == null) {
+			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
+		}
+
+		// 유저 찜 목록 조회
+		List<LikeProduct> likeProducts = likeProductRepository.findByMember(member);
+
+		// DTO 리스트로 변환해서 반환
+		return likeProducts.stream()
+			.map(LikeProductListResponseDto::from)
+			.collect(Collectors.toList());
 	}
 }
