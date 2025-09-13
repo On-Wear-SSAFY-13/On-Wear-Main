@@ -2,7 +2,6 @@ package com.busantong.onwear.api.product.service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -142,6 +141,7 @@ public class ProductServiceImpl implements ProductService {
 			);
 	}
 
+	// 찜 목록 조회
 	@Override
 	public List<LikeProductListResponseDto> getLikeProducts(Member member) {
 
@@ -155,6 +155,18 @@ public class ProductServiceImpl implements ProductService {
 		// DTO 리스트로 변환해서 반환
 		return likeProducts.stream()
 			.map(LikeProductListResponseDto::from)
-			.collect(Collectors.toList());
+			.toList();
+	}
+
+	// 상품 ID로 product 엔티티 조회 (코디 생성 시 사용)
+	@Override
+	public Product findProductById(String productId) {
+
+		MetaProduct metaProduct = getMetaProductById(productId).orElseThrow(
+			() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
+
+		String category = metaProduct.getMajorCategory() + "/" + metaProduct.getSubCategory();
+		return findProductById(category, productId)
+			.orElseThrow(() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
 	}
 }
