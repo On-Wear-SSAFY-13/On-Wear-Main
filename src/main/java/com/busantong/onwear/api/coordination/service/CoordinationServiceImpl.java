@@ -1,11 +1,14 @@
 package com.busantong.onwear.api.coordination.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import com.busantong.onwear.api.coordination.domain.Coordination;
 import com.busantong.onwear.api.coordination.dto.CoordinationRequestDto;
+import com.busantong.onwear.api.coordination.dto.CoordinationResponseDto;
 import com.busantong.onwear.api.coordination.repository.CoordinationRepository;
 import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.product.domain.Product;
@@ -59,5 +62,22 @@ public class CoordinationServiceImpl implements CoordinationService {
 			.build();
 
 		coordinationRepository.save(coordination);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<CoordinationResponseDto> getCoordinations(Member member) {
+
+		if (member == null) {
+			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
+		}
+
+		// 유저 코디 목록 조회
+		List<Coordination> coordinations = coordinationRepository.findByMember(member);
+
+		// dto 리스트로 변환하여 반환
+		return coordinations.stream()
+			.map(CoordinationResponseDto::from)
+			.toList();
 	}
 }

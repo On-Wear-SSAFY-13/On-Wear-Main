@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.busantong.onwear.api.coordination.dto.CoordinationRequestDto;
+import com.busantong.onwear.api.coordination.dto.CoordinationResponseDto;
 import com.busantong.onwear.api.coordination.service.CoordinationService;
 import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.product.dto.LikeProductListResponseDto;
@@ -60,5 +61,20 @@ public class MyController {
 		coordinationService.saveCoordination(member, requestDto);
 
 		return new BaseResponse<>(BaseResponseStatus.CREATED);
+	}
+
+	@Operation(summary = "저장한 코디 목록 조회", description = "유저가 저장한 코디 목록을 조회합니다.")
+	@GetMapping("/coordination")
+	public BaseResponse<List<CoordinationResponseDto>> getCoordinations(
+		@AuthenticationPrincipal CustomUserDetails userDetails
+	) {
+		Member member = null;
+		if (userDetails != null) {
+			member = userDetails.getMember();
+		}
+
+		List<CoordinationResponseDto> responseDto = coordinationService.getCoordinations(member);
+
+		return new BaseResponse<>(responseDto);
 	}
 }
