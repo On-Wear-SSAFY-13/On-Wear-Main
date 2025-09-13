@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState } from 'react'
+import { Link } from 'react-router-dom'
 import '@/common/styles/logo.scss'
 
 // ========================================
@@ -136,10 +137,12 @@ function Logo() {
 
   return (
     <LogoProvider value={LOGO_CONFIG.LOGO_TEXT}>
-      <div className="tot">
-        <LogoLayer layerFragments={frontTreadArray} />
-        <LogoLayer layerFragments={backTreadArray} ariaHidden={true} />
-      </div>
+      <Link to="/main" style={{ textDecoration: 'none', color: 'inherit' }}>
+        <div className="tot" style={{ cursor: 'pointer' }}>
+          <LogoLayer layerFragments={frontTreadArray} />
+          <LogoLayer layerFragments={backTreadArray} ariaHidden={true} />
+        </div>
+      </Link>
     </LogoProvider>
   )
 }

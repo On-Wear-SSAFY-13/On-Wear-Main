@@ -11,9 +11,18 @@ const apiInstance = axios.create({
 // 요청 인터셉터
 apiInstance.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('accessToken')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
+    // Zustand persist에서 토큰 가져오기
+    const authStorage = localStorage.getItem('auth-storage')
+    if (authStorage) {
+      try {
+        const authData = JSON.parse(authStorage)
+        const token = authData.state?.accessToken
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`
+        }
+      } catch (error) {
+        console.error('토큰 파싱 오류:', error)
+      }
     }
     return config
   },

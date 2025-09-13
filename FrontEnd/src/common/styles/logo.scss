@@ -1,7 +1,7 @@
 @use "sass:math";
 
 /* Google Fonts */
-@import url("https://fonts.googleapis.com/css2?family=Archivo+SemiCondensed:ital,wght@0,700;0,800;1,700;1,800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;800&display=swap");
 
 /* Reset */
 * { border: 0; box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,7 +23,7 @@
   --perspective: 160px;              /* 헤더용으로 축소 (원본: 800px → 1/5) */
 
   /* 폰트(세로로 길쭉하게) */
-  --ff: "Archivo SemiCondensed", "Noto Sans KR", system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  --ff: "Archivo", "Noto Sans KR", system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
   --fw: 800;             /* 조금 두껍게 */
   --fs: italic;          /* 이탤릭 */
   --skew: -8deg;         /* 추가 기울기 */

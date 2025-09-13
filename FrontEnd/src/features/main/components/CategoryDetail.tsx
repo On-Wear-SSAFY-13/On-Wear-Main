@@ -31,7 +31,7 @@ export default function CategoryDetail({
   }
 
   const handleTryOn = () => {
-    console.log('체험하기 클릭:', selectedClothes?.name)
+    // TODO: 체험하기 기능 구현
   }
 
   return (
