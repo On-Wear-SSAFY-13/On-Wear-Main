@@ -1,10 +1,14 @@
 package com.busantong.onwear.api.product.service;
 
+import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
 import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 
 public interface ProductService {
 	ProductPopularResponseDto getProductPopularResponseDto(String category, int page, int size);
 
-	ProductDetailResponseDto getProductDetailResponseDto(String productId);
+	ProductDetailResponseDto getProductDetailResponseDto(Member member, String productId);
+
+	// 찜하기 기능
+	void likeProduct(Member member, String productId);
 }

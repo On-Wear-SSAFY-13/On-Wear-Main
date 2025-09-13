@@ -1,20 +1,14 @@
-server:
-  port: 8080
-
-springdoc:
-  swagger-ui:
-    url: /api/v3/api-docs
-
 spring:
   application:
     name: onwear
+  profiles:
+    active: local
 
   servlet:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
 
-  # Datasource
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -29,13 +23,11 @@ spring:
       hibernate:
         format_sql: true
 
-  # MongoDB
   data:
     mongodb:
       uri: ${MONGO_URI}
       database: ${MONGO_DB_NAME}
 
-  # AWS S3
   cloud:
     aws:
       credentials:
@@ -48,7 +40,6 @@ spring:
       stack:
         auto: false
 
-  # OAuth2
   security:
     oauth2:
       client:
@@ -61,7 +52,9 @@ spring:
               - profile
             redirect-uri: "${BASE_URL}/login/oauth2/code/google"
 
-# JWT
+server:
+  port: 8080
+
 jwt:
   secret: ${JWT_SECRET}
   expire-time:

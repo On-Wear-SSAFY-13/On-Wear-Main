@@ -1,8 +1,9 @@
 package com.busantong.onwear.api.product.controller;
 
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -10,6 +11,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
 import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 import com.busantong.onwear.api.product.service.ProductService;
+import com.busantong.onwear.global.response.BaseResponse;
+import com.busantong.onwear.global.response.BaseResponseStatus;
+import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,21 +28,33 @@ public class ProductController {
 
 	@Operation(summary = "인기 상품 조회", description = "카테고리별 인기 상품을 조회합니다.")
 	@GetMapping("/rank")
-	public ResponseEntity<ProductPopularResponseDto> getPopularProducts(
+	public BaseResponse<ProductPopularResponseDto> getPopularProducts(
 		@RequestParam(required = false, defaultValue = "lower/cotton") String category,
 		@RequestParam(defaultValue = "0") int page,
 		@RequestParam(defaultValue = "10") int size
 	) {
 		ProductPopularResponseDto responseDto = productService.getProductPopularResponseDto(category, page, size);
-		return ResponseEntity.ok(responseDto);
+		return new BaseResponse<>(responseDto);
 	}
 
 	@Operation(summary = "상품 상세 조회", description = "상품 ID로 상품의 상세 정보를 조회합니다.")
-	@GetMapping("/{productId}")
-	public ResponseEntity<ProductDetailResponseDto> getProductDetail(
+	@GetMapping("/detail/{productId}")
+	public BaseResponse<ProductDetailResponseDto> getProductDetail(
+		@AuthenticationPrincipal CustomUserDetails userDetails,
 		@PathVariable String productId
 	) {
-		ProductDetailResponseDto responseDto = productService.getProductDetailResponseDto(productId);
-		return ResponseEntity.ok(responseDto);
+		ProductDetailResponseDto responseDto = productService.getProductDetailResponseDto(userDetails.getMember(),
+			productId);
+		return new BaseResponse<>(responseDto);
+	}
+
+	@Operation(summary = "상품 찜하기/찜취소", description = "상품 ID로 상품을 찜하거나 취소합니다.")
+	@PostMapping("/likes/{productId}")
+	public BaseResponse<Void> likeProduct(
+		@AuthenticationPrincipal CustomUserDetails userDetails,
+		@PathVariable String productId
+	) {
+		productService.likeProduct(userDetails.getMember(), productId);
+		return new BaseResponse<>(BaseResponseStatus.SUCCESS);
 	}
 }
