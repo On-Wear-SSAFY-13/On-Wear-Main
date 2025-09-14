@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.busantong.onwear.api.mannequin.domain.Mannequin;
+import com.busantong.onwear.api.mannequin.dto.MannequinDefaultResponseDto;
 import com.busantong.onwear.api.mannequin.dto.MannequinResponseDto;
 import com.busantong.onwear.api.mannequin.dto.MannequinUpdateResponseDto;
 import com.busantong.onwear.api.mannequin.repository.MannequinRepository;
@@ -92,5 +93,42 @@ public class MannequinServiceImpl implements MannequinService {
 
 		// 변경된 정보를 dto로 변환해서 반환
 		return MannequinUpdateResponseDto.from(mannequin);
+	}
+
+	@Override
+	@Transactional
+	public MannequinDefaultResponseDto toDefaultMannequinImage(Member member, Long mannequinId) {
+
+		// 로그인 확인
+		if (member == null) {
+			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
+		}
+
+		// 마네킹 조회
+		Mannequin mannequin = mannequinRepository.findById(mannequinId)
+			.orElseThrow(() -> new BaseException(BaseResponseStatus.MANNEQUIN_NOT_FOUND));
+
+		// 본인 마네킹인지 확인
+		if (!mannequin.getMember().getId().equals(member.getId())) {
+			throw new BaseException(BaseResponseStatus.NOT_OWNER_MANNEQUIN);
+		}
+
+		String oldImageUrl = mannequin.getMannequinImageUrl();
+
+		// 기본 마네킹인지 확인
+		if (oldImageUrl.equals(DEFAULT_MANNEQUIN_IMAGE_URL)) {
+			throw new BaseException(BaseResponseStatus.ALREADY_DEFAULT_IMAGE);
+		}
+
+		// 마네킹 이미지를 기본 URL로 변경
+		mannequin.updateImage(DEFAULT_MANNEQUIN_IMAGE_URL);
+
+		// 6. 기존 S3 이미지 삭제
+		s3Uploader.delete(oldImageUrl);
+
+		// dto로 변환해서 반환
+		return MannequinDefaultResponseDto.builder()
+			.mannequinImageUrl(mannequin.getMannequinImageUrl())
+			.build();
 	}
 }

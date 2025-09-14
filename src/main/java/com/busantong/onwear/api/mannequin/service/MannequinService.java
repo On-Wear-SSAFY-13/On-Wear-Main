@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import com.busantong.onwear.api.mannequin.dto.MannequinDefaultResponseDto;
 import com.busantong.onwear.api.mannequin.dto.MannequinResponseDto;
 import com.busantong.onwear.api.mannequin.dto.MannequinUpdateResponseDto;
 import com.busantong.onwear.api.member.domain.Member;
@@ -18,4 +19,7 @@ public interface MannequinService {
 	// 마네킹 이미지 업로드
 	MannequinUpdateResponseDto updateMannequinImage(Member member, Long mannequinId,
 		MultipartFile newMannequinImageUrl);
+
+	// 기본 마네킹으로 변경
+	MannequinDefaultResponseDto toDefaultMannequinImage(Member member, Long mannequinId);
 }

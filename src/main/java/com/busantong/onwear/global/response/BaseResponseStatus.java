@@ -19,6 +19,7 @@ public enum BaseResponseStatus {
 	 */
 	MANNEQUIN_NOT_FOUND(false, HttpStatus.NOT_FOUND, -10300, "존재하지않는 마네킹입니다."),
 	NOT_OWNER_MANNEQUIN(false, HttpStatus.FORBIDDEN, -10301, "본인의 마네킹이 아닙니다."),
+	ALREADY_DEFAULT_IMAGE(false, HttpStatus.BAD_REQUEST, -10302, "기본 마네킹 이미지는 변경할 수 없습니다."),
 
 	/**
 	 * -10400 : 사용자 요청 에러

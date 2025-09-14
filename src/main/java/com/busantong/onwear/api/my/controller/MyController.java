@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.busantong.onwear.api.coordination.dto.CoordinationRequestDto;
 import com.busantong.onwear.api.coordination.dto.CoordinationResponseDto;
 import com.busantong.onwear.api.coordination.service.CoordinationService;
+import com.busantong.onwear.api.mannequin.dto.MannequinDefaultResponseDto;
 import com.busantong.onwear.api.mannequin.dto.MannequinResponseDto;
 import com.busantong.onwear.api.mannequin.dto.MannequinUpdateResponseDto;
 import com.busantong.onwear.api.mannequin.service.MannequinService;
@@ -113,6 +114,20 @@ public class MyController {
 		}
 		MannequinUpdateResponseDto responseDto = mannequinService.updateMannequinImage(member, mannequinId,
 			newMannequinImage);
+		return new BaseResponse<>(responseDto);
+	}
+
+	@Operation(summary = "마네킹 이미지 삭제(기본 마네킹으로 변경)", description = "특정 마네킹 이미지를 기본 이미지로 변경하고, 기존 이미지는 삭제")
+	@PutMapping("/mannequins/delete/{mannequinId}")
+	public BaseResponse<MannequinDefaultResponseDto> toDefaultMannequin(
+		@AuthenticationPrincipal CustomUserDetails userDetails,
+		@PathVariable Long mannequinId
+	) {
+		Member member = null;
+		if (userDetails != null) {
+			member = userDetails.getMember();
+		}
+		MannequinDefaultResponseDto responseDto = mannequinService.toDefaultMannequinImage(member, mannequinId);
 		return new BaseResponse<>(responseDto);
 	}
 }
