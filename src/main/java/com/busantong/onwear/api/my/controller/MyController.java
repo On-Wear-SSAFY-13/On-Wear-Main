@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.busantong.onwear.api.coordination.dto.CoordinationRequestDto;
 import com.busantong.onwear.api.coordination.dto.CoordinationResponseDto;
 import com.busantong.onwear.api.coordination.service.CoordinationService;
-import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.product.dto.LikeProductListResponseDto;
 import com.busantong.onwear.api.product.service.ProductService;
 import com.busantong.onwear.global.response.BaseResponse;
@@ -37,13 +36,7 @@ public class MyController {
 	public BaseResponse<List<LikeProductListResponseDto>> getLikeProducts(
 		@AuthenticationPrincipal CustomUserDetails userDetails
 	) {
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
-		}
-
-		List<LikeProductListResponseDto> responseDto = productService.getLikeProducts(member);
-
+		List<LikeProductListResponseDto> responseDto = productService.getLikeProducts(userDetails);
 		return new BaseResponse<>(responseDto);
 	}
 
@@ -53,13 +46,7 @@ public class MyController {
 		@AuthenticationPrincipal CustomUserDetails userDetails,
 		@RequestBody CoordinationRequestDto requestDto
 	) {
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
-		}
-
-		coordinationService.saveCoordination(member, requestDto);
-
+		coordinationService.saveCoordination(userDetails, requestDto);
 		return new BaseResponse<>(BaseResponseStatus.CREATED);
 	}
 
@@ -68,13 +55,7 @@ public class MyController {
 	public BaseResponse<List<CoordinationResponseDto>> getCoordinations(
 		@AuthenticationPrincipal CustomUserDetails userDetails
 	) {
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
-		}
-
-		List<CoordinationResponseDto> responseDto = coordinationService.getCoordinations(member);
-
+		List<CoordinationResponseDto> responseDto = coordinationService.getCoordinations(userDetails);
 		return new BaseResponse<>(responseDto);
 	}
 }
