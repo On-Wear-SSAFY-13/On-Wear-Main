@@ -43,8 +43,7 @@ public class ProductController {
 		@AuthenticationPrincipal CustomUserDetails userDetails,
 		@PathVariable String productId
 	) {
-		ProductDetailResponseDto responseDto = productService.getProductDetailResponseDto(userDetails.getMember(),
-			productId);
+		ProductDetailResponseDto responseDto = productService.getProductDetailResponseDto(userDetails, productId);
 		return new BaseResponse<>(responseDto);
 	}
 
@@ -54,7 +53,7 @@ public class ProductController {
 		@AuthenticationPrincipal CustomUserDetails userDetails,
 		@PathVariable String productId
 	) {
-		productService.likeProduct(userDetails.getMember(), productId);
+		productService.likeProduct(userDetails, productId);
 		return new BaseResponse<>(BaseResponseStatus.SUCCESS);
 	}
 }
