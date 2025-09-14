@@ -31,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 @Service
+@Transactional
 public class ProductServiceImpl implements ProductService {
 	private final MongoTemplate mongoTemplate;
 	private final LikeProductRepository likeProductRepository;
@@ -115,7 +116,6 @@ public class ProductServiceImpl implements ProductService {
 
 	// 상품 찜하기/찜취소
 	@Override
-	@Transactional
 	public void likeProduct(CustomUserDetails userDetails, String productId) {
 
 		if (userDetails == null) {
@@ -171,6 +171,7 @@ public class ProductServiceImpl implements ProductService {
 
 	// 상품 ID로 product 엔티티 조회 (코디 생성 시 사용)
 	@Override
+	@Transactional(readOnly = true)
 	public Product findProductById(String productId) {
 
 		MetaProduct metaProduct = getMetaProductById(productId).orElseThrow(

@@ -21,13 +21,13 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class CoordinationServiceImpl implements CoordinationService {
 
 	private final CoordinationRepository coordinationRepository;
 	private final ProductService productService;
 
 	@Override
-	@Transactional
 	public void saveCoordination(CustomUserDetails userDetails, CoordinationRequestDto requestDto) {
 
 		if (userDetails == null) {
