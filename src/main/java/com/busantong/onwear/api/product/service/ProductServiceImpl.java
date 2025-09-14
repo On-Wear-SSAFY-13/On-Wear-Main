@@ -25,11 +25,13 @@ import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 import com.busantong.onwear.api.product.repository.LikeProductRepository;
 import com.busantong.onwear.global.exception.BaseException;
 import com.busantong.onwear.global.response.BaseResponseStatus;
+import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
 
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 @Service
+@Transactional
 public class ProductServiceImpl implements ProductService {
 	private final MongoTemplate mongoTemplate;
 	private final LikeProductRepository likeProductRepository;
@@ -98,7 +100,14 @@ public class ProductServiceImpl implements ProductService {
 
 	// 상품 카테고리 조회
 	@Override
-	public ProductDetailResponseDto getProductDetailResponseDto(Member member, String productId) {
+	@Transactional(readOnly = true)
+	public ProductDetailResponseDto getProductDetailResponseDto(CustomUserDetails userDetails, String productId) {
+
+		Member member = null;
+		if (userDetails != null) {
+			member = userDetails.getMember();
+		}
+
 		MetaProduct metaProduct = getMetaProductById(productId).orElseThrow(
 			() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
 		String category = metaProduct.getMajorCategory() + "/" + metaProduct.getSubCategory();
@@ -107,12 +116,12 @@ public class ProductServiceImpl implements ProductService {
 
 	// 상품 찜하기/찜취소
 	@Override
-	@Transactional
-	public void likeProduct(Member member, String productId) {
+	public void likeProduct(CustomUserDetails userDetails, String productId) {
 
-		if (member == null) {
+		if (userDetails == null) {
 			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
 		}
+		Member member = userDetails.getMember();
 
 		// 상품 존재 여부 확인
 		MetaProduct metaProduct = getMetaProductById(productId)
@@ -143,11 +152,13 @@ public class ProductServiceImpl implements ProductService {
 
 	// 찜 목록 조회
 	@Override
-	public List<LikeProductListResponseDto> getLikeProducts(Member member) {
+	@Transactional(readOnly = true)
+	public List<LikeProductListResponseDto> getLikeProducts(CustomUserDetails userDetails) {
 
-		if (member == null) {
+		if (userDetails == null) {
 			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
 		}
+		Member member = userDetails.getMember();
 
 		// 유저 찜 목록 조회
 		List<LikeProduct> likeProducts = likeProductRepository.findByMember(member);
@@ -160,6 +171,7 @@ public class ProductServiceImpl implements ProductService {
 
 	// 상품 ID로 product 엔티티 조회 (코디 생성 시 사용)
 	@Override
+	@Transactional(readOnly = true)
 	public Product findProductById(String productId) {
 
 		MetaProduct metaProduct = getMetaProductById(productId).orElseThrow(

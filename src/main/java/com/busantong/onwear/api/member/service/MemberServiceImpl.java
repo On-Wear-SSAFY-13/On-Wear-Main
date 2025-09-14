@@ -3,6 +3,7 @@ package com.busantong.onwear.api.member.service;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.busantong.onwear.api.mannequin.service.MannequinService;
 import com.busantong.onwear.api.member.domain.Member;
@@ -12,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class MemberServiceImpl implements MemberService {
 	private final MemberRepository memberRepository;
 	private final MannequinService mannequinService;

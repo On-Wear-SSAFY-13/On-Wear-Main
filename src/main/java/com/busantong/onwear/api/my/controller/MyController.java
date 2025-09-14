@@ -21,7 +21,6 @@ import com.busantong.onwear.api.mannequin.dto.MannequinDefaultResponseDto;
 import com.busantong.onwear.api.mannequin.dto.MannequinResponseDto;
 import com.busantong.onwear.api.mannequin.dto.MannequinUpdateResponseDto;
 import com.busantong.onwear.api.mannequin.service.MannequinService;
-import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.product.dto.LikeProductListResponseDto;
 import com.busantong.onwear.api.product.service.ProductService;
 import com.busantong.onwear.global.response.BaseResponse;
@@ -47,13 +46,7 @@ public class MyController {
 	public BaseResponse<List<LikeProductListResponseDto>> getLikeProducts(
 		@AuthenticationPrincipal CustomUserDetails userDetails
 	) {
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
-		}
-
-		List<LikeProductListResponseDto> responseDto = productService.getLikeProducts(member);
-
+		List<LikeProductListResponseDto> responseDto = productService.getLikeProducts(userDetails);
 		return new BaseResponse<>(responseDto);
 	}
 
@@ -63,13 +56,7 @@ public class MyController {
 		@AuthenticationPrincipal CustomUserDetails userDetails,
 		@RequestBody CoordinationRequestDto requestDto
 	) {
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
-		}
-
-		coordinationService.saveCoordination(member, requestDto);
-
+		coordinationService.saveCoordination(userDetails, requestDto);
 		return new BaseResponse<>(BaseResponseStatus.CREATED);
 	}
 
@@ -78,13 +65,7 @@ public class MyController {
 	public BaseResponse<List<CoordinationResponseDto>> getCoordinations(
 		@AuthenticationPrincipal CustomUserDetails userDetails
 	) {
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
-		}
-
-		List<CoordinationResponseDto> responseDto = coordinationService.getCoordinations(member);
-
+		List<CoordinationResponseDto> responseDto = coordinationService.getCoordinations(userDetails);
 		return new BaseResponse<>(responseDto);
 	}
 
@@ -93,11 +74,7 @@ public class MyController {
 	public BaseResponse<List<MannequinResponseDto>> getMannequins(
 		@AuthenticationPrincipal CustomUserDetails userDetails
 	) {
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
-		}
-		List<MannequinResponseDto> responseDto = mannequinService.getMannequins(member);
+		List<MannequinResponseDto> responseDto = mannequinService.getMannequins(userDetails);
 		return new BaseResponse<>(responseDto);
 	}
 
@@ -108,11 +85,7 @@ public class MyController {
 		@PathVariable Long mannequinId,
 		@RequestPart("image") MultipartFile newMannequinImage
 	) {
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
-		}
-		MannequinUpdateResponseDto responseDto = mannequinService.updateMannequinImage(member, mannequinId,
+		MannequinUpdateResponseDto responseDto = mannequinService.updateMannequinImage(userDetails, mannequinId,
 			newMannequinImage);
 		return new BaseResponse<>(responseDto);
 	}
@@ -123,11 +96,7 @@ public class MyController {
 		@AuthenticationPrincipal CustomUserDetails userDetails,
 		@PathVariable Long mannequinId
 	) {
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
-		}
-		MannequinDefaultResponseDto responseDto = mannequinService.toDefaultMannequinImage(member, mannequinId);
+		MannequinDefaultResponseDto responseDto = mannequinService.toDefaultMannequinImage(userDetails, mannequinId);
 		return new BaseResponse<>(responseDto);
 	}
 }

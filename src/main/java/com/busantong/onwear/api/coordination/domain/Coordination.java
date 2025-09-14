@@ -2,6 +2,7 @@ package com.busantong.onwear.api.coordination.domain;
 
 import com.busantong.onwear.api.member.domain.Member;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -30,8 +31,10 @@ public class Coordination {
 
 	private String lowerId;
 
+	@Column(length = 1024)
 	private String upperImageUrl;
 
+	@Column(length = 1024)
 	private String lowerImageUrl;
 
 	@Builder

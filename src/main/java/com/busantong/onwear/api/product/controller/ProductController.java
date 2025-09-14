@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
 import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 import com.busantong.onwear.api.product.service.ProductService;
@@ -44,8 +43,7 @@ public class ProductController {
 		@AuthenticationPrincipal CustomUserDetails userDetails,
 		@PathVariable String productId
 	) {
-		ProductDetailResponseDto responseDto = productService.getProductDetailResponseDto(userDetails.getMember(),
-			productId);
+		ProductDetailResponseDto responseDto = productService.getProductDetailResponseDto(userDetails, productId);
 		return new BaseResponse<>(responseDto);
 	}
 
@@ -55,11 +53,7 @@ public class ProductController {
 		@AuthenticationPrincipal CustomUserDetails userDetails,
 		@PathVariable String productId
 	) {
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
-		}
-		productService.likeProduct(member, productId);
+		productService.likeProduct(userDetails, productId);
 		return new BaseResponse<>(BaseResponseStatus.SUCCESS);
 	}
 }

@@ -15,23 +15,25 @@ import com.busantong.onwear.api.product.domain.Product;
 import com.busantong.onwear.api.product.service.ProductService;
 import com.busantong.onwear.global.exception.BaseException;
 import com.busantong.onwear.global.response.BaseResponseStatus;
+import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class CoordinationServiceImpl implements CoordinationService {
 
 	private final CoordinationRepository coordinationRepository;
 	private final ProductService productService;
 
 	@Override
-	@Transactional
-	public void saveCoordination(Member member, CoordinationRequestDto requestDto) {
+	public void saveCoordination(CustomUserDetails userDetails, CoordinationRequestDto requestDto) {
 
-		if (member == null) {
+		if (userDetails == null) {
 			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
 		}
+		Member member = userDetails.getMember();
 
 		String upperId = requestDto.getUpperId();
 		String lowerId = requestDto.getLowerId();
@@ -66,11 +68,12 @@ public class CoordinationServiceImpl implements CoordinationService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<CoordinationResponseDto> getCoordinations(Member member) {
+	public List<CoordinationResponseDto> getCoordinations(CustomUserDetails userDetails) {
 
-		if (member == null) {
+		if (userDetails == null) {
 			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
 		}
+		Member member = userDetails.getMember();
 
 		// 유저 코디 목록 조회
 		List<Coordination> coordinations = coordinationRepository.findByMember(member);
