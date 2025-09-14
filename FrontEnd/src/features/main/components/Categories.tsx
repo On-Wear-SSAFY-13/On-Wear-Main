@@ -77,7 +77,7 @@ const containerStyle = css`
   justify-content: center;
   align-items: center;
   gap: 50px;
-  padding: 80px 20px 12px;
+  padding: 40px 20px 12px;
   flex-wrap: wrap;
 `
 

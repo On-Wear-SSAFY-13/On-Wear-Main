@@ -1,7 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
-import MainPage from '@/features/main/MainPage'
+import MainPage from '@/features/main/pages/MainPage'
 import FittingRoom from '@/features/fitting/pages/FittingRoom'
-import RecommendPage from '@/features/recommend/RecommendPage'
+import RecommendPage from '@/features/recommend/pages/RecommendPage'
 import Navbar from '@/common/navbar/NavBar'
 import { AuthCallback } from '@/common/auth'
 
