@@ -19,16 +19,19 @@ import com.busantong.onwear.api.member.repository.MemberRepository;
 import com.busantong.onwear.api.product.domain.LikeProduct;
 import com.busantong.onwear.api.product.domain.MetaProduct;
 import com.busantong.onwear.api.product.domain.Product;
+import com.busantong.onwear.api.product.dto.LikeProductListResponseDto;
 import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
 import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 import com.busantong.onwear.api.product.repository.LikeProductRepository;
 import com.busantong.onwear.global.exception.BaseException;
 import com.busantong.onwear.global.response.BaseResponseStatus;
+import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
 
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 @Service
+@Transactional
 public class ProductServiceImpl implements ProductService {
 	private final MongoTemplate mongoTemplate;
 	private final LikeProductRepository likeProductRepository;
@@ -97,7 +100,14 @@ public class ProductServiceImpl implements ProductService {
 
 	// 상품 카테고리 조회
 	@Override
-	public ProductDetailResponseDto getProductDetailResponseDto(Member member, String productId) {
+	@Transactional(readOnly = true)
+	public ProductDetailResponseDto getProductDetailResponseDto(CustomUserDetails userDetails, String productId) {
+
+		Member member = null;
+		if (userDetails != null) {
+			member = userDetails.getMember();
+		}
+
 		MetaProduct metaProduct = getMetaProductById(productId).orElseThrow(
 			() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
 		String category = metaProduct.getMajorCategory() + "/" + metaProduct.getSubCategory();
@@ -106,12 +116,12 @@ public class ProductServiceImpl implements ProductService {
 
 	// 상품 찜하기/찜취소
 	@Override
-	@Transactional
-	public void likeProduct(Member member, String productId) {
+	public void likeProduct(CustomUserDetails userDetails, String productId) {
 
-		if (member == null) {
+		if (userDetails == null) {
 			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
 		}
+		Member member = userDetails.getMember();
 
 		// 상품 존재 여부 확인
 		MetaProduct metaProduct = getMetaProductById(productId)
@@ -138,5 +148,37 @@ public class ProductServiceImpl implements ProductService {
 					likeProductRepository.save(newLikeProduct);
 				}
 			);
+	}
+
+	// 찜 목록 조회
+	@Override
+	@Transactional(readOnly = true)
+	public List<LikeProductListResponseDto> getLikeProducts(CustomUserDetails userDetails) {
+
+		if (userDetails == null) {
+			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
+		}
+		Member member = userDetails.getMember();
+
+		// 유저 찜 목록 조회
+		List<LikeProduct> likeProducts = likeProductRepository.findByMember(member);
+
+		// DTO 리스트로 변환해서 반환
+		return likeProducts.stream()
+			.map(LikeProductListResponseDto::from)
+			.toList();
+	}
+
+	// 상품 ID로 product 엔티티 조회 (코디 생성 시 사용)
+	@Override
+	@Transactional(readOnly = true)
+	public Product findProductById(String productId) {
+
+		MetaProduct metaProduct = getMetaProductById(productId).orElseThrow(
+			() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
+
+		String category = metaProduct.getMajorCategory() + "/" + metaProduct.getSubCategory();
+		return findProductById(category, productId)
+			.orElseThrow(() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
 	}
 }

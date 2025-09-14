@@ -34,7 +34,7 @@ public class LikeProduct {
 	@Column(nullable = false)
 	private String productId;
 
-	@Column(nullable = false)
+	@Column(nullable = false, length = 1024)
 	private String productImageUrl;
 
 	@Column(nullable = false)
