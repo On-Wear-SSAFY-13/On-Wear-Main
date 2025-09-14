@@ -7,8 +7,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.busantong.onwear.api.mannequin.domain.Mannequin;
+import com.busantong.onwear.api.mannequin.dto.MannequinResponseDto;
 import com.busantong.onwear.api.mannequin.repository.MannequinRepository;
 import com.busantong.onwear.api.member.domain.Member;
+import com.busantong.onwear.global.exception.BaseException;
+import com.busantong.onwear.global.response.BaseResponseStatus;
 
 import lombok.RequiredArgsConstructor;
 
@@ -34,5 +37,18 @@ public class MannequinServiceImpl implements MannequinService {
 			mannequins.add(mannequin);
 		}
 		mannequinRepository.saveAll(mannequins);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<MannequinResponseDto> getMannequins(Member member) {
+		if (member == null) {
+			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
+		}
+
+		List<Mannequin> mannequins = mannequinRepository.findByMember(member);
+		return mannequins.stream()
+			.map(MannequinResponseDto::from)
+			.toList();
 	}
 }

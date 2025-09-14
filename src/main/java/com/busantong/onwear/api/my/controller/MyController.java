@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.busantong.onwear.api.coordination.dto.CoordinationRequestDto;
 import com.busantong.onwear.api.coordination.dto.CoordinationResponseDto;
 import com.busantong.onwear.api.coordination.service.CoordinationService;
+import com.busantong.onwear.api.mannequin.dto.MannequinResponseDto;
+import com.busantong.onwear.api.mannequin.service.MannequinService;
 import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.product.dto.LikeProductListResponseDto;
 import com.busantong.onwear.api.product.service.ProductService;
@@ -31,6 +33,7 @@ public class MyController {
 
 	private final ProductService productService;
 	private final CoordinationService coordinationService;
+	private final MannequinService mannequinService;
 
 	@Operation(summary = "찜한 상품 목록 조회", description = "로그인한 유저의 찜한 상품 목록을 조회합니다.")
 	@GetMapping("/likes")
@@ -75,6 +78,19 @@ public class MyController {
 
 		List<CoordinationResponseDto> responseDto = coordinationService.getCoordinations(member);
 
+		return new BaseResponse<>(responseDto);
+	}
+
+	@Operation(summary = "보유 마네킹 목록 조회", description = "로그인한 유저가 보유한 마네킹 목록을 조회합니다.")
+	@GetMapping("/mannequins")
+	public BaseResponse<List<MannequinResponseDto>> getMannequins(
+		@AuthenticationPrincipal CustomUserDetails userDetails
+	) {
+		Member member = null;
+		if (userDetails != null) {
+			member = userDetails.getMember();
+		}
+		List<MannequinResponseDto> responseDto = mannequinService.getMannequins(member);
 		return new BaseResponse<>(responseDto);
 	}
 }
