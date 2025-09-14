@@ -2,17 +2,23 @@ package com.busantong.onwear.api.my.controller;
 
 import java.util.List;
 
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.busantong.onwear.api.coordination.dto.CoordinationRequestDto;
 import com.busantong.onwear.api.coordination.dto.CoordinationResponseDto;
 import com.busantong.onwear.api.coordination.service.CoordinationService;
 import com.busantong.onwear.api.mannequin.dto.MannequinResponseDto;
+import com.busantong.onwear.api.mannequin.dto.MannequinUpdateResponseDto;
 import com.busantong.onwear.api.mannequin.service.MannequinService;
 import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.product.dto.LikeProductListResponseDto;
@@ -91,6 +97,22 @@ public class MyController {
 			member = userDetails.getMember();
 		}
 		List<MannequinResponseDto> responseDto = mannequinService.getMannequins(member);
+		return new BaseResponse<>(responseDto);
+	}
+
+	@Operation(summary = "마네킹 이미지 변경", description = "특정 마네킹 이미지를 변경")
+	@PutMapping(value = "/mannequins/{mannequinId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public BaseResponse<MannequinUpdateResponseDto> updateMannequinImage(
+		@AuthenticationPrincipal CustomUserDetails userDetails,
+		@PathVariable Long mannequinId,
+		@RequestPart("image") MultipartFile newMannequinImage
+	) {
+		Member member = null;
+		if (userDetails != null) {
+			member = userDetails.getMember();
+		}
+		MannequinUpdateResponseDto responseDto = mannequinService.updateMannequinImage(member, mannequinId,
+			newMannequinImage);
 		return new BaseResponse<>(responseDto);
 	}
 }

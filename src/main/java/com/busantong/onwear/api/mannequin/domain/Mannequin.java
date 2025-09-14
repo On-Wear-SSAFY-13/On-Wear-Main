@@ -36,4 +36,8 @@ public class Mannequin {
 		this.member = member;
 		this.mannequinImageUrl = mannequinImageUrl;
 	}
+
+	public void updateImage(String mannequinImageUrl) {
+		this.mannequinImageUrl = mannequinImageUrl;
+	}
 }

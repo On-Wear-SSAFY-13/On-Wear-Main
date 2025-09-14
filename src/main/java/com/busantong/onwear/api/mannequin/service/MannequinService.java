@@ -2,7 +2,10 @@ package com.busantong.onwear.api.mannequin.service;
 
 import java.util.List;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import com.busantong.onwear.api.mannequin.dto.MannequinResponseDto;
+import com.busantong.onwear.api.mannequin.dto.MannequinUpdateResponseDto;
 import com.busantong.onwear.api.member.domain.Member;
 
 public interface MannequinService {
@@ -11,4 +14,8 @@ public interface MannequinService {
 
 	// 마네킹 조회
 	List<MannequinResponseDto> getMannequins(Member member);
+
+	// 마네킹 이미지 업로드
+	MannequinUpdateResponseDto updateMannequinImage(Member member, Long mannequinId,
+		MultipartFile newMannequinImageUrl);
 }
