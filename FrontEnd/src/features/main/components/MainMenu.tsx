@@ -14,7 +14,7 @@ const defaultMenus: MenuItem[] = [
   },
   {
     id: 'mypage',
-    label: 'Mypage',
+    label: 'My Page',
   },
   {
     id: 'recommend',

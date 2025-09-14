@@ -1,0 +1,158 @@
+import React from 'react'
+import styled from '@emotion/styled'
+import defaultMannequinImage from '@/common/assets/default_mannequin2.png'
+
+interface ModelViewerProps {
+  mannequinImage: string
+  currentAvatarIndex: number
+  avatarImages: string[]
+  onLeftArrow: () => void
+  onRightArrow: () => void
+  onThumbnailClick: (index: number) => void
+}
+
+const ModelViewer: React.FC<ModelViewerProps> = ({
+  mannequinImage,
+  currentAvatarIndex,
+  avatarImages,
+  onLeftArrow,
+  onRightArrow,
+  onThumbnailClick,
+}) => {
+  return (
+    <ModelFrame>
+      <ModelImage $imageUrl={mannequinImage} />
+      <NavigationButtons>
+        <LeftArrowButton onClick={onLeftArrow}>
+          <ArrowIcon>‹</ArrowIcon>
+        </LeftArrowButton>
+        <RightArrowButton onClick={onRightArrow}>
+          <ArrowIcon>›</ArrowIcon>
+        </RightArrowButton>
+      </NavigationButtons>
+      <PhotoGallery>
+        {avatarImages.map((image, index) => (
+          <PhotoThumbnail
+            key={index}
+            $imageUrl={image}
+            $isActive={index === currentAvatarIndex}
+            onClick={() => onThumbnailClick(index)}
+          />
+        ))}
+      </PhotoGallery>
+    </ModelFrame>
+  )
+}
+
+const ModelFrame = styled.div`
+  position: relative;
+  width: 100%;
+  height: calc(
+    100vh - 200px
+  ); /* 버튼을 위한 공간 확보 (헤더는 GlobalStyles에서 처리) */
+  max-height: calc(100vh - 200px);
+  background-color: #f8f8f8;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 16px;
+
+  @media (max-width: 768px) {
+    width: 280px;
+    height: 390px;
+  }
+
+  @media (max-width: 480px) {
+    width: calc(100vw - 32px);
+    height: 400px;
+  }
+`
+
+const ModelImage = styled.div<{ $imageUrl: string }>`
+  width: 100%;
+  height: 100%;
+  background-image: url(${(props) => props.$imageUrl});
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-radius: 8px;
+`
+
+const NavigationButtons = styled.div`
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  pointer-events: none;
+`
+
+const LeftArrowButton = styled.button`
+  width: 24px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: all;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+  &:hover {
+    background: rgba(255, 255, 255, 1);
+  }
+`
+
+const RightArrowButton = styled(LeftArrowButton)``
+
+const ArrowIcon = styled.span`
+  font-size: 16px;
+  color: #404040;
+  line-height: 1;
+`
+
+const PhotoGallery = styled.div`
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  z-index: 10;
+`
+
+const PhotoThumbnail = styled.div<{
+  $isEmpty?: boolean
+  $imageUrl?: string
+  $isActive?: boolean
+}>`
+  width: 32px;
+  height: 43px;
+  background-color: ${(props) => (props.$isEmpty ? '#ffffff' : '#e0e0e0')};
+  background-image: ${(props) =>
+    props.$isEmpty
+      ? 'none'
+      : props.$imageUrl
+        ? `url(${props.$imageUrl})`
+        : `url(${defaultMannequinImage})`};
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 2px solid
+    ${(props) => (props.$isActive ? '#404040' : 'rgba(0, 0, 0, 0.69)')};
+  border-radius: 5px;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: #404040;
+  }
+`
+
+export default ModelViewer
