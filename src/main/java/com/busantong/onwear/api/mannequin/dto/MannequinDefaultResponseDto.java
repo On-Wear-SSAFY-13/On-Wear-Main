@@ -1,15 +1,11 @@
 package com.busantong.onwear.api.mannequin.dto;
 
-import lombok.Builder;
-import lombok.Getter;
+import com.busantong.onwear.api.mannequin.domain.Mannequin;
 
-// default 마네킹으로 변경
-@Getter
-public class MannequinDefaultResponseDto {
-	private final String mannequinImageUrl;
-
-	@Builder
-	public MannequinDefaultResponseDto(String mannequinImageUrl) {
-		this.mannequinImageUrl = mannequinImageUrl;
+public record MannequinDefaultResponseDto(
+	String mannequinImageUrl
+) {
+	public static MannequinDefaultResponseDto from(Mannequin mannequin) {
+		return new MannequinDefaultResponseDto(mannequin.getMannequinImageUrl());
 	}
 }

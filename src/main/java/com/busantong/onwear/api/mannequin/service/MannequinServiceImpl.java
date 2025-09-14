@@ -15,12 +15,14 @@ import com.busantong.onwear.api.mannequin.repository.MannequinRepository;
 import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.global.exception.BaseException;
 import com.busantong.onwear.global.response.BaseResponseStatus;
+import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
 import com.busantong.onwear.global.support.S3Uploader;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class MannequinServiceImpl implements MannequinService {
 
 	private static final String DEFAULT_MANNEQUIN_IMAGE_URL = "https://myssafy.s3.us-east-1.amazonaws.com/mannequin/default_mannequin.png";
@@ -31,7 +33,6 @@ public class MannequinServiceImpl implements MannequinService {
 
 	// default 마네킹 이미지 생성
 	@Override
-	@Transactional
 	public void createDefaultMannequins(Member member) {
 		List<Mannequin> mannequins = new ArrayList<>();
 		for (int i = 0; i < DEFAULT_MANNEQUIN_COUNT; i++) {
@@ -47,10 +48,11 @@ public class MannequinServiceImpl implements MannequinService {
 	// 마네킹 조회
 	@Override
 	@Transactional(readOnly = true)
-	public List<MannequinResponseDto> getMannequins(Member member) {
-		if (member == null) {
+	public List<MannequinResponseDto> getMannequins(CustomUserDetails userDetails) {
+		if (userDetails == null) {
 			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
 		}
+		Member member = userDetails.getMember();
 
 		List<Mannequin> mannequins = mannequinRepository.findByMember(member);
 		return mannequins.stream()
@@ -60,13 +62,13 @@ public class MannequinServiceImpl implements MannequinService {
 
 	// 마네킹 업데이트
 	@Override
-	@Transactional
-	public MannequinUpdateResponseDto updateMannequinImage(Member member, Long mannequinId,
+	public MannequinUpdateResponseDto updateMannequinImage(CustomUserDetails userDetails, Long mannequinId,
 		MultipartFile newMannequinImage) {
 
-		if (member == null) {
+		if (userDetails == null) {
 			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
 		}
+		Member member = userDetails.getMember();
 
 		// 마네킹 조회
 		Mannequin mannequin = mannequinRepository.findById(mannequinId)
@@ -96,13 +98,13 @@ public class MannequinServiceImpl implements MannequinService {
 	}
 
 	@Override
-	@Transactional
-	public MannequinDefaultResponseDto toDefaultMannequinImage(Member member, Long mannequinId) {
+	public MannequinDefaultResponseDto toDefaultMannequinImage(CustomUserDetails userDetails, Long mannequinId) {
 
 		// 로그인 확인
-		if (member == null) {
+		if (userDetails == null) {
 			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
 		}
+		Member member = userDetails.getMember();
 
 		// 마네킹 조회
 		Mannequin mannequin = mannequinRepository.findById(mannequinId)
@@ -123,12 +125,10 @@ public class MannequinServiceImpl implements MannequinService {
 		// 마네킹 이미지를 기본 URL로 변경
 		mannequin.updateImage(DEFAULT_MANNEQUIN_IMAGE_URL);
 
-		// 6. 기존 S3 이미지 삭제
+		// 기존 S3 이미지 삭제
 		s3Uploader.delete(oldImageUrl);
 
-		// dto로 변환해서 반환
-		return MannequinDefaultResponseDto.builder()
-			.mannequinImageUrl(mannequin.getMannequinImageUrl())
-			.build();
+		return MannequinDefaultResponseDto.from(mannequin);
+
 	}
 }
