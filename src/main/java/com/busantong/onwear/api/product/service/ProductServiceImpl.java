@@ -103,10 +103,10 @@ public class ProductServiceImpl implements ProductService {
 	@Transactional(readOnly = true)
 	public ProductDetailResponseDto getProductDetailResponseDto(CustomUserDetails userDetails, String productId) {
 
-		Member member = null;
-		if (userDetails != null) {
-			member = userDetails.getMember();
+		if (userDetails == null) {
+			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
 		}
+		Member member = userDetails.getMember();
 
 		MetaProduct metaProduct = getMetaProductById(productId).orElseThrow(
 			() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
