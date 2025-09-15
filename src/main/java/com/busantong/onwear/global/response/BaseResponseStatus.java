@@ -19,6 +19,7 @@ public enum BaseResponseStatus {
 	 */
 	MANNEQUIN_NOT_FOUND(false, HttpStatus.NOT_FOUND, -10300, "존재하지않는 마네킹입니다."),
 	NOT_OWNER_MANNEQUIN(false, HttpStatus.FORBIDDEN, -10301, "본인의 마네킹이 아닙니다."),
+	ALREADY_DEFAULT_IMAGE(false, HttpStatus.BAD_REQUEST, -10302, "기본 마네킹 이미지는 변경할 수 없습니다."),
 
 	/**
 	 * -10400 : 사용자 요청 에러
@@ -26,6 +27,8 @@ public enum BaseResponseStatus {
 	BAD_REQUEST(false, HttpStatus.BAD_REQUEST, -10400, "잘못된 요청입니다."),
 	INVALID_ACCESS_TOKEN(false, HttpStatus.UNAUTHORIZED, -10401, "유효하지 않은 엑세스 토큰입니다."),
 	USER_NOT_FOUND(false, HttpStatus.NOT_FOUND, -10402, "존재하지 않는 사용자입니다."),
+	NEED_LOGIN(false, HttpStatus.BAD_REQUEST, -10403, "로그인이 필요한 서비스입니다."),
+	EMPTY_FILE(false, HttpStatus.NOT_FOUND, -10404, "파일이 존재하지 않습니다."),
 
 	/**
 	 * -10500 : 서버 에러
