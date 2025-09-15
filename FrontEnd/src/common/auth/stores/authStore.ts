@@ -57,6 +57,7 @@ export const useAuthStore = create<AuthState & AuthActions>()(
 
         set(initialState)
         localStorage.removeItem('auth-storage')
+        window.location.href = '/main'
       },
 
       // 리다이렉트 URL에서 인증 정보 파싱
