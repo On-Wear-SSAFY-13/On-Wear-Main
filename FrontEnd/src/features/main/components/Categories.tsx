@@ -7,31 +7,9 @@ type Category = {
   label: string
 }
 
-const defaultCategories: Category[] = [
-  {
-    id: 'top',
-    label: 'Top',
-  },
-  {
-    id: 'bottom',
-    label: 'Bottom',
-  },
-  {
-    id: 'outer',
-    label: 'Outer',
-  },
-  {
-    id: 'pants',
-    label: 'Pants',
-  },
-  {
-    id: 'hot',
-    label: 'Hot',
-  },
-  {
-    id: 'season',
-    label: 'Season',
-  },
+const CATEGORIES: Category[] = [
+  { id: 'lower', label: '하의' },
+  { id: 'upper', label: '상의' },
 ]
 
 type Props = {
@@ -40,7 +18,7 @@ type Props = {
 }
 
 export default function Categories({
-  categories = defaultCategories,
+  categories = CATEGORIES,
   onSelect,
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)

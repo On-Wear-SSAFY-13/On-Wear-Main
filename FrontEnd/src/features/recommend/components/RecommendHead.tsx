@@ -2,20 +2,20 @@
 import { css } from '@emotion/react'
 import { useState } from 'react'
 import { Info } from 'lucide-react'
+import type { Member } from '@/common/auth'
 
-export type RecommendHeadProps = {
-  nickname?: string
+interface RecommendHeadProps {
+  member: Member | null
 }
 
-export default function RecommendHead({
-  nickname = '홍길동',
-}: RecommendHeadProps) {
+export default function RecommendHead({ member }: RecommendHeadProps) {
   const [isTooltipOpen, setIsTooltipOpen] = useState(false)
+  const nickname = member ? member.memberName : ''
 
   return (
     <div css={containerStyle}>
       <div css={titleRowStyle}>
-        <p css={titleStyle}>{nickname} 님을 위한 특별한 추천</p>
+        <p css={titleStyle}>{nickname} 다양한 추천 상품</p>
         <div css={tooltipContainerStyle}>
           <Info
             css={infoIconStyle}
@@ -24,17 +24,17 @@ export default function RecommendHead({
           />
           {isTooltipOpen && (
             <div css={tooltipStyle}>
-              {nickname === '홍길동' ? (
-                <>
-                  <p css={fontStyle}>지금은 인기 상품을 보여드리고 있어요</p>
-                  <p css={fontStyle}>로그인 후 패션을 추천받을 수 있습니다.</p>
-                </>
-              ) : (
+              {nickname ? (
                 <>
                   <p css={fontStyle}>
                     {nickname}님의 취향과 찜한 상품을 분석해 맞춤 상품을
                     추천해드려요.
                   </p>
+                </>
+              ) : (
+                <>
+                  <p css={fontStyle}>지금은 인기 상품을 보여드리고 있어요</p>
+                  <p css={fontStyle}>로그인 후 패션을 추천받을 수 있습니다.</p>
                 </>
               )}
             </div>

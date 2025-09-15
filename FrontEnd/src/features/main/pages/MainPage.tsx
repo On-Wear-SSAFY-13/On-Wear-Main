@@ -141,7 +141,6 @@ const productSectionStyle = (isTransitioning: boolean) => css`
   }
 `
 
-// Product Header Styles
 const productHeaderStyle = css`
   display: flex;
   justify-content: center;
