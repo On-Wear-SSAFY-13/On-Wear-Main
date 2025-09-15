@@ -47,7 +47,7 @@ public class TryOnserviceImpl implements TryOnService {
 		String upperId = requestDto.getUpperId();
 		String lowerId = requestDto.getLowerId();
 
-		if (!StringUtils.isEmpty(upperId) && !StringUtils.isEmpty(lowerId)) {
+		if (StringUtils.isEmpty(upperId) && StringUtils.isEmpty(lowerId)) {
 			throw new BaseException(BaseResponseStatus.PRODUCT_COUNT_INVALID);
 		}
 

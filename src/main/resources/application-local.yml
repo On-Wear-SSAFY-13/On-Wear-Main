@@ -1,2 +1,7 @@
 swagger:
   url: http://localhost:8080
+
+ai:
+  model:
+    server:
+      url: https://e77tnkur95927u-7860.proxy.runpod.net/infer-by-url
