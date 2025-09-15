@@ -58,7 +58,7 @@ public class SecurityConfig {
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOrigins(Collections.singletonList("*")); // 허용할 출처
+		configuration.setAllowedOriginPatterns(Collections.singletonList("*")); // 허용할 출처
 		configuration.addAllowedHeader("*"); // 모든 헤더 허용
 		configuration.addAllowedMethod("*"); // 모든 HTTP 메소드 허용
 		configuration.setAllowCredentials(true); // 자격 증명(쿠키 등) 허용
