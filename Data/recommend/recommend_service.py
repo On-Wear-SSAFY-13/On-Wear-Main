@@ -296,14 +296,13 @@ def get_recommendations(member_id, page=0, size=10):
         if product_info:
             all_recommendations.append(
                 {
-                    "product_id": product_id,
-                    "similarity_score": float(similarity),
-                    "name": product_info.get("name", ""),
-                    "brand": product_info.get("brand", ""),
-                    "price": product_info.get("price", 0),
-                    "thumbnail": product_info.get("thumbnail", ""),
-                    "originUrl": product_info.get("originUrl", ""),
-                    "subCategory": product_info.get("subCategory", ""),
+                    "productId": product_id,
+                    "similarityScore": float(similarity),
+                    "productName": product_info.get("name", ""),
+                    "productBrand": product_info.get("brand", ""),
+                    "productPrice": product_info.get("price", 0),
+                    "productImageUrl": product_info.get("thumbnail", ""),
+                    "productUrl": product_info.get("originUrl", ""),
                     "styleList": product_info.get("styleList", []),
                 }
             )
@@ -372,13 +371,12 @@ def get_popular_products(page=0, size=10):
     for product in paginated_products:
         formatted_products.append(
             {
-                "product_id": product.get("id", ""),
-                "name": product.get("name", ""),
-                "brand": product.get("brand", ""),
-                "price": product.get("price", 0),
-                "thumbnail": product.get("thumbnail", ""),
-                "originUrl": product.get("originUrl", ""),
-                "subCategory": product.get("subCategory", ""),
+                "productId": product.get("id", ""),
+                "productName": product.get("name", ""),
+                "productBrand": product.get("brand", ""),
+                "productPrice": product.get("price", 0),
+                "productImageUrl": product.get("thumbnail", ""),
+                "productUrl": product.get("originUrl", ""),
                 "styleList": product.get("styleList", []),
             }
         )
