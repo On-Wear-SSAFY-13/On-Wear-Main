@@ -57,17 +57,13 @@ public class JwtProvider {
 		log.info("JWT SecretKey length = {}", secretKey.getEncoded().length);
 	}
 
-	public String createToken(String username) {
-		return createToken(username, "ROLE_USER");
-	}
-
-	public String createToken(String username, String role) {
+	public String createToken(Member member) {
 		Date now = new Date();
 		Date expiryDate = new Date(now.getTime() + accessExpireTime);
 
 		return Jwts.builder()
-			.subject(username)
-			.claim("role", role)
+			.subject(member.getName())
+			.claim("role", "ROLE_USER")
 			.issuedAt(now)
 			.expiration(expiryDate)
 			.signWith(secretKey)
