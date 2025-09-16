@@ -1,8 +1,10 @@
 import { NavLink } from 'react-router-dom'
+import { useState } from 'react'
 import styled from '@emotion/styled'
 import Logo from '@/common/navbar/Logo'
 import Google from '@/common/assets/Google__G__logo.svg'
 import { useAuthStore, startGoogleLogin } from '@/common/auth'
+import SearchModal from '@/features/search/pages/SearchModal'
 
 // ========================================
 // Styled Components
@@ -209,6 +211,28 @@ const LogoutButton = styled.button`
   }
 `
 
+const SearchButton = styled.div`
+  padding: 6px 10px;
+  border-radius: 10px;
+  color: #222;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &:hover {
+    background: #f5f6f7;
+    box-shadow:
+      0 1px 2px 0 rgba(60, 64, 67, 0.3),
+      0 1px 3px 1px rgba(60, 64, 67, 0.15);
+  }
+`
+
 // ========================================
 // Component
 // ========================================
@@ -216,48 +240,67 @@ export default function Navbar() {
   // Zustand 스토어에서 인증 상태 가져오기
   const { isLoggedIn, logout: storeLogout } = useAuthStore()
 
+  // 검색 모달 상태 관리
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false)
+
+  const handleSearchClick = () => {
+    setIsSearchModalOpen(true)
+  }
+
+  const handleSearchModalClose = () => {
+    setIsSearchModalOpen(false)
+  }
+
   return (
-    <Header>
-      <Inner>
-        {/* Left: 로고 */}
-        <Logo />
+    <>
+      <Header>
+        <Inner>
+          {/* Left: 로고 */}
+          <Logo />
 
-        {/* Right: 액션 영역 */}
-        <Actions>
-          <StyledNavLink to="/search">🔍︎</StyledNavLink>
+          {/* Right: 액션 영역 */}
+          <Actions>
+            <SearchButton onClick={handleSearchClick}>🔍︎</SearchButton>
 
-          <StyledNavLink to="/ranking">Ranking</StyledNavLink>
+            <StyledNavLink to="/ranking">Ranking</StyledNavLink>
 
-          <StyledNavLink to="/recommend">Recommend</StyledNavLink>
+            <StyledNavLink to="/recommend">Recommend</StyledNavLink>
 
-          {isLoggedIn && <StyledNavLink to="/mypage">MyPage</StyledNavLink>}
+            {isLoggedIn && <StyledNavLink to="/mypage">MyPage</StyledNavLink>}
 
-          {!isLoggedIn ? (
-            <GoogleLoginButton type="button" onClick={startGoogleLogin}>
-              <div className="gsi-material-button-content-wrapper">
-                <div className="gsi-material-button-icon">
-                  <img
-                    src={Google}
-                    alt="Google Logo"
-                    style={{ width: 20, height: 20 }}
-                  />
+            {!isLoggedIn ? (
+              <GoogleLoginButton type="button" onClick={startGoogleLogin}>
+                <div className="gsi-material-button-content-wrapper">
+                  <div className="gsi-material-button-icon">
+                    <img
+                      src={Google}
+                      alt="Google Logo"
+                      style={{ width: 20, height: 20 }}
+                    />
+                  </div>
+                  <div className="gsi-material-button-contents">Sign In</div>
+                  <div className="gsi-material-button-state"></div>
                 </div>
-                <div className="gsi-material-button-contents">Sign In</div>
-                <div className="gsi-material-button-state"></div>
-              </div>
-            </GoogleLoginButton>
-          ) : (
-            <LogoutButton
-              type="button"
-              onClick={async () => {
-                await storeLogout()
-              }}
-            >
-              LOGOUT
-            </LogoutButton>
-          )}
-        </Actions>
-      </Inner>
-    </Header>
+              </GoogleLoginButton>
+            ) : (
+              <LogoutButton
+                type="button"
+                onClick={async () => {
+                  await storeLogout()
+                }}
+              >
+                LOGOUT
+              </LogoutButton>
+            )}
+          </Actions>
+        </Inner>
+      </Header>
+
+      {/* 검색 모달 */}
+      <SearchModal
+        isOpen={isSearchModalOpen}
+        onClose={handleSearchModalClose}
+      />
+    </>
   )
 }
