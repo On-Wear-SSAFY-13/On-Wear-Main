@@ -3,7 +3,7 @@ pipeline {
 
     parameters {
         string(name: 'BRANCH_NAME', defaultValue: 'develop', description: 'Branch to build')
-        choice(name: 'ENDPOINT', choices: ['frontend', 'backend'], description: 'Service endpoint')
+        choice(name: 'ENDPOINT', choices: ['frontend', 'backend', 'data'], description: 'Service endpoint')
     }
 
     stages {
@@ -57,6 +57,24 @@ pipeline {
             }
         }
 
+        stage('Prepare Env (Data)') {
+            when { expression { params.ENDPOINT == 'data' } }
+            steps {
+                dir('Data') {
+                    withCredentials([file(credentialsId: 'data-env-file', variable: 'DATA_ENV')]) {
+                        sh '''
+                        echo "[DEBUG] Injecting .env file for data"
+                        rm -f .env
+                        chmod u+w .
+                        chown -R $(id -u):$(id -g) .
+                        cp "$DATA_ENV" .env
+                        chmod 600 .env
+                        '''
+                    }
+                }
+            }
+        }
+
 
         stage('Update Subtree') {
             steps {
@@ -83,6 +101,18 @@ pipeline {
                                 git config user.email "dlwogns6818@lab.ssafy.com"
 
                                 git subtree pull --prefix=BackEnd https://$BACK_USER:$BACK_PASS@lab.ssafy.com/specialized-pjt-e202/backend.git ${params.BRANCH_NAME} -m "Update backend subtree from ${params.BRANCH_NAME}"
+                            """
+                        }
+                    } else if (params.ENDPOINT == 'data') {
+                        withCredentials([usernamePassword(credentialsId: 'data-repo-auth',
+                                                          usernameVariable: 'DATA_USER',
+                                                          passwordVariable: 'DATA_PASS')]) {
+                            sh """
+                                git checkout -B ${params.BRANCH_NAME} origin/${params.BRANCH_NAME}
+                                git config user.name "이재훈"
+                                git config user.email "dlwogns6818@lab.ssafy.com"
+
+                                git subtree pull --prefix=Data https://$DATA_USER:$DATA_PASS@lab.ssafy.com/specialized-pjt-e202/data.git ${params.BRANCH_NAME} -m "Update data subtree from ${params.BRANCH_NAME}"
                             """
                         }
                     }
@@ -113,6 +143,8 @@ pipeline {
                     """
                 } else if (params.ENDPOINT == 'backend') {
                     sh "docker compose -f docker-compose.yml up -d --build backend"
+                } else if (params.ENDPOINT == 'data') {
+                    sh "docker compose -f docker-compose.yml up -d --build fastapi"
                 } else {
                     sh "docker compose -f docker-compose.yml up -d --build"
                 }
