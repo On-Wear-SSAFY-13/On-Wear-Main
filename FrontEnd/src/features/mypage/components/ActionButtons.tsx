@@ -1,19 +1,30 @@
-import React from 'react'
 import styled from '@emotion/styled'
 
 interface ActionButtonsProps {
   onUploadClick: () => void
   onSaveClick: () => void
+  onSelectClick: () => void
+  isSelectionMode: boolean
+  canSave: boolean
 }
 
-const ActionButtons: React.FC<ActionButtonsProps> = ({
+const ActionButtons = ({
   onUploadClick,
   onSaveClick,
-}) => {
+  onSelectClick,
+  isSelectionMode,
+  canSave,
+}: ActionButtonsProps) => {
   return (
     <ActionButtonsContainer>
       <UploadButton onClick={onUploadClick}>사진 업로드</UploadButton>
-      <SaveButton onClick={onSaveClick}>코디 저장</SaveButton>
+      {isSelectionMode ? (
+        <SaveButton onClick={onSaveClick} disabled={!canSave}>
+          코디 저장
+        </SaveButton>
+      ) : (
+        <SelectButton onClick={onSelectClick}>코디 선택</SelectButton>
+      )}
     </ActionButtonsContainer>
   )
 }
@@ -46,10 +57,28 @@ const UploadButton = styled.button`
   }
 `
 
-const SaveButton = styled.button`
+const SaveButton = styled.button<{ disabled?: boolean }>`
   width: 96px;
   height: 32px;
-  background-color: #8c8c8c;
+  background-color: ${(props) => (props.disabled ? '#d0d0d0' : '#007bff')};
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  font-family: 'Signika Negative', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
+  transition: background-color 0.3s;
+
+  &:hover {
+    background-color: ${(props) => (props.disabled ? '#d0d0d0' : '#0056b3')};
+  }
+`
+
+const SelectButton = styled.button`
+  width: 96px;
+  height: 32px;
+  background-color: #28a745;
   color: #ffffff;
   border: none;
   border-radius: 4px;
@@ -57,9 +86,10 @@ const SaveButton = styled.button`
   font-weight: 600;
   font-size: 14px;
   cursor: pointer;
+  transition: background-color 0.3s;
 
   &:hover {
-    background-color: #757575;
+    background-color: #1e7e34;
   }
 `
 

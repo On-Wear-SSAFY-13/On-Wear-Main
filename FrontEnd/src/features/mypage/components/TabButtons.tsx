@@ -1,4 +1,3 @@
-import React from 'react'
 import styled from '@emotion/styled'
 
 interface TabButtonsProps {
@@ -6,7 +5,7 @@ interface TabButtonsProps {
   onTabClick: (tab: 'wishlist' | 'mycodi') => void
 }
 
-const TabButtons: React.FC<TabButtonsProps> = ({ activeTab, onTabClick }) => {
+const TabButtons = ({ activeTab, onTabClick }: TabButtonsProps) => {
   return (
     <TabContainer>
       <TabButtonsWrapper>

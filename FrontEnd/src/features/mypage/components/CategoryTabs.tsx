@@ -1,4 +1,3 @@
-import React from 'react'
 import styled from '@emotion/styled'
 
 interface CategoryTabsProps {
@@ -6,10 +5,10 @@ interface CategoryTabsProps {
   onCategoryClick: (category: '전체' | '상의' | '하의') => void
 }
 
-const CategoryTabs: React.FC<CategoryTabsProps> = ({
+const CategoryTabs = ({
   activeCategory,
   onCategoryClick,
-}) => {
+}: CategoryTabsProps) => {
   return (
     <CategoryTabContainer>
       <CategoryTabButtons>

@@ -1,4 +1,3 @@
-import React from 'react'
 import styled from '@emotion/styled'
 import defaultMannequinImage from '@/common/assets/default_mannequin2.png'
 
@@ -11,14 +10,14 @@ interface ModelViewerProps {
   onThumbnailClick: (index: number) => void
 }
 
-const ModelViewer: React.FC<ModelViewerProps> = ({
+const ModelViewer = ({
   mannequinImage,
   currentAvatarIndex,
   avatarImages,
   onLeftArrow,
   onRightArrow,
   onThumbnailClick,
-}) => {
+}: ModelViewerProps) => {
   return (
     <ModelFrame>
       <ModelImage $imageUrl={mannequinImage} />

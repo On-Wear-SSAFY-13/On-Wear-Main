@@ -1,4 +1,3 @@
-import React from 'react'
 import styled from '@emotion/styled'
 
 interface UploadModalProps {
@@ -11,7 +10,7 @@ interface UploadModalProps {
   onDrop: (e: React.DragEvent) => void
 }
 
-const UploadModal: React.FC<UploadModalProps> = ({
+const UploadModal = ({
   showUploadModal,
   isDragOver,
   onClose,
@@ -19,7 +18,7 @@ const UploadModal: React.FC<UploadModalProps> = ({
   onDragOver,
   onDragLeave,
   onDrop,
-}) => {
+}: UploadModalProps) => {
   if (!showUploadModal) return null
 
   return (

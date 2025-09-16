@@ -89,7 +89,7 @@ const createTreadArrays = () => {
 // ========================================
 // Components
 // ========================================
-const LogoProvider: React.FC<LogoProviderProps> = ({ children, value }) => {
+const LogoProvider = ({ children, value }: LogoProviderProps) => {
   const [text] = useState<string>(value)
   return (
     <LogoContext.Provider value={{ text }}>{children}</LogoContext.Provider>
