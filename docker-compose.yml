@@ -34,6 +34,18 @@ services:
       redis:
         condition: service_healthy
 
+  fastapi:
+    build:
+      context: ./Data
+      dockerfile: Dockerfile
+    env_file:
+      - ./Data/.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+        
   mysql:
     build:
       context: ./db
