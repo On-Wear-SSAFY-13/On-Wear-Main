@@ -47,6 +47,9 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 		String targetUrl = UriComponentsBuilder.fromUriString(redirectUrl)
 			.queryParam("grantType", "Bearer")
 			.queryParam("accessToken", accessToken)
+			.queryParam("memberId", member.getId())
+			.queryParam("memberEmail", member.getEmail())
+			.queryParam("memberName", member.getName())
 			.build()
 			.toUriString();
 
