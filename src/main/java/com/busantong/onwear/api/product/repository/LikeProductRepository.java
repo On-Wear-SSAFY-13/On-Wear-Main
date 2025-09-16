@@ -14,4 +14,7 @@ public interface LikeProductRepository extends JpaRepository<LikeProduct, Long> 
 
 	// 회원의 찜 목록 조회
 	List<LikeProduct> findByMember(Member member);
+
+	// 찜 여부 확인
+	boolean existsByMemberAndProductId(Member member, String productId);
 }
