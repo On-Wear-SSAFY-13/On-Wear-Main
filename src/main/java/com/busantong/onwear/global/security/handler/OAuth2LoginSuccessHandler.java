@@ -50,7 +50,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 			.queryParam("memberId", member.getId())
 			.queryParam("memberEmail", member.getEmail())
 			.queryParam("memberName", member.getName())
-			.build()
+			.build(true)
 			.toUriString();
 
 		getRedirectStrategy().sendRedirect(request, response, targetUrl);
