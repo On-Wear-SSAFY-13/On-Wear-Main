@@ -1,6 +1,7 @@
 package com.busantong.onwear.global.security.handler;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -50,7 +51,8 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 			.queryParam("memberId", member.getId())
 			.queryParam("memberEmail", member.getEmail())
 			.queryParam("memberName", member.getName())
-			.build(true)
+			.encode(StandardCharsets.UTF_8)
+			.build()
 			.toUriString();
 
 		getRedirectStrategy().sendRedirect(request, response, targetUrl);
