@@ -36,7 +36,7 @@ public class TryOnserviceImpl implements TryOnService {
 		Member member = userDetails.getMember();
 
 		// 마네킹 조회 및 본인 마네킹 여부 확인
-		Mannequin mannequin = mannequinRepository.findById(requestDto.getMannequinId())
+		Mannequin mannequin = mannequinRepository.findById(requestDto.mannequinId())
 			.orElseThrow(() -> new BaseException(BaseResponseStatus.MANNEQUIN_NOT_FOUND));
 
 		if (!mannequin.getMember().getId().equals(member.getId())) {
@@ -44,8 +44,8 @@ public class TryOnserviceImpl implements TryOnService {
 		}
 
 		// 상품 정보 조회 및 유효성 검사
-		String upperId = requestDto.getUpperId();
-		String lowerId = requestDto.getLowerId();
+		String upperId = requestDto.upperId();
+		String lowerId = requestDto.lowerId();
 
 		if (StringUtils.isEmpty(upperId) && StringUtils.isEmpty(lowerId)) {
 			throw new BaseException(BaseResponseStatus.PRODUCT_COUNT_INVALID);
@@ -66,8 +66,6 @@ public class TryOnserviceImpl implements TryOnService {
 
 		String generatedImageUrl = aiModelClient.generateTryOnImage(mannequinImageUrl, upperImageUrl, lowerImageUrl);
 
-		return TryOnResponseDto.builder()
-			.unionImageUrl(generatedImageUrl)
-			.build();
+		return new TryOnResponseDto(generatedImageUrl);
 	}
 }

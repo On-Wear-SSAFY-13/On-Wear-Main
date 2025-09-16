@@ -4,11 +4,10 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 
-@Getter
-@Builder
-@AllArgsConstructor
-public class AiTryOnRequestDto {
-	private String mannequinImageUrl;
-	private String upperImageUrl;
-	private String lowerImageUrl;
+
+public record AiTryOnRequestDto (
+	String mannequinImageUrl,
+	String upperImageUrl,
+	String lowerImageUrl
+) {
 }

@@ -26,23 +26,19 @@ public class AiModelClient {
 	public String generateTryOnImage(String mannequinImageUrl, String upperImageUrl, String lowerImageUrl) {
 
 		// AI 서버로 요청 시 보낼 dto
-		AiTryOnRequestDto requestDto = AiTryOnRequestDto.builder()
-			.mannequinImageUrl(mannequinImageUrl)
-			.upperImageUrl(upperImageUrl)
-			.lowerImageUrl(lowerImageUrl)
-			.build();
+		AiTryOnRequestDto requestDto = new AiTryOnRequestDto(mannequinImageUrl, upperImageUrl, lowerImageUrl);
 
 		try {
 			AiTryOnResponseDto responseDto = restTemplate.postForObject(aiServerUrl, requestDto,
 				AiTryOnResponseDto.class);
 
-			if (responseDto == null || responseDto.getUnionImageUrl() == null) {
+			if (responseDto == null || responseDto.unionImageUrl() == null) {
 				log.error("AI 서버 응답이 없거나 이미지가 없습니다.");
 				throw new BaseException(BaseResponseStatus.SERVER_ERROR);
 			}
 
-			log.info("AI 서버로부터 생성된 이미지 Url: {}", responseDto.getUnionImageUrl());
-			return responseDto.getUnionImageUrl();
+			log.info("AI 서버로부터 생성된 이미지 Url: {}", responseDto.unionImageUrl());
+			return responseDto.unionImageUrl();
 		} catch (Exception e) {
 			throw new BaseException(BaseResponseStatus.SERVER_ERROR);
 		}
