@@ -9,7 +9,7 @@ export type Product = {
   brand: string
   price: number
   imageUrl: string
-  liked: boolean | null
+  liked: boolean
 }
 
 type ProductCardProps = {
@@ -25,7 +25,7 @@ export default function ProductCard({
 }: ProductCardProps) {
   const { id, imageUrl, name, brand, price, liked } = product
   const { member } = useAuthStore()
-
+  console.log(member)
   const handleToggleLike: React.MouseEventHandler<HTMLButtonElement> = (e) => {
     e.stopPropagation()
     onToggleLike?.(id)
@@ -45,7 +45,7 @@ export default function ProductCard({
             css={likeBtnStyle}
             aria-label="like"
           >
-            <span css={likeIconStyle(liked || false)} aria-label="like">
+            <span css={likeIconStyle(liked)} aria-label="like">
               {liked ? '❤️' : '♡'}
             </span>
           </button>

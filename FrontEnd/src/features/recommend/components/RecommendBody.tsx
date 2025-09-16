@@ -14,7 +14,7 @@ type Product = {
   brand: string
   price: number
   imageUrl: string
-  liked: boolean | null
+  liked: boolean
 }
 
 export default function RecommendBody() {
@@ -59,7 +59,6 @@ export default function RecommendBody() {
         setProducts((prev) =>
           prev.map((p) => (p.id === productId ? { ...p, liked: !p.liked } : p)),
         )
-
         // sessionStorage에 찜한 상품 id 목록 동기화
         const likedProductIds: string[] = JSON.parse(
           sessionStorage.getItem('liked_products') || '[]',

@@ -11,7 +11,7 @@ type PopularProduct = {
   productBrand: string
   productName: string
   productPrice: number
-  liked: boolean | null
+  liked: boolean
 }
 
 type Category = {
@@ -79,7 +79,7 @@ export default function IsHotItemsBody() {
     brand: product.productBrand,
     price: product.productPrice,
     imageUrl: product.productImageUrl,
-    liked: product.liked || null,
+    liked: product.liked,
   }))
 
   const handleCategoryClick = (categoryId: string) => {
