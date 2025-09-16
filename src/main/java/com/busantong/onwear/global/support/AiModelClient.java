@@ -12,7 +12,6 @@ import com.busantong.onwear.global.response.BaseResponseStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-// todo: AI 모델 서버에 시착 이미지 생성 요청 (임시 구현)
 @Component
 @Slf4j
 @RequiredArgsConstructor
