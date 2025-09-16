@@ -1,14 +1,7 @@
 package com.busantong.onwear.global.support;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 
 import com.busantong.onwear.api.tryon.dto.AiTryOnRequestDto;
@@ -27,13 +20,13 @@ public class AiModelClient {
 
 	private final RestTemplate restTemplate;
 
-	// todo: ai 서버 url yml에 등록하기
 	@Value("${ai.model.server.url}")
 	private String aiServerUrl;
 
 	// AI 모델 서버에 시착 이미지 생성 요청
 	public String generateTryOnImage(String mannequinImageUrl, String upperImageUrl, String lowerImageUrl) {
 
+		// AI 서버로 요청 시 보낼 dto
 		AiTryOnRequestDto requestDto = AiTryOnRequestDto.builder()
 			.mannequinImageUrl(mannequinImageUrl)
 			.upperImageUrl(upperImageUrl)
