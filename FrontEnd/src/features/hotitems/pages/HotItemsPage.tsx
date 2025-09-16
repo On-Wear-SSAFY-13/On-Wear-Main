@@ -46,6 +46,7 @@ export default function HotItemsPage() {
     null,
   )
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [likedProducts, setLikedProducts] = useState<Set<string>>(new Set())
 
   const currentCategories =
     selectedCategory === 'upper' ? UPPER_CATEGORIES : LOWER_CATEGORIES
@@ -118,6 +119,18 @@ export default function HotItemsPage() {
     setPage(newPage)
   }
 
+  const handleToggleLike = (productId: string) => {
+    setLikedProducts((prev) => {
+      const newSet = new Set(prev)
+      if (newSet.has(productId)) {
+        newSet.delete(productId)
+      } else {
+        newSet.add(productId)
+      }
+      return newSet
+    })
+  }
+
   return (
     <div css={containerStyle}>
       <h1 css={titleStyle}>인기 상품</h1>
@@ -178,10 +191,10 @@ export default function HotItemsPage() {
                   brand: product.productBrand,
                   price: product.productPrice,
                   imageUrl: product.productImageUrl,
-                  liked: null,
+                  liked: likedProducts.has(product.productId),
                 }}
                 onClick={handleProductClick}
-                onToggleLike={() => {}}
+                onToggleLike={() => handleToggleLike(product.productId)}
               />
             ))}
           </div>

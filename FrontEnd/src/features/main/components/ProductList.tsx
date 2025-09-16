@@ -4,9 +4,10 @@ import ProductCard from '@/common/components/ProductCard'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
 import { useState, useCallback, useEffect } from 'react'
 import { getPopularProducts } from '@/features/main/apis/mainApi'
-import { addToWishlist } from '@/features/main/apis/mainApi'
+import { addToWishlist, sendUserMetrics } from '@/features/main/apis/mainApi'
 import { getProductDetail } from '@/common/clothes_detail/apis/clothesDetailApi'
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
+import { useAuthStore } from '@/common/auth'
 
 type PopularProduct = {
   productId: string
@@ -31,6 +32,7 @@ export default function ProductList({ category }: { category: string }) {
     null,
   )
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const { member } = useAuthStore()
 
   const fetchProducts = useCallback(async () => {
     try {
