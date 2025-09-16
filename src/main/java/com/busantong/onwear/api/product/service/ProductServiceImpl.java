@@ -27,6 +27,7 @@ import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 import com.busantong.onwear.api.product.repository.LikeProductRepository;
 import com.busantong.onwear.global.exception.BaseException;
 import com.busantong.onwear.global.redis.dao.SearchHistoryDao;
+import com.busantong.onwear.global.redis.dao.SearchRankDao;
 import com.busantong.onwear.global.response.BaseResponseStatus;
 import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
 
@@ -40,6 +41,7 @@ public class ProductServiceImpl implements ProductService {
 	private final LikeProductRepository likeProductRepository;
 	private final MemberRepository memberRepository;
 	private final SearchHistoryDao searchHistoryDao;
+	private final SearchRankDao searchRankDao;
 
 	private Page<Product> getPopularProducts(String category, Pageable pageable) {
 		Sort sortByRank = Sort.by(Sort.Direction.ASC, "rank");
@@ -193,12 +195,16 @@ public class ProductServiceImpl implements ProductService {
 	public Page<ProductDetailResponseDto> searchProducts(CustomUserDetails userDetails, String keyword,
 		Pageable pageable) {
 
-		// 로그인한 사용자가 검색어를 입력했다면 검색 기록 redis에 저장
-		if (userDetails != null && StringUtils.hasText(keyword)) {
-			Long memberId = userDetails.getMember().getId();
-			searchHistoryDao.addSearchHistory(memberId, keyword);
-		}
+		// 검색어 입력 시 검색어 score + 1 (로그인 여부 상관x)
+		if (StringUtils.hasText(keyword)) {
+			searchRankDao.incrementSearchKeywordScore(keyword);
 
+			// 로그인한 유저라면 개인 검색 기록 redis에 저장
+			if (userDetails != null) {
+				Long memberId = userDetails.getMember().getId();
+				searchHistoryDao.addSearchHistory(memberId, keyword);
+			}
+		}
 		// MongoDB 검색 쿼리 생성 (name 필드에 keyword 포함된 상품 찾기)
 		Pattern pattern = Pattern.compile(Pattern.quote(keyword), Pattern.CASE_INSENSITIVE);
 		Criteria criteria = Criteria.where("name").regex(pattern);

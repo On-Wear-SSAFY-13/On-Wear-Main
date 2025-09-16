@@ -10,14 +10,14 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SearchHistoryDao {
 
-	private final RedisTemplate<String, String> redisTemplate;
+	private final RedisTemplate<String, Object> redisTemplate;
 	private static final String KEY_PREFIX = "user:search_history:";
 	private static final int MAX_HISTORY_SIZE = 10;
 
 	// 사용자의 최근 검색어를 redis List에 저장(최대 10개)
 	public void addSearchHistory(Long memberId, String keyword) {
 		String key = getKey(memberId);
-		ListOperations<String, String> listOperations = redisTemplate.opsForList();
+		ListOperations<String, Object> listOperations = redisTemplate.opsForList();
 
 		// 기존 동일한 검색어 있으면 삭제
 		listOperations.remove(key, 0, keyword);
