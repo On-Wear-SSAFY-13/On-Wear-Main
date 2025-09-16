@@ -62,7 +62,7 @@ public class JwtProvider {
 		Date expiryDate = new Date(now.getTime() + accessExpireTime);
 
 		return Jwts.builder()
-			.subject(member.getName())
+			.subject(member.getEmail())
 			.claim("role", "ROLE_USER")
 			.issuedAt(now)
 			.expiration(expiryDate)
