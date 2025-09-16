@@ -43,6 +43,7 @@ app = FastAPI(
     redoc_url=os.environ.get("API_REDOC_URL"),
     openapi_url=os.environ.get("API_OPENAPI_URL"),
     root_path=os.environ.get("API_ROOT_PREFIX"),
+    openapi_version="3.1.0",
     debug=True,
 )
 
