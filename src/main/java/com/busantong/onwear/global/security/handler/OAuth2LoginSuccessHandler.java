@@ -9,6 +9,7 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationSu
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.member.service.MemberService;
 import com.busantong.onwear.global.security.jwt.JwtProvider;
 
@@ -36,11 +37,11 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 		OAuth2User oAuth2User = (OAuth2User)authentication.getPrincipal();
 		String email = oAuth2User.getAttribute("email");
 
-		memberService.saveOrUpdate(email,
+		Member member = memberService.saveOrUpdate(email,
 			oAuth2User.getAttribute("name"),
 			oAuth2User.getAttribute("picture"));
 
-		String accessToken = jwtProvider.createToken(email);
+		String accessToken = jwtProvider.createToken(member);
 		log.info("access token : {}", accessToken);
 
 		String targetUrl = UriComponentsBuilder.fromUriString(redirectUrl)

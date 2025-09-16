@@ -57,6 +57,20 @@ public class JwtProvider {
 		log.info("JWT SecretKey length = {}", secretKey.getEncoded().length);
 	}
 
+	public String createToken(Member member) {
+		Date now = new Date();
+		Date expiryDate = new Date(now.getTime() + accessExpireTime);
+
+		return Jwts.builder()
+			.subject(member.getName())
+			.claim("userId", member.getId())
+			.claim("role", "ROLE_USER")
+			.issuedAt(now)
+			.expiration(expiryDate)
+			.signWith(secretKey)
+			.compact();
+	}
+
 	public String createToken(String username) {
 		return createToken(username, "ROLE_USER");
 	}
