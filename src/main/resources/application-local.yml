@@ -4,4 +4,4 @@ swagger:
 ai:
   model:
     server:
-      url: https://e77tnkur95927u-7860.proxy.runpod.net/infer-by-url
+      url: https://wjr2z71d76e222-7680.proxy.runpod.net/infer-by-url
