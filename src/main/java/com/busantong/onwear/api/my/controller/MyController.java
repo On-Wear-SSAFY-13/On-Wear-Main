@@ -23,6 +23,9 @@ import com.busantong.onwear.api.mannequin.dto.MannequinUpdateResponseDto;
 import com.busantong.onwear.api.mannequin.service.MannequinService;
 import com.busantong.onwear.api.product.dto.LikeProductListResponseDto;
 import com.busantong.onwear.api.product.service.ProductService;
+import com.busantong.onwear.api.tryon.dto.TryOnRequestDto;
+import com.busantong.onwear.api.tryon.dto.TryOnResponseDto;
+import com.busantong.onwear.api.tryon.service.TryOnService;
 import com.busantong.onwear.global.response.BaseResponse;
 import com.busantong.onwear.global.response.BaseResponseStatus;
 import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
@@ -40,6 +43,7 @@ public class MyController {
 	private final ProductService productService;
 	private final CoordinationService coordinationService;
 	private final MannequinService mannequinService;
+	private final TryOnService tryOnService;
 
 	@Operation(summary = "찜한 상품 목록 조회", description = "로그인한 유저의 찜한 상품 목록을 조회합니다.")
 	@GetMapping("/likes")
@@ -97,6 +101,16 @@ public class MyController {
 		@PathVariable Long mannequinId
 	) {
 		MannequinDefaultResponseDto responseDto = mannequinService.toDefaultMannequinImage(userDetails, mannequinId);
+		return new BaseResponse<>(responseDto);
+	}
+
+	@Operation(summary = "시착 이미지 생성 요청", description = "마네킹과 상, 하의 이미지를 조합하여 가상 시착 이미지를 생성합니다.")
+	@PostMapping("/try-on")
+	public BaseResponse<TryOnResponseDto> createTryOnImage(
+		@AuthenticationPrincipal CustomUserDetails userDetails,
+		@RequestBody TryOnRequestDto requestDto
+	) {
+		TryOnResponseDto responseDto = tryOnService.createTryOnImage(userDetails, requestDto);
 		return new BaseResponse<>(responseDto);
 	}
 }
