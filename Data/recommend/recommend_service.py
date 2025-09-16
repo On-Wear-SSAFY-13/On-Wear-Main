@@ -13,7 +13,8 @@ sbert_model = None
 def get_sbert_model():
     global sbert_model
     if sbert_model is None:
-        sbert_model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+        sbert_model = SentenceTransformer(
+            "sentence-transformers/all-MiniLM-L6-v2")
     return sbert_model
 
 
@@ -87,7 +88,8 @@ def get_final_vectors(items, sbert_model):
         text_vector = vectorize_text(item, sbert_model)
 
         # 가중치 벡터
-        weighted_vector = vectorize_weighted_features(item, all_unique_features_dict)
+        weighted_vector = vectorize_weighted_features(
+            item, all_unique_features_dict)
 
         # 최종 결합: 텍스트 + 가중치 특징
         combined_vector = np.concatenate((text_vector, weighted_vector))
@@ -224,7 +226,8 @@ def calculate_user_preference_vector_from_db(liked_product_ids):
     if len(liked_vectors) > 1:
         weights = np.linspace(0.5, 1.0, len(liked_vectors))
         weights = weights / weights.sum()
-        user_preference_vector = np.average(liked_vectors, axis=0, weights=weights)
+        user_preference_vector = np.average(
+            liked_vectors, axis=0, weights=weights)
     else:
         user_preference_vector = np.mean(liked_vectors, axis=0)
 
@@ -232,30 +235,16 @@ def calculate_user_preference_vector_from_db(liked_product_ids):
 
 
 def get_recommendations(member_id, page=0, size=10):
-    """SBERT 벡터를 사용한 개인화 추천"""
     liked_products = get_user_likes(member_id)
     if not liked_products:
-        return {
-            "recommended_products": [],
-            "message": "찜한 상품이 없어서 추천할 수 없습니다.",
-            "pagination": {
-                "current_page": page,
-                "page_size": size,
-                "total_items": 0,
-                "total_pages": 0,
-                "has_next": False,
-                "has_previous": page > 1,
-            },
-        }
+        # 찜한 상품이 없으면 인기상품 반환
+        return get_popular_products(page, size)
 
-    top_k = max(page * size * 2, 50)
+    vector_collection = connect_collection("new_products_vector")
+    products_collection = connect_collection("products")
 
-    # DB에서 벡터 로드하여 사용자 선호도 계산
-    user_vector, product_vectors, product_ids = (
-        calculate_user_preference_vector_from_db(liked_products)
-    )
-
-    if user_vector is None:
+    vector_docs = list(vector_collection.find({}))
+    if not vector_docs:
         return {
             "recommended_products": [],
             "message": "벡터 데이터를 찾을 수 없습니다.",
@@ -268,53 +257,118 @@ def get_recommendations(member_id, page=0, size=10):
                 "has_previous": page > 1,
             },
         }
-    # 코사인 유사도 계산
+
+    product_ids = []
+    vectors = []
+    product_id_to_idx = {}
+
+    for idx, doc in enumerate(vector_docs):
+        product_id = doc["_id"]
+        product_ids.append(product_id)
+        vectors.append(doc["vector"])
+        product_id_to_idx[product_id] = idx
+
+    product_vectors = np.array(vectors)
+
+    # 3. 사용자 선호도 벡터 계산 (최적화된 인덱스 검색)
+    liked_indices = []
+    for product_id in liked_products:
+        if product_id in product_id_to_idx:
+            liked_indices.append(product_id_to_idx[product_id])
+
+    if not liked_indices:
+        return {
+            "recommended_products": [],
+            "message": "찜한 상품의 벡터 데이터를 찾을 수 없습니다.",
+            "pagination": {
+                "current_page": page,
+                "page_size": size,
+                "total_items": 0,
+                "total_pages": 0,
+                "has_next": False,
+                "has_previous": page > 1,
+            },
+        }
+
+    # 4. 사용자 선호도 벡터 계산
+    liked_vectors = product_vectors[liked_indices]
+
+    if len(liked_vectors) > 1:
+        weights = np.linspace(0.5, 1.0, len(liked_vectors))
+        weights = weights / weights.sum()
+        user_preference_vector = np.average(
+            liked_vectors, axis=0, weights=weights)
+    else:
+        user_preference_vector = np.mean(liked_vectors, axis=0)
+
+    user_vector = user_preference_vector.reshape(1, -1)
+
+    # 5. 코사인 유사도 계산
     similarities = cosine_similarity(user_vector, product_vectors).flatten()
 
-    # 찜한 상품들 제외
-    liked_indices_set = set()
-    for product_id in liked_products:
-        try:
-            liked_indices_set.add(product_ids.index(product_id))
-        except ValueError:
-            continue
+    # 6. 찜한 상품들 제외하고 상위 후보만 선택 (성능 최적화)
+    liked_indices_set = set(liked_indices)
 
-    # 유사도 순으로 정렬하되 찜한 상품 제외
-    candidate_indices = []
-    for i in range(len(similarities)):
+    # 필요한 만큼만 후보 선택 (페이지당 최대 20개 정도)
+    needed_items = (page + 1) * size + 10
+
+    # 유사도 기준으로 정렬하되 찜한 상품 제외
+    candidate_scores = []
+    for i, similarity in enumerate(similarities):
         if i not in liked_indices_set:
-            candidate_indices.append((i, similarities[i]))
+            candidate_scores.append((i, similarity))
 
-    candidate_indices.sort(key=lambda x: x[1], reverse=True)
-    top_indices = candidate_indices[:top_k]  # 상위 k개 선택
+    # 상위 후보만 선택하여 정렬
+    candidate_scores.sort(key=lambda x: x[1], reverse=True)
+    top_indices = candidate_scores[:needed_items]
 
-    # 상품 정보 조회
+    # 7. 필요한 상품 ID들만 추출하여 한 번에 조회
+    needed_product_ids = [product_ids[idx] for idx, _ in top_indices]
+
+    # 상품 정보를 한 번에 조회
+    product_infos = {}
+    product_cursor = products_collection.find(
+        {"id": {"$in": needed_product_ids}},
+        {
+            "id": 1,
+            "name": 1,
+            "brand": 1,
+            "price": 1,
+            "thumbnail": 1,
+            "originUrl": 1,
+            "styleList": 1
+        }
+    )
+
+    for product in product_cursor:
+        product_infos[product["id"]] = product
+
+    # 8. 추천 상품 리스트 생성
     all_recommendations = []
     for idx, similarity in top_indices:
         product_id = product_ids[idx]
-        product_info = get_product_by_id(product_id)
-        if product_info:
-            all_recommendations.append(
-                {
-                    "productId": product_id,
-                    "similarityScore": float(similarity),
-                    "productName": product_info.get("name", ""),
-                    "productBrand": product_info.get("brand", ""),
-                    "productPrice": product_info.get("price", 0),
-                    "productImageUrl": product_info.get("thumbnail", ""),
-                    "productUrl": product_info.get("originUrl", ""),
-                    "styleList": product_info.get("styleList", []),
-                }
-            )
+        product_info = product_infos.get(product_id)
 
-    # 페이징 처리
+        if product_info:
+            all_recommendations.append({
+                "productId": product_id,
+                "similarityScore": float(similarity),
+                "productName": product_info.get("name", ""),
+                "productBrand": product_info.get("brand", ""),
+                "productPrice": product_info.get("price", 0),
+                "productImageUrl": product_info.get("thumbnail", ""),
+                "productUrl": product_info.get("originUrl", ""),
+                "styleList": product_info.get("styleList", []),
+            })
+
+    # 9. 페이징 처리
     total_items = len(all_recommendations)
     total_pages = (total_items + size - 1) // size
     start_index = page * size
     end_index = start_index + size
     paginated_products = all_recommendations[start_index:end_index]
 
-    # 스타일 태그 빈도 계산 가장 많이 등장한 3개
+    # 10. 스타일 태그 빈도 계산
     styleTags = Counter()
     for prod in paginated_products:
         for style in prod.get("styleList", []):
@@ -354,8 +408,10 @@ def get_popular_products(page=0, size=10):
     # 각 컬렉션에서 100개 가져오기
     collection1 = connect_collection("upper")
     collection2 = connect_collection("lower")
-    upper_products = list(collection1.find({}, find_args).limit(limit_per_collection))
-    lower_products = list(collection2.find({}, find_args).limit(limit_per_collection))
+    upper_products = list(collection1.find(
+        {}, find_args).limit(limit_per_collection))
+    lower_products = list(collection2.find(
+        {}, find_args).limit(limit_per_collection))
 
     all_products = upper_products + lower_products  # 두 컬렉션의 상품을 합치기
     random.shuffle(all_products)  # 랜덤으로 섞기

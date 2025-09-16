@@ -12,3 +12,4 @@ scikit_learn==1.7.2
 sentence_transformers
 starlette
 uvicorn
+redis
