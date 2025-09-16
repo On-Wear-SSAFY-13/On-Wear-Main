@@ -9,6 +9,18 @@ import { useAuthStore } from '@/common/auth'
 export default function RecommendPage() {
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
   const member = useAuthStore((state) => state.member)
+  const updateUserInfoFromToken = useAuthStore(
+    (state) => state.updateUserInfoFromToken,
+  )
+
+  // 사용자 정보가 기본값인 경우 JWT에서 업데이트
+  if (
+    isLoggedIn &&
+    member &&
+    (member.memberName === 'User' || member.memberEmail === 'user@example.com')
+  ) {
+    updateUserInfoFromToken()
+  }
 
   return (
     <div>

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { logoutApi } from '@/common/auth/apis/auth'
+import { logoutApi } from '@/common/auth/apis/authApi'
+import { extractUserInfoFromToken } from '@/common/auth/utils/jwtDecoder'
 
 export interface Member {
   memberId: number
@@ -19,6 +20,7 @@ export interface AuthActions {
   login: (accessToken: string, grantType: string, member: Member) => void
   logout: () => Promise<void>
   setAuthFromRedirect: (url: string) => boolean
+  updateUserInfoFromToken: () => void
 }
 
 const initialState: AuthState = {
@@ -81,10 +83,13 @@ export const useAuthStore = create<AuthState & AuthActions>()(
           const memberName = params.get('memberName')
 
           if (grantType && accessToken) {
+            // JWT 토큰에서 사용자 정보 추출
+            const userInfo = extractUserInfoFromToken(accessToken)
+
             const member: Member = {
               memberId: memberId ? parseInt(memberId, 10) : 0,
-              memberEmail: memberEmail || 'user@example.com',
-              memberName: memberName || 'User',
+              memberEmail: memberEmail || userInfo?.email || 'user@example.com',
+              memberName: memberName || userInfo?.name || 'User',
             }
 
             get().login(accessToken, grantType, member)
@@ -94,6 +99,28 @@ export const useAuthStore = create<AuthState & AuthActions>()(
         } catch (error) {
           console.error('리다이렉트 URL 파싱 오류:', error)
           return false
+        }
+      },
+
+      // JWT 토큰에서 사용자 정보 업데이트
+      updateUserInfoFromToken: () => {
+        const { accessToken, member } = get()
+
+        if (accessToken && member) {
+          const userInfo = extractUserInfoFromToken(accessToken)
+
+          if (userInfo && userInfo.email) {
+            const updatedMember: Member = {
+              ...member,
+              memberEmail: userInfo.email,
+              memberName: userInfo.name,
+            }
+
+            set((state) => ({
+              ...state,
+              member: updatedMember,
+            }))
+          }
         }
       },
     }),

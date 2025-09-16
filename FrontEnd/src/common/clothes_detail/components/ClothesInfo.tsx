@@ -2,11 +2,11 @@
 import { css } from '@emotion/react'
 
 type ClothesInfoProps = {
-  brand?: string
-  name?: string
-  price?: number
+  brand: string
+  name: string
+  price: number
   productUrl?: string
-  tags?: string[]
+  tags: string[]
   liked: boolean
   onToggleLike: () => void
   onTryOn: () => void
@@ -17,11 +17,11 @@ function formatPrice(num: number) {
 }
 
 export default function ClothesInfo({
-  brand = '햄햄부기햄',
-  name = "진모's 후디",
-  price = 69000,
-  productUrl = 'https://musinsa',
-  tags = ['스트릿', '오버사이즈/루즈핏', '캐주얼'],
+  brand,
+  name,
+  price,
+  productUrl,
+  tags,
   liked,
   onToggleLike,
   onTryOn,
@@ -42,24 +42,31 @@ export default function ClothesInfo({
           <span css={labelStyle}>가격</span>
           <span css={priceStyle}>₩ {formatPrice(price)}</span>
         </div>
-        <div css={rowStyle}>
-          <span css={labelStyle}>URL</span>
-          <a css={linkStyle} href={productUrl} target="_blank" rel="noreferrer">
-            {productUrl}
-          </a>
-        </div>
+        {productUrl && (
+          <div css={rowStyle}>
+            <span css={labelStyle}>URL</span>
+            <a
+              css={linkStyle}
+              href={productUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {productUrl}
+            </a>
+          </div>
+        )}
       </div>
 
       <hr css={dividerStyle} />
 
       {/* 태그 섹션 */}
-      {tags && tags.length > 0 && (
+      {tags.length > 0 && (
         <div css={tagsSectionStyle}>
           <span css={labelStyle}>태그</span>
           <div css={tagsContainerStyle}>
             {tags.map((tag, index) => (
               <span key={index} css={tagStyle}>
-                #{tag}
+                {tag}
               </span>
             ))}
           </div>

@@ -12,7 +12,7 @@ export {
   parseAuthFromRedirect,
   logout,
   logoutApi,
-} from '@/common/auth/apis/auth'
+} from '@/common/auth/apis/authApi'
 
 // Components
 export { default as AuthCallback } from '@/common/auth/components/AuthCallback'

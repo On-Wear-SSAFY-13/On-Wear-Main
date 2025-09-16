@@ -18,7 +18,6 @@ export default function AuthCallback() {
     } else {
       // 로그인 실패 시 에러 처리
       console.error('로그인 처리 중 오류가 발생했습니다.')
-      // 에러 페이지로 리다이렉트하거나 사용자에게 알림
       window.location.href = '/main'
     }
   }, [setAuthFromRedirect])
