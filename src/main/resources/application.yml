@@ -68,3 +68,8 @@ jwt:
 onwear:
   oauth2:
     redirect-url: ${OAUTH2_REDIRECT_URL}
+
+ai:
+  model:
+    server:
+      url: ${VTON_URL}
