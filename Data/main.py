@@ -38,7 +38,6 @@ app = FastAPI(
     title="데이터 수집 및 추천 API",
     description="데이터 수집 및 추천을 위한 FastAPI 서버",
     version="0.1.0",
-    servers=[{"url": os.environ.get("API_ROOT_URL")}],
     docs_url=os.environ.get("API_DOCS_URL"),
     redoc_url=os.environ.get("API_REDOC_URL"),
     openapi_url=os.environ.get("API_OPENAPI_URL"),
