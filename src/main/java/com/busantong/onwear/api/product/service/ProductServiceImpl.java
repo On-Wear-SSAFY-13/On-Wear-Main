@@ -1,5 +1,6 @@
 package com.busantong.onwear.api.product.service;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -223,12 +224,17 @@ public class ProductServiceImpl implements ProductService {
 		Long count = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), Product.class, "products");
 		Page<Product> productPage = PageableExecutionUtils.getPage(products, pageable, () -> count);
 
-		if (userDetails != null) {
-			List<String> productIds = productPage.map(Product::getId).stream().toList();
-			Set<String> set = likeProductRepository.findLikedProductIdsByMemberAndProductIds(userDetails.getMember(),
-				productIds);
-			return productPage.map(product -> new ProductDetailResponseDto(product, set.contains(product.getId())));
-		}
-		return productPage.map(product -> new ProductDetailResponseDto(product, false));
+		List<String> productIds = productPage.stream()
+			.map(Product::getId)
+			.toList();
+
+		Set<String> likedProductIds = (userDetails != null)
+			? likeProductRepository.findLikedProductIdsByMemberAndProductIds(
+			userDetails.getMember(), productIds)
+			: Collections.emptySet();
+
+		return productPage.map(product ->
+			new ProductDetailResponseDto(product, likedProductIds.contains(product.getId()))
+		);
 	}
 }
