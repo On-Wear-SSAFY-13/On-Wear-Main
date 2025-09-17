@@ -2,6 +2,7 @@ package com.busantong.onwear.api.product.service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.springframework.data.domain.Page;
@@ -222,14 +223,12 @@ public class ProductServiceImpl implements ProductService {
 		Long count = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), Product.class, "products");
 		Page<Product> productPage = PageableExecutionUtils.getPage(products, pageable, () -> count);
 
-		// Page<Product>를 Page<ProductDetailResponseDto>로 변환
-		Member member = (userDetails != null) ? userDetails.getMember() : null;
-		return productPage.map(product -> {
-			boolean isLiked = false;
-			if (member != null) {
-				isLiked = likeProductRepository.existsByMemberAndProductId(member, product.getId());
-			}
-			return new ProductDetailResponseDto(product, isLiked);
-		});
+		if (userDetails != null) {
+			List<String> productIds = productPage.map(Product::getId).stream().toList();
+			Set<String> set = likeProductRepository.findLikedProductIdsByMemberAndProductIds(userDetails.getMember(),
+				productIds);
+			return productPage.map(product -> new ProductDetailResponseDto(product, set.contains(product.getId())));
+		}
+		return productPage.map(product -> new ProductDetailResponseDto(product, false));
 	}
 }
