@@ -3,8 +3,10 @@ package com.busantong.onwear.api.search.controller;
 import java.util.List;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.busantong.onwear.api.search.service.SearchService;
@@ -28,5 +30,14 @@ public class SearchController {
 	public BaseResponse<List<String>> getSearchHistory(
 		@AuthenticationPrincipal CustomUserDetails userDetails) {
 		return new BaseResponse<>(searchService.getSearchHistory(userDetails));
+	}
+
+	@DeleteMapping("/history")
+	@Operation(summary = "최근 검색어 단일 삭제", description = "최근 검색어 목록에서 단일 삭제합니다.")
+	public BaseResponse<String> deleteSearchHistory(
+		@AuthenticationPrincipal CustomUserDetails userDetails,
+		@RequestParam String keyword) {
+		searchService.deleteSearchHistory(userDetails, keyword);
+		return new BaseResponse<>("삭제 완료");
 	}
 }

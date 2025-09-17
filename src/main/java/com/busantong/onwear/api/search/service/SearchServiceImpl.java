@@ -20,6 +20,7 @@ public class SearchServiceImpl implements SearchService {
 	private final SearchHistoryDao searchHistoryDao;
 
 	@Override
+	@Transactional(readOnly = true)
 	public List<String> getSearchHistory(CustomUserDetails userDetails) {
 
 		if (userDetails == null) {
@@ -28,5 +29,13 @@ public class SearchServiceImpl implements SearchService {
 
 		Long memberId = userDetails.getMember().getId();
 		return searchHistoryDao.getSearchHistory(memberId);
+	}
+
+	@Override
+	public void deleteSearchHistory(CustomUserDetails userDetails, String keyword) {
+
+		Long memberId = userDetails.getMember().getId();
+		searchHistoryDao.deleteSearchHistory(memberId, keyword);
+
 	}
 }
