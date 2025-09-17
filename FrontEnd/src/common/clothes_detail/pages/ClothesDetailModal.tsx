@@ -32,16 +32,17 @@ export default function ClothesDetailModal({
       setIsDetailLoading(true)
       setError(null)
 
-      const response = await getProductDetail(data.id)
+      const response = await getProductDetail(data.productId)
       if (response.success && response.data) {
         const productData: ClothesData = {
-          id: response.data.productId,
-          brand: response.data.productBrand,
-          name: response.data.productName,
-          price: response.data.productPrice,
+          productId: response.data.productId,
+          productBrand: response.data.productBrand,
+          productName: response.data.productName,
+          productPrice: response.data.productPrice,
           productUrl: response.data.productUrl,
-          tags: response.data.styleList,
-          imageUrl: response.data.productImageUrl,
+          styleList: response.data.styleList,
+          productImageUrl: response.data.productImageUrl,
+          liked: response.data.isLiked,
         }
         setProductDetail(productData)
         setIsLiked(response.data.isLiked)
@@ -62,14 +63,14 @@ export default function ClothesDetailModal({
 
   // 모달이 열릴 때 상품 상세 정보 가져오기
   useEffect(() => {
-    if (open && data.id) {
+    if (open && data.productId) {
       fetchProductDetail()
     }
-  }, [open, data.id, fetchProductDetail])
+  }, [open, data.productId, fetchProductDetail])
 
   const handleToggleLike = async () => {
     try {
-      const response = await toggleProductLike(data.id)
+      const response = await toggleProductLike(data.productId)
 
       if (response.success) {
         setIsLiked(!isLiked)
@@ -105,17 +106,20 @@ export default function ClothesDetailModal({
           <>
             {/* 좌측: 이미지 */}
             <section css={leftSectionStyle}>
-              <ClothesImage src={displayData.imageUrl} alt={displayData.name} />
+              <ClothesImage
+                src={displayData.productImageUrl}
+                alt={displayData.productName}
+              />
             </section>
 
             {/* 우측: 정보 */}
             <section css={rightSectionStyle}>
               <ClothesInfo
-                brand={displayData.brand}
-                name={displayData.name}
-                price={displayData.price}
+                brand={displayData.productBrand}
+                name={displayData.productName}
+                price={displayData.productPrice}
                 productUrl={displayData.productUrl}
-                tags={displayData.tags}
+                tags={displayData.styleList || []}
                 liked={isLiked}
                 onToggleLike={handleToggleLike}
                 onTryOn={handleTryOn}

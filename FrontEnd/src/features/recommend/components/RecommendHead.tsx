@@ -15,7 +15,7 @@ export default function RecommendHead({ member }: RecommendHeadProps) {
   return (
     <div css={containerStyle}>
       <div css={titleRowStyle}>
-        <p css={titleStyle}>{nickname} 다양한 추천 상품</p>
+        <p css={titleStyle}>{nickname}님을 위한 다양한 추천 상품</p>
         <div css={tooltipContainerStyle}>
           <Info
             css={infoIconStyle}
@@ -27,7 +27,7 @@ export default function RecommendHead({ member }: RecommendHeadProps) {
               {nickname ? (
                 <>
                   <p css={fontStyle}>
-                    {nickname}님의 취향과 찜한 상품을 분석해 맞춤 상품을
+                    {nickname}님의 취향, 찜한 상품을 분석해 맞춤 상품을
                     추천해드려요.
                   </p>
                 </>
@@ -56,13 +56,13 @@ const containerStyle = css`
 const titleRowStyle = css`
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
 `
 
 const titleStyle = css`
   margin: 0;
   font-size: 30px;
-  font-weight: 700;
+  font-weight: 800;
 `
 const tooltipContainerStyle = css`
   position: relative;

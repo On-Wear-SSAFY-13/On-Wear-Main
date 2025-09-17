@@ -3,132 +3,105 @@ import { css } from '@emotion/react'
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ProductCard from '@/common/components/ProductCard'
-import { getPopularProducts } from '@/features/recommend/apis/RecommendApis'
+import { getRecommendedProducts } from '@/features/recommend/apis/RecommendApis'
 
-type PopularProduct = {
+type RecommendedProduct = {
   productId: string
-  productImageUrl: string
-  productBrand: string
+  similarityScore: number
   productName: string
+  productBrand: string
   productPrice: number
+  productImageUrl: string
+  productUrl: string
+  styleList: Array<string> | null
   liked: boolean
 }
 
-type Category = {
-  id: string
-}
-
-const CATEGORIES: Category[] = [
-  { id: 'lower/cotton' },
-  { id: 'lower/denim' },
-  { id: 'lower/leggings' },
-  { id: 'lower/short' },
-  { id: 'lower/suit' },
-  { id: 'lower/training' },
-  { id: 'upper/hoddie' },
-  { id: 'upper/knitSweater' },
-  { id: 'upper/longSleeve' },
-  { id: 'upper/manToManSweat' },
-  { id: 'upper/piqueCollarTee' },
-  { id: 'upper/shirtBlouse' },
-  { id: 'upper/shortSleeve' },
-  { id: 'upper/sleevelessTee' },
-]
-
 export default function IsHotItemsBody() {
-  const [page, setPage] = useState(0)
-  const [products, setProducts] = useState<PopularProduct[]>([])
-  const [category, setCategory] = useState('lower/cotton')
-  const [loading, setLoading] = useState(false)
+  const [products, setProducts] = useState<RecommendedProduct[]>([])
+  const [visibleProducts, setVisibleProducts] = useState<RecommendedProduct[]>(
+    [],
+  )
   const [error, setError] = useState<string | null>(null)
-  const [totalPages, setTotalPages] = useState(0)
+  const [currentIndex, setCurrentIndex] = useState(0)
   const navigate = useNavigate()
-  const pageSize = 10
+  const productsToShow = 10 // 한 번에 보여줄 상품 수
+  const slideInterval = 5000 // 슬라이드 간격 (3초)
 
   const fetchProducts = useCallback(async () => {
-    setLoading(true)
     setError(null)
 
     try {
-      const response = await getPopularProducts(category, page, pageSize)
-      const productsInfo = response.data.data.popularClothes.content
-      setProducts(productsInfo)
+      const response = await getRecommendedProducts(0, 20) // 더 많은 상품을 가져옴
+      const { recommended_products } = response.data.result
 
-      const totalPages = response.data.data.popularClothes.totalPages
-      setTotalPages(totalPages)
+      // 중복 제거 방어 코드
+      const uniqueProducts = Array.from(
+        new Map(
+          recommended_products.map((p: RecommendedProduct) => [p.productId, p]),
+        ).values(),
+      )
+
+      setProducts(uniqueProducts as RecommendedProduct[])
     } catch (err) {
-      setError('인기 상품을 불러오지 못했어요.')
-      console.error('Error fetching popular products:', err)
-    } finally {
-      setLoading(false)
+      setError('추천 상품을 불러오지 못했어요.')
+      console.error('Error fetching recommended products:', err)
     }
-  }, [category, page, pageSize])
+  }, [])
 
   useEffect(() => {
     fetchProducts()
   }, [fetchProducts])
 
+  // 현재 보여줄 상품들을 업데이트하는 함수
+  const updateVisibleProducts = useCallback(() => {
+    const start = currentIndex
+    const end = currentIndex + productsToShow
+    let visibleItems = products.slice(start, end)
+
+    // 배열 끝에 도달했을 때 처음부터 다시 채우기
+    if (visibleItems.length < productsToShow) {
+      const remaining = productsToShow - visibleItems.length
+      visibleItems = [...visibleItems, ...products.slice(0, remaining)]
+    }
+
+    setVisibleProducts(visibleItems)
+  }, [currentIndex, products, productsToShow])
+
+  // 상품 목록이 변경될 때마다 보여줄 상품 업데이트
+  useEffect(() => {
+    updateVisibleProducts()
+  }, [products, updateVisibleProducts])
+
+  // 자동 슬라이드
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentIndex((prevIndex) => {
+        const nextIndex = prevIndex + 1
+        return nextIndex >= products.length ? 0 : nextIndex
+      })
+    }, slideInterval)
+
+    return () => clearInterval(interval)
+  }, [products.length, slideInterval])
+
   const handleProductClick = (productId: string) => {
     navigate(`/product/${productId}`)
   }
 
-  // ProductCard 컴포넌트에 맞게 데이터 변환
-  const transformedProducts = products.map((product) => ({
-    id: product.productId,
-    name: product.productName,
-    brand: product.productBrand,
-    price: product.productPrice,
-    imageUrl: product.productImageUrl,
-    liked: product.liked,
-  }))
-
-  const handleCategoryClick = (categoryId: string) => {
-    setCategory(categoryId)
-    setPage(0)
-  }
-
   return (
     <div css={containerStyle}>
-      {loading && <div>로딩 중…</div>}
-      {error && (
-        <div
-          css={css`
-            color: #e03131;
-          `}
-        >
-          {error}
-        </div>
-      )}
-      <div css={categoryContainerStyle}>
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => handleCategoryClick(cat.id)}
-            css={categoryButtonStyle(cat.id === category)}
-          >
-            {cat.id}
-          </button>
-        ))}
-      </div>
-      <ul css={gridStyle}>
-        {transformedProducts.map((p) => (
-          <ProductCard
-            key={p.id}
-            product={p}
-            onClick={() => handleProductClick(p.id)}
-          />
-        ))}
-      </ul>
-      <div css={paginationContainerStyle}>
-        {Array.from({ length: totalPages }, (_, i) => (
-          <button
-            key={i}
-            onClick={() => setPage(i)}
-            css={pageButtonStyle(page === i)}
-          >
-            {i + 1}
-          </button>
-        ))}
+      {error && <div css={errorStyle}>{error}</div>}
+      <div css={sliderContainerStyle}>
+        <ul css={gridStyle}>
+          {visibleProducts.map((p) => (
+            <ProductCard
+              key={p.productId}
+              product={p}
+              onClick={() => handleProductClick(p.productId)}
+            />
+          ))}
+        </ul>
       </div>
     </div>
   )
@@ -140,6 +113,20 @@ const containerStyle = css`
   padding: 40px;
   max-width: 1200px;
   margin: 0 auto;
+  overflow: hidden;
+`
+
+const errorStyle = css`
+  text-align: center;
+  padding: 20px;
+  color: #e03131;
+  font-size: 16px;
+`
+
+const sliderContainerStyle = css`
+  overflow: hidden;
+  position: relative;
+  width: 100%;
 `
 
 const gridStyle = css`
@@ -147,65 +134,17 @@ const gridStyle = css`
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(5, 200px);
-  gap: 16px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 24px;
+  transition: transform 0.5s ease-in-out;
 
   @media (max-width: 992px) {
     grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
+    gap: 16px;
   }
 
   @media (max-width: 768px) {
     grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-`
-
-const paginationContainerStyle = css`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 32px;
-`
-
-const categoryContainerStyle = css`
-  display: flex;
-  gap: 12px;
-  margin-bottom: 24px;
-`
-
-const categoryButtonStyle = (active: boolean) => css`
-  padding: 8px 16px;
-  border: 2px solid ${active ? '#333' : '#ddd'};
-  background: ${active ? '#333' : '#fff'};
-  color: ${active ? '#fff' : '#333'};
-  border-radius: 20px;
-  font-size: 16px;
-  font-weight: ${active ? '600' : '400'};
-  cursor: pointer;
-  transition: all 0.2s ease-in-out;
-
-  &:hover {
-    background: ${active ? '#000' : '#f0f0f0'};
-    border-color: ${active ? '#000' : '#ccc'};
-  }
-`
-
-const pageButtonStyle = (active: boolean, disabled = false) => css`
-  border: 1px solid ${active ? '#333' : '#ddd'};
-  background: ${active ? '#333' : '#fff'};
-  color: ${active ? '#fff' : '#555'};
-  border-radius: 8px;
-  padding: 6px 10px;
-  min-width: 36px;
-  cursor: ${disabled ? 'not-allowed' : 'pointer'};
-  opacity: ${disabled ? 0.6 : 1};
-  font-size: 14px;
-  transition: all 0.2s ease-in-out;
-
-  &:hover {
-    background: ${active ? '#000' : '#f0f0f0'};
-    border-color: ${active ? '#000' : '#ccc'};
+    gap: 12px;
   }
 `

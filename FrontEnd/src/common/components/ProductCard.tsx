@@ -4,11 +4,13 @@ import { css } from '@emotion/react'
 import { useAuthStore } from '@/common/auth'
 
 export type Product = {
-  id: string
-  name: string
-  brand: string
-  price: number
-  imageUrl: string
+  productId: string
+  productName: string
+  productBrand: string
+  productPrice: number
+  productImageUrl: string
+  productUrl: string
+  styleList: Array<string> | null
   liked: boolean
 }
 
@@ -23,39 +25,45 @@ export default function ProductCard({
   onToggleLike,
   onClick,
 }: ProductCardProps) {
-  const { id, imageUrl, name, brand, price, liked } = product
+  const {
+    productId,
+    productImageUrl,
+    productName,
+    productBrand,
+    productPrice,
+  } = product
   const { member } = useAuthStore()
-  console.log(member)
+
   const handleToggleLike: React.MouseEventHandler<HTMLButtonElement> = (e) => {
     e.stopPropagation()
-    onToggleLike?.(id)
+    onToggleLike?.(productId)
   }
 
   const handleClick = () => {
-    onClick?.(id)
+    onClick?.(productId)
   }
 
   return (
     <li css={cardStyle}>
       <div css={thumbnailStyle} onClick={handleClick}>
-        <img src={imageUrl} alt={name} css={imageStyle} />
+        <img src={productImageUrl} alt={productName} css={imageStyle} />
         {member ? (
           <button
             onClick={handleToggleLike}
             css={likeBtnStyle}
             aria-label="like"
           >
-            <span css={likeIconStyle(liked)} aria-label="like">
-              {liked ? '❤️' : '♡'}
+            <span css={likeIconStyle(product.liked)} aria-label="like">
+              {product.liked ? '❤️' : '♡'}
             </span>
           </button>
         ) : null}
       </div>
 
       <div css={cardBodyStyle}>
-        <div css={brandStyle}>{brand}</div>
-        <div css={nameStyle}>{name}</div>
-        <div css={priceStyle}>{price}원</div>
+        <div css={brandStyle}>{productBrand}</div>
+        <div css={nameStyle}>{productName}</div>
+        <div css={priceStyle}>{productPrice}원</div>
       </div>
     </li>
   )
