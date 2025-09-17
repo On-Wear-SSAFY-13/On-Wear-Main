@@ -1,5 +1,8 @@
 package com.busantong.onwear.global.redis.dao;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 import org.springframework.data.redis.core.ListOperations;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Repository;
@@ -27,6 +30,26 @@ public class SearchHistoryDao {
 
 		// 리스트의 크기는 최대 10 (오래된 검색어 삭제)
 		listOperations.trim(key, 0, MAX_HISTORY_SIZE - 1);
+	}
+
+	// 사용자 최근 검색어 목록 조회
+	public List<String> getSearchHistory(Long memberId) {
+		String key = getKey(memberId);
+		ListOperations<String, Object> listOperations = redisTemplate.opsForList();
+		// 전체 목록(10개) 가져오기
+		List<Object> history = listOperations.range(key, 0, -1);
+		if (history == null) {
+			return List.of();
+		}
+		return history.stream()
+			.map(String::valueOf)
+			.collect(Collectors.toList());
+	}
+
+	// 사용자 최근 검색어 단일 삭제
+	public void deleteSearchHistory(Long memberId, String keyword) {
+		String key = getKey(memberId);
+		redisTemplate.opsForList().remove(key, 0, keyword);
 	}
 
 	private String getKey(Long memberId) {
