@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.busantong.onwear.global.exception.BaseException;
 import com.busantong.onwear.global.redis.dao.SearchHistoryDao;
+import com.busantong.onwear.global.redis.dao.SearchRankDao;
 import com.busantong.onwear.global.response.BaseResponseStatus;
 import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
 
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 public class SearchServiceImpl implements SearchService {
 
 	private final SearchHistoryDao searchHistoryDao;
+	private final SearchRankDao searchRankDao;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -37,5 +39,11 @@ public class SearchServiceImpl implements SearchService {
 		Long memberId = userDetails.getMember().getId();
 		searchHistoryDao.deleteSearchHistory(memberId, keyword);
 
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<String> getSearchRankList() {
+		return searchRankDao.getSearchRankList();
 	}
 }

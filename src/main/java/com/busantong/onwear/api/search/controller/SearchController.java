@@ -40,4 +40,10 @@ public class SearchController {
 		searchService.deleteSearchHistory(userDetails, keyword);
 		return new BaseResponse<>("삭제 완료");
 	}
+
+	@GetMapping("/rank")
+	@Operation(summary = "인기 검색어 순위 조회", description = "인기순위 10위까지 조회합니다.")
+	public BaseResponse<List<String>> getSearchRankList() {
+		return new BaseResponse<>(searchService.getSearchRankList());
+	}
 }
