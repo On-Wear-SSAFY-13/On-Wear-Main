@@ -1,7 +1,10 @@
 package com.busantong.onwear.api.product.service;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -13,6 +16,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.member.repository.MemberRepository;
@@ -24,6 +28,8 @@ import com.busantong.onwear.api.product.dto.ProductDetailResponseDto;
 import com.busantong.onwear.api.product.dto.ProductPopularResponseDto;
 import com.busantong.onwear.api.product.repository.LikeProductRepository;
 import com.busantong.onwear.global.exception.BaseException;
+import com.busantong.onwear.global.redis.dao.SearchHistoryDao;
+import com.busantong.onwear.global.redis.dao.SearchRankDao;
 import com.busantong.onwear.global.response.BaseResponseStatus;
 import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
 
@@ -36,6 +42,8 @@ public class ProductServiceImpl implements ProductService {
 	private final MongoTemplate mongoTemplate;
 	private final LikeProductRepository likeProductRepository;
 	private final MemberRepository memberRepository;
+	private final SearchHistoryDao searchHistoryDao;
+	private final SearchRankDao searchRankDao;
 
 	private Page<Product> getPopularProducts(String category, Pageable pageable) {
 		Sort sortByRank = Sort.by(Sort.Direction.ASC, "rank");
@@ -181,5 +189,52 @@ public class ProductServiceImpl implements ProductService {
 		String category = metaProduct.getMajorCategory() + "/" + metaProduct.getSubCategory();
 		return findProductById(category, productId)
 			.orElseThrow(() -> new BaseException(BaseResponseStatus.PRODUCT_NOT_FOUND));
+	}
+
+	// 상품 검색
+	@Override
+	@Transactional(readOnly = true)
+	public Page<ProductDetailResponseDto> searchProducts(CustomUserDetails userDetails, String keyword,
+		Pageable pageable) {
+
+		// 검색어 입력 시 검색어 score + 1 (로그인 여부 상관x)
+		if (StringUtils.hasText(keyword)) {
+			searchRankDao.incrementSearchKeywordScore(keyword);
+
+			// 로그인한 유저라면 개인 검색 기록 redis에 저장
+			if (userDetails != null) {
+				Long memberId = userDetails.getMember().getId();
+				searchHistoryDao.addSearchHistory(memberId, keyword);
+			}
+		}
+		// MongoDB 검색 쿼리 생성 (name 필드에 keyword 포함된 상품 찾기)
+		Pattern pattern = Pattern.compile(Pattern.quote(keyword), Pattern.CASE_INSENSITIVE);
+		Criteria criteria = Criteria.where("name").regex(pattern);
+		Query query = new Query(criteria).with(pageable);
+
+		// products 컬렉션에서 데이터 조회
+		List<Product> products = mongoTemplate.find(query, Product.class, "products");
+
+		// 검색 결과 없으면 예외 처리
+		if (products.isEmpty()) {
+			throw new BaseException(BaseResponseStatus.CANT_SEARCH_PRODUCT);
+		}
+
+		// 페이지네이션을 위해 전체 카운트 조회
+		Long count = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), Product.class, "products");
+		Page<Product> productPage = PageableExecutionUtils.getPage(products, pageable, () -> count);
+
+		List<String> productIds = productPage.stream()
+			.map(Product::getId)
+			.toList();
+
+		Set<String> likedProductIds = (userDetails != null)
+			? likeProductRepository.findLikedProductIdsByMemberAndProductIds(
+			userDetails.getMember(), productIds)
+			: Collections.emptySet();
+
+		return productPage.map(product ->
+			new ProductDetailResponseDto(product, likedProductIds.contains(product.getId()))
+		);
 	}
 }
