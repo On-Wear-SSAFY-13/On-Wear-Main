@@ -2,7 +2,6 @@ package com.busantong.onwear.global.redis.dao;
 
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
@@ -36,6 +35,6 @@ public class SearchRankDao {
 		}
 		return rankSet.stream()
 			.map(String::valueOf)
-			.collect(Collectors.toList());
+			.toList();
 	}
 }

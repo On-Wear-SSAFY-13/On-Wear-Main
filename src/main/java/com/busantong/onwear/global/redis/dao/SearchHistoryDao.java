@@ -1,7 +1,6 @@
 package com.busantong.onwear.global.redis.dao;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.data.redis.core.ListOperations;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -43,7 +42,7 @@ public class SearchHistoryDao {
 		}
 		return history.stream()
 			.map(String::valueOf)
-			.collect(Collectors.toList());
+			.toList();
 	}
 
 	// 사용자 최근 검색어 단일 삭제
