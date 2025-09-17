@@ -49,7 +49,7 @@ const Tab = styled.button<{ $active?: boolean }>`
   border-radius: 100px;
   background: ${(props) => (props.$active ? '#ededed' : 'transparent')};
   color: ${(props) => (props.$active ? '#404040' : '#8c8c8c')};
-  font-family: 'SF Pro', sans-serif;
+  font-family: 'NanumSquare', sans-serif;
   font-weight: ${(props) => (props.$active ? 590 : 510)};
   font-size: 10px;
   letter-spacing: ${(props) => (props.$active ? '-0.1px' : '0px')};

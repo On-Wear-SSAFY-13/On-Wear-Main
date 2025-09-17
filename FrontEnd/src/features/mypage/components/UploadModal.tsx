@@ -36,7 +36,7 @@ const UploadModal = ({
         >
           <FileInput
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/jpg,image/png,image/webp"
             onChange={onFileUpload}
             id="fileInput"
           />
@@ -47,7 +47,10 @@ const UploadModal = ({
                 ? '파일을 여기에 놓으세요'
                 : '클릭하여 이미지를 선택하거나 파일을 드래그하세요'}
             </UploadText>
-            <UploadSubtext>JPG, PNG 파일만 업로드 가능합니다</UploadSubtext>
+            <UploadSubtext>JPG, PNG, WEBP 파일만 업로드 가능</UploadSubtext>
+            <UploadSubtext style={{ marginTop: '4px' }}>
+              최대 파일 크기: 10MB
+            </UploadSubtext>
           </UploadLabel>
         </UploadArea>
       </ModalContent>
@@ -85,6 +88,7 @@ const ModalHeader = styled.div`
 `
 
 const ModalTitle = styled.h2`
+  font-family: 'NanumSquare', sans-serif;
   font-size: 18px;
   font-weight: 600;
   color: #404040;
@@ -140,6 +144,7 @@ const UploadIcon = styled.div`
 `
 
 const UploadText = styled.div`
+  font-family: 'NanumSquare', sans-serif;
   font-size: 16px;
   font-weight: 500;
   color: #404040;
@@ -147,6 +152,7 @@ const UploadText = styled.div`
 `
 
 const UploadSubtext = styled.div`
+  font-family: 'NanumSquare', sans-serif;
   font-size: 14px;
   color: #666;
 `

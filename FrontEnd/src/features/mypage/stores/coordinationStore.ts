@@ -21,7 +21,6 @@ interface CoordinationState {
   fetchCoordination: () => Promise<void>
   setCategory: (category: CategoryType) => void
   clearError: () => void
-  resetCoordination: () => void
 }
 
 // API 데이터를 컴포넌트에서 사용할 형태로 변환
@@ -140,17 +139,6 @@ export const useCoordinationStore = create<CoordinationState>()(
       // 에러 초기화
       clearError: () => {
         set({ error: null })
-      },
-
-      // 내 코디 목록 초기화
-      resetCoordination: () => {
-        set({
-          coordinationItems: [],
-          rawCoordinationData: [],
-          error: null,
-          isLoading: false,
-          activeCategory: '전체',
-        })
       },
     }),
     {

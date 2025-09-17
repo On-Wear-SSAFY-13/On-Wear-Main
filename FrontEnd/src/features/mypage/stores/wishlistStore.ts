@@ -21,7 +21,6 @@ interface WishlistState {
   fetchWishlist: () => Promise<void>
   setCategory: (category: CategoryType) => void
   clearError: () => void
-  resetWishlist: () => void
 }
 
 // API 데이터를 컴포넌트에서 사용할 형태로 변환
@@ -119,17 +118,6 @@ export const useWishlistStore = create<WishlistState>()(
       // 에러 초기화
       clearError: () => {
         set({ error: null })
-      },
-
-      // 찜목록 초기화
-      resetWishlist: () => {
-        set({
-          wishlistItems: [],
-          rawWishlistData: [],
-          error: null,
-          isLoading: false,
-          activeCategory: '전체',
-        })
       },
     }),
     {

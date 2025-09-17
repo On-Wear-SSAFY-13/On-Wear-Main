@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useMemo, useCallback } from 'react'
+import { useRef, useEffect, useState, useMemo, useCallback, memo } from 'react'
 import styled from '@emotion/styled'
 import { gsap } from 'gsap'
 import { Observer } from 'gsap/Observer'
@@ -21,6 +21,8 @@ interface HybridScrollGridProps {
   isSelectionMode?: boolean
   selectedItems?: { upperId?: string; lowerId?: string }
   onItemSelect?: (itemId: string, itemType: string) => void
+  onTryOn?: (itemId: string, itemType: string) => void
+  isTryingOn?: boolean
 }
 
 const HybridScrollGrid = ({
@@ -34,6 +36,8 @@ const HybridScrollGrid = ({
   isSelectionMode = false,
   selectedItems = {},
   onItemSelect,
+  onTryOn,
+  isTryingOn = false,
 }: HybridScrollGridProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const pageInfoRef = useRef<HTMLDivElement>(null)
@@ -41,6 +45,23 @@ const HybridScrollGrid = ({
   const [isAnimating, setIsAnimating] = useState(false)
   const pageInfoTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const itemsPerPage = 8
+
+  // 호버 상태 추적 (카드ID별로 어떤 영역이 호버되었는지 추적)
+  const [hoveredAreaState, setHoveredAreaState] = useState<{
+    [cardId: string]: 'try-on' | 'detail' | null
+  }>({})
+
+  // 호버 이벤트 핸들러
+  const handleAreaHover = useCallback(
+    (cardId: string, area: 'try-on' | 'detail') => {
+      setHoveredAreaState((prev) => ({ ...prev, [cardId]: area }))
+    },
+    [],
+  )
+
+  const handleAreaLeave = useCallback((cardId: string) => {
+    setHoveredAreaState((prev) => ({ ...prev, [cardId]: null }))
+  }, [])
 
   // 카테고리별 필터링
   const filteredItems = useMemo(() => {
@@ -286,9 +307,18 @@ const HybridScrollGrid = ({
               const isCodiItem =
                 'coordinationId' in item && item.coordinationId !== undefined
               const codiItem = isCodiItem ? (item as CodiClothingItem) : null
+              const cardId = `${item.id}-${pageIndex}-${itemIndex}`
+
+              // 현재 카드의 호버 상태 가져오기
+              const currentHoveredArea = hoveredAreaState[cardId]
+
+              // 이미지 URL들을 직접 계산 (최적화를 위해 상수로 추출)
+              const upperImage = codiItem?.upperImage
+              const lowerImage = codiItem?.lowerImage
+              const singleImage = item.image
 
               return (
-                <ClothingItemCard key={`${item.id}-${pageIndex}-${itemIndex}`}>
+                <ClothingItemCard key={cardId} className="clothing-item-card">
                   {/* 체크박스 (찜목록에서 선택 모드일 때만 표시) */}
                   {activeTab === 'wishlist' && isSelectionMode && (
                     <CheckboxContainer>
@@ -307,34 +337,98 @@ const HybridScrollGrid = ({
 
                   {codiItem?.isFullCoordination ? (
                     // 전체 코디 (상의 + 하의): 이미지를 절반씩 나눠서 표시
-                    <SplitCoordinationImage>
-                      <UpperHalf
-                        style={{
-                          backgroundImage: `url(${codiItem.upperImage})`,
-                          backgroundSize: 'cover',
-                          backgroundPosition: 'center bottom', // 상의 이미지의 하단 부분 표시
-                          backgroundRepeat: 'no-repeat',
-                        }}
-                      />
-                      <LowerHalf
-                        style={{
-                          backgroundImage: `url(${codiItem.lowerImage})`,
-                          backgroundSize: 'cover',
-                          backgroundPosition: 'center top', // 하의 이미지의 상단 부분 표시
-                          backgroundRepeat: 'no-repeat',
-                        }}
-                      />
+                    <SplitCoordinationImage
+                      className="clothing-image"
+                      data-image-container="split"
+                    >
+                      <MemoizedUpperHalf $imageUrl={upperImage} />
+                      <MemoizedLowerHalf $imageUrl={lowerImage} />
                     </SplitCoordinationImage>
                   ) : (
                     // 단일 상품 또는 찜목록: 기존과 동일한 방식
                     <ClothingImage
-                      style={{
-                        backgroundImage: `url(${item.image})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        backgroundRepeat: 'no-repeat',
-                      }}
+                      className="clothing-image"
+                      data-image-container="single"
+                      $imageUrl={item.image}
                     />
+                  )}
+
+                  {/* 호버 시 나타나는 버튼 오버레이 */}
+                  <HoverOverlay data-hover-overlay>
+                    <TryOnArea
+                      data-try-on-area
+                      className="try-on-area"
+                      $isHovered={currentHoveredArea === 'try-on'}
+                      $isOtherHovered={currentHoveredArea === 'detail'}
+                      onMouseEnter={() => handleAreaHover(cardId, 'try-on')}
+                      onMouseLeave={() => handleAreaLeave(cardId)}
+                    >
+                      <TryOnButton
+                        data-try-on-button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          if (onTryOn && !isTryingOn) {
+                            onTryOn(item.id, item.type)
+                          }
+                        }}
+                        disabled={isTryingOn}
+                      >
+                        {isTryingOn ? 'AI 처리중... (최대 1분)' : '시착하기'}
+                      </TryOnButton>
+                    </TryOnArea>
+                    <DetailArea
+                      data-detail-area
+                      className="detail-area"
+                      $isHovered={currentHoveredArea === 'detail'}
+                      $isOtherHovered={currentHoveredArea === 'try-on'}
+                      onMouseEnter={() => handleAreaHover(cardId, 'detail')}
+                      onMouseLeave={() => handleAreaLeave(cardId)}
+                    >
+                      <DetailButton
+                        data-detail-button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          // TODO: 상세페이지 이동 로직 예정
+                        }}
+                      >
+                        상세 페이지
+                      </DetailButton>
+                    </DetailArea>
+                  </HoverOverlay>
+
+                  {/* 흑백 필터 오버레이 레이어들 */}
+                  {codiItem?.isFullCoordination ? (
+                    // 전체 코디의 경우: 상/하의 분리된 흑백 오버레이
+                    <>
+                      {/* 상의 부분 흑백 오버레이 (시착하기 버튼에 대응) */}
+                      <MemoizedGrayscaleOverlay
+                        className="grayscale-overlay try-on-overlay"
+                        $imageUrl={upperImage}
+                        $clipPath="inset(0 0 50% 0)"
+                      />
+                      {/* 하의 부분 흑백 오버레이 (상세페이지 버튼에 대응) */}
+                      <MemoizedGrayscaleOverlay
+                        className="grayscale-overlay detail-overlay"
+                        $imageUrl={lowerImage}
+                        $clipPath="inset(50% 0 0 0)"
+                      />
+                    </>
+                  ) : (
+                    // 단일 상품의 경우: 전체 이미지를 반으로 나눈 흑백 오버레이
+                    <>
+                      {/* 상단 50% 흑백 오버레이 (시착하기 버튼에 대응) */}
+                      <MemoizedGrayscaleOverlay
+                        className="grayscale-overlay try-on-overlay"
+                        $imageUrl={singleImage}
+                        $clipPath="inset(0 0 50% 0)"
+                      />
+                      {/* 하단 50% 흑백 오버레이 (상세페이지 버튼에 대응) */}
+                      <MemoizedGrayscaleOverlay
+                        className="grayscale-overlay detail-overlay"
+                        $imageUrl={singleImage}
+                        $clipPath="inset(50% 0 0 0)"
+                      />
+                    </>
                   )}
                 </ClothingItemCard>
               )
@@ -434,18 +528,66 @@ const ClothingItemCard = styled.div`
     transform: scale(1.03) translateY(-2px); /* 덜 강한 호버 효과 */
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12); /* 부드러운 그림자 */
   }
+
+  /* 카드 호버 시 버튼 오버레이 표시 */
+  &:hover [data-hover-overlay] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* 카드 호버 시에만 버튼 영역에 흑백 필터 표시 */
+  &:hover .grayscale-overlay {
+    opacity: 1;
+  }
+
+  /* 시착하기 영역 호버 시 시착하기 오버레이 숨기기 - 복합 선택자 */
+  &:hover:has(.try-on-area:hover) .try-on-overlay {
+    opacity: 0 !important;
+    transition: opacity 0.1s ease !important;
+  }
+
+  /* 상세페이지 영역 호버 시 상세페이지 오버레이 숨기기 - 복합 선택자 */
+  &:hover:has(.detail-area:hover) .detail-overlay {
+    opacity: 0 !important;
+    transition: opacity 0.1s ease !important;
+  }
+
+  /* 기존 방식 fallback - 브라우저 호환성 고려 */
+  &:hover .try-on-area:hover {
+    z-index: 30;
+  }
+
+  &:hover .try-on-area:hover ~ .try-on-overlay {
+    opacity: 0 !important;
+    transition: opacity 0.1s ease !important;
+  }
+
+  &:hover .detail-area:hover {
+    z-index: 30;
+  }
+
+  &:hover .detail-area:hover ~ .detail-overlay {
+    opacity: 0 !important;
+    transition: opacity 0.1s ease !important;
+  }
 `
 
-const ClothingImage = styled.div`
+const ClothingImage = styled.div<{ $imageUrl?: string }>`
   width: 100%;
   height: 100%;
   background: linear-gradient(135deg, #e8e8e8 0%, #d0d0d0 100%);
-  background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="%23f0f0f0"/><path d="M20 15l5 5-5 5-5-5z" fill="%23ccc"/></svg>');
+  background-image: ${(props) =>
+    props.$imageUrl
+      ? `url(${props.$imageUrl})`
+      : `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="%23f0f0f0"/><path d="M20 15l5 5-5 5-5-5z" fill="%23ccc"/></svg>')`};
   background-repeat: no-repeat;
   background-position: center;
   background-size: cover;
   border-radius: 13px;
-  overflow: hidden; /* 이미지만 overflow hidden으로 유지 */
+  overflow: hidden;
+  transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: filter;
+  /* filter 속성 완전 제거 - 부모에서만 제어 */
 `
 
 // 전체 코디용 분할 이미지 컨테이너
@@ -456,15 +598,21 @@ const SplitCoordinationImage = styled.div`
   flex-direction: column;
   border-radius: 13px;
   overflow: hidden;
+  transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: filter;
+  /* filter 속성 완전 제거 - 부모에서만 제어 */
 `
 
 // 상의 이미지 (상단 절반)
-const UpperHalf = styled.div`
+const UpperHalf = styled.div<{ $imageUrl?: string }>`
   width: 100%;
   height: 50%;
   background: linear-gradient(135deg, #e8e8e8 0%, #d0d0d0 100%);
+  background-image: ${(props) =>
+    props.$imageUrl ? `url(${props.$imageUrl})` : 'none'};
   background-repeat: no-repeat;
   background-size: cover;
+  background-position: center bottom; // 상의 이미지의 하단 부분 표시
   position: relative;
 
   &::after {
@@ -479,12 +627,15 @@ const UpperHalf = styled.div`
 `
 
 // 하의 이미지 (하단 절반)
-const LowerHalf = styled.div`
+const LowerHalf = styled.div<{ $imageUrl?: string }>`
   width: 100%;
   height: 50%;
   background: linear-gradient(135deg, #e8e8e8 0%, #d0d0d0 100%);
+  background-image: ${(props) =>
+    props.$imageUrl ? `url(${props.$imageUrl})` : 'none'};
   background-repeat: no-repeat;
   background-size: cover;
+  background-position: center top; // 하의 이미지의 상단 부분 표시
 `
 
 const EmptyState = styled.div`
@@ -498,6 +649,7 @@ const EmptyState = styled.div`
 `
 
 const EmptyMessage = styled.div`
+  font-family: 'NanumSquare', sans-serif;
   font-size: 18px;
   font-weight: 600;
   color: #666;
@@ -505,6 +657,7 @@ const EmptyMessage = styled.div`
 `
 
 const EmptySubMessage = styled.div`
+  font-family: 'NanumSquare', sans-serif;
   font-size: 14px;
   color: #999;
 `
@@ -539,6 +692,7 @@ const LoadingSpinner = styled.div`
 `
 
 const LoadingMessage = styled.div`
+  font-family: 'NanumSquare', sans-serif;
   font-size: 16px;
   color: #666;
 `
@@ -554,6 +708,7 @@ const ErrorState = styled.div`
 `
 
 const ErrorMessage = styled.div`
+  font-family: 'NanumSquare', sans-serif;
   font-size: 16px;
   font-weight: 500;
   color: #d32f2f;
@@ -567,6 +722,7 @@ const RetryButton = styled.button`
   color: white;
   border: none;
   border-radius: 6px;
+  font-family: 'NanumSquare', sans-serif;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -671,6 +827,7 @@ const PageInfo = styled.div`
 `
 
 const PageText = styled.div`
+  font-family: 'NanumSquare', sans-serif;
   font-size: 14px;
   font-weight: 600;
   color: #333;
@@ -681,6 +838,7 @@ const PageText = styled.div`
 `
 
 const ItemsText = styled.div`
+  font-family: 'NanumSquare', sans-serif;
   font-size: 11px;
   color: #666;
 
@@ -749,5 +907,197 @@ const Checkbox = styled.input`
     box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
   }
 `
+
+// 시착하기 영역 (상단 50%)
+const TryOnArea = styled.div<{
+  $isHovered?: boolean
+  $isOtherHovered?: boolean
+}>`
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px 14px 0 0;
+  position: relative;
+  background: ${(props: {
+    $isOtherHovered?: boolean
+    $isHovered?: boolean
+  }) => {
+    if (props.$isOtherHovered) return 'rgba(40, 40, 40, 0.9)' // 다른 영역 호버 시 어둡게
+    if (props.$isHovered) return 'rgba(187, 191, 202, 0.3)' // 자신 호버 시
+    return 'rgba(187, 191, 202, 0.5)' // 기본 상태
+  }};
+  transition: background 0.3s ease;
+`
+
+// 상세페이지 영역 (하단 50%)
+const DetailArea = styled.div<{
+  $isHovered?: boolean
+  $isOtherHovered?: boolean
+}>`
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0 0 14px 14px;
+  position: relative;
+  background: ${(props: {
+    $isOtherHovered?: boolean
+    $isHovered?: boolean
+  }) => {
+    if (props.$isOtherHovered) return 'rgba(40, 40, 40, 0.9)' // 다른 영역 호버 시 어둡게
+    if (props.$isHovered) return 'rgba(187, 191, 202, 0.3)' // 자신 호버 시
+    return 'rgba(187, 191, 202, 0.5)' // 기본 상태
+  }};
+  transition: background 0.3s ease;
+`
+
+// 호버 오버레이 - 버튼들을 포함하는 컨테이너
+const HoverOverlay = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  border-radius: 14px;
+  overflow: hidden;
+  z-index: 20; /* 흑백 오버레이보다 위에 */
+`
+
+const TryOnButton = styled.button<{ disabled?: boolean }>`
+  width: 100%;
+  height: 100%;
+  background: transparent; /* 배경색 제거 */
+  color: ${(props) => (props.disabled ? '#ccc' : 'white')};
+  border: none;
+  font-family: 'NanumSquare', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 25; /* 흑백 오버레이보다 위에 */
+  border-radius: 14px 14px 0 0;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7); /* 텍스트 가독성 향상 */
+
+  &:hover {
+    transform: ${(props) => (props.disabled ? 'none' : 'translateY(-1px)')};
+  }
+
+  &:active {
+    transform: ${(props) => (props.disabled ? 'none' : 'translateY(0)')};
+  }
+
+  @media (max-width: 768px) {
+    font-size: 13px;
+  }
+
+  @media (max-width: 480px) {
+    font-size: 12px;
+  }
+`
+
+const DetailButton = styled.button`
+  width: 100%;
+  height: 100%;
+  background: transparent; /* 배경색 제거 */
+  color: white;
+  border: none;
+  font-family: 'NanumSquare', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 25; /* 흑백 오버레이보다 위에 */
+  border-radius: 0 0 14px 14px;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7); /* 텍스트 가독성 향상 */
+
+  &:hover {
+    transform: translateY(1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  @media (max-width: 768px) {
+    font-size: 13px;
+  }
+
+  @media (max-width: 480px) {
+    font-size: 12px;
+  }
+`
+
+// 흑백 필터 오버레이 레이어
+const GrayscaleOverlay = styled.div<{ $imageUrl?: string; $clipPath?: string }>`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: ${(props) =>
+    props.$imageUrl ? `url(${props.$imageUrl})` : 'none'};
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-radius: 14px;
+  opacity: 0; /* 기본적으로 숨김 - 카드 호버 시에만 표시 */
+  filter: grayscale(100%);
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 15; /* 이미지 위에, 버튼 아래 */
+  pointer-events: none;
+  will-change: opacity, filter; /* GPU 가속을 위한 최적화 */
+  clip-path: ${(props) => props.$clipPath || 'none'};
+  backface-visibility: hidden; /* 브라우저 최적화 */
+  transform: translateZ(0); /* 하드웨어 가속 강제 */
+`
+
+// React.memo로 최적화된 GrayscaleOverlay 컴포넌트
+const MemoizedGrayscaleOverlay = memo<{
+  className?: string
+  $imageUrl?: string
+  $clipPath?: string
+}>(({ className, $imageUrl, $clipPath }) => {
+  return (
+    <GrayscaleOverlay
+      className={className}
+      $imageUrl={$imageUrl}
+      $clipPath={$clipPath}
+    />
+  )
+})
+
+MemoizedGrayscaleOverlay.displayName = 'MemoizedGrayscaleOverlay'
+
+// React.memo로 최적화된 UpperHalf 컴포넌트
+const MemoizedUpperHalf = memo<{
+  $imageUrl?: string
+}>(({ $imageUrl }) => {
+  return <UpperHalf $imageUrl={$imageUrl} />
+})
+
+MemoizedUpperHalf.displayName = 'MemoizedUpperHalf'
+
+// React.memo로 최적화된 LowerHalf 컴포넌트
+const MemoizedLowerHalf = memo<{
+  $imageUrl?: string
+}>(({ $imageUrl }) => {
+  return <LowerHalf $imageUrl={$imageUrl} />
+})
+
+MemoizedLowerHalf.displayName = 'MemoizedLowerHalf'
 
 export default HybridScrollGrid

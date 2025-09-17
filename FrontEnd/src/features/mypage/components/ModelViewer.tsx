@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import styled from '@emotion/styled'
 import defaultMannequinImage from '@/common/assets/default_mannequin2.png'
 
@@ -18,9 +19,15 @@ const ModelViewer = ({
   onRightArrow,
   onThumbnailClick,
 }: ModelViewerProps) => {
+  const [displayImage, setDisplayImage] = useState(mannequinImage)
+
+  // mannequinImage prop이 변경되면 즉시 displayImage 업데이트
+  useEffect(() => {
+    setDisplayImage(mannequinImage)
+  }, [mannequinImage])
   return (
     <ModelFrame>
-      <ModelImage $imageUrl={mannequinImage} />
+      <ModelImage key={displayImage} $imageUrl={displayImage} />
       <NavigationButtons>
         <LeftArrowButton onClick={onLeftArrow}>
           <ArrowIcon>‹</ArrowIcon>
