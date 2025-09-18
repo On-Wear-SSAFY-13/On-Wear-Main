@@ -27,7 +27,7 @@ const TabButtons = ({ activeTab, onTabClick }: TabButtonsProps) => {
 }
 
 const TabContainer = styled.div`
-  margin-bottom: 12px;
+  margin-bottom: 8px; /* FHD 해상도 호환성을 위해 여백 축소 */
 `
 
 const TabButtonsWrapper = styled.div`

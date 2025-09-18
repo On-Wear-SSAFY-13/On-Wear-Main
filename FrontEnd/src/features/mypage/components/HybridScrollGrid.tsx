@@ -102,7 +102,7 @@ const HybridScrollGrid = ({
 
   const totalPages = pages.length || 1
 
-  // PageInfo 자동 숨김 함수
+  // PageInfo 자동 표시/숨김 함수
   const showPageInfoTemporarily = useCallback(() => {
     const pageInfo = pageInfoRef.current
     if (!pageInfo) return
@@ -112,18 +112,30 @@ const HybridScrollGrid = ({
       clearTimeout(pageInfoTimeoutRef.current)
     }
 
-    // PageInfo 즉시 표시 (fadein)
-    gsap.to(pageInfo, {
-      autoAlpha: 1,
-      duration: 0.3,
-      ease: 'power2.out',
-    })
+    // PageInfo 애니메이션으로 나타나기 (fadein + slide up)
+    gsap.fromTo(
+      pageInfo,
+      {
+        autoAlpha: 0,
+        y: 20,
+        scale: 0.9,
+      },
+      {
+        autoAlpha: 1,
+        y: 0,
+        scale: 1,
+        duration: 0.4,
+        ease: 'back.out(1.7)',
+      },
+    )
 
-    // 2초 후 fadeout 애니메이션으로 숨기기
+    // 2초 후 fadeout 애니메이션으로 숨기기 (slide down)
     pageInfoTimeoutRef.current = setTimeout(() => {
       gsap.to(pageInfo, {
         autoAlpha: 0,
-        duration: 0.5,
+        y: 10,
+        scale: 0.95,
+        duration: 0.3,
         ease: 'power2.inOut',
       })
     }, 2000)
@@ -225,7 +237,7 @@ const HybridScrollGrid = ({
     setCurrentPage(1)
   }, [pages])
 
-  // 탭/카테고리 변경 시 첫 페이지로 이동
+  // 탭/카테고리 변경 시 첫 페이지로 이동 및 PageInfo 표시
   useEffect(() => {
     if (totalPages > 0) {
       setCurrentPage(1)
@@ -238,18 +250,30 @@ const HybridScrollGrid = ({
             y: 0,
           })
         })
+
+        // 탭/카테고리 변경 후 PageInfo 표시
+        setTimeout(() => {
+          showPageInfoTemporarily()
+        }, 300)
       }
     }
-  }, [activeTab, activeCategory, totalPages])
+  }, [activeTab, activeCategory, totalPages, showPageInfoTemporarily])
 
-  // PageInfo 초기 상태 설정
+  // PageInfo 초기 상태 설정 및 첫 표시
   useEffect(() => {
     const pageInfo = pageInfoRef.current
     if (pageInfo) {
-      // 초기에는 보이도록 설정
-      gsap.set(pageInfo, { autoAlpha: 1 })
+      // 초기에는 숨김 상태로 설정
+      gsap.set(pageInfo, { autoAlpha: 0, y: 20, scale: 0.9 })
+
+      // 컴포넌트 마운트 후 잠시 후 첫 표시
+      const timer = setTimeout(() => {
+        showPageInfoTemporarily()
+      }, 500)
+
+      return () => clearTimeout(timer)
     }
-  }, [])
+  }, [showPageInfoTemporarily])
 
   // 컴포넌트 언마운트 시 타이머 정리
   useEffect(() => {
@@ -388,7 +412,7 @@ const HybridScrollGrid = ({
                         data-detail-button
                         onClick={(e) => {
                           e.stopPropagation()
-                          // TODO: 상세페이지 이동 로직 예정
+                          // 향후 상세페이지 라우팅 구현 예정
                         }}
                       >
                         상세 페이지
@@ -451,7 +475,7 @@ const HybridScrollGrid = ({
         </PageSidebar>
       )}
 
-      {/* 하단 페이지 정보 */}
+      {/* PageInfo - 항상 렌더링되지만 애니메이션으로 표시/숨김 */}
       <PageInfo ref={pageInfoRef}>
         <PageText>
           {currentPage} / {totalPages} 페이지
@@ -466,49 +490,64 @@ const HybridScrollGrid = ({
 const HybridContainer = styled.div`
   position: relative;
   width: 100%;
-  height: 100%; /* 부모 GridContainer의 전체 높이 사용 */
-  overflow: visible; /* PageInfo가 보이도록 변경 */
-  background: transparent; /* 부모 GridContainer의 배경색 사용 */
+  min-height: 100%;
+  height: auto;
+  overflow: visible;
+  background: transparent;
 `
 
 const PageSection = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
+  position: relative; /* absolute → relative로 변경하여 컨테이너 내에 제대로 배치 */
   width: 100%;
-  height: 100%;
+  min-height: 400px; /* 최소 높이 설정 */
+  height: auto; /* 내용에 따라 높이 조정 */
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 0;
   visibility: hidden;
+
+  /* 페이지 간 전환 시 겹침 방지 */
+  &:first-of-type {
+    position: relative;
+  }
+
+  &:not(:first-of-type) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
 `
 
 const ProductGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(2, 1fr); /* 2행으로 고정 (8개 상품) */
-  gap: 15px; /* 간격 증가 */
-  padding: 100px 10px 50px 0; /* 상하 패딩을 50px로 동일하게 */
-  max-width: 650px; /* 최대 너비 증가 */
+  grid-template-rows: repeat(2, 1fr);
+  gap: 15px;
+  padding: 20px 10px 45px 0;
+  max-width: 650px;
   width: 100%;
   height: auto;
   align-items: center;
   justify-items: center;
+  isolation: isolate;
 
+  /* 태블릿 (768px 이하) - 3x3 그리드 */
   @media (max-width: 768px) {
     grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr); /* 3x3 그리드로 조정 */
-    gap: 18px;
-    padding: 45px 20px 45px 10px; /* 상하 패딩을 45px로 동일하게 */
+    grid-template-rows: repeat(3, 1fr);
+    gap: 16px;
+    padding: 20px 15px 40px 10px;
     max-width: 550px;
   }
 
+  /* 모바일 (480px 이하) - 2x4 그리드 */
   @media (max-width: 480px) {
     grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(4, 1fr); /* 2x4 그리드로 조정 */
-    gap: 16px;
-    padding: 35px 15px 35px 5px; /* 상하 패딩을 35px로 동일하게 */
+    grid-template-rows: repeat(4, 1fr);
+    gap: 14px;
+    padding: 18px 10px 35px 5px;
     max-width: 400px;
   }
 `
@@ -806,23 +845,34 @@ const PageIndicatorBar = styled.button<{ $isActive: boolean }>`
 
 const PageInfo = styled.div`
   position: absolute;
-  bottom: -80px; /* 컨테이너 밖 위치 */
+  bottom: 20px; /* 컨테이너 하단에서 20px 위 */
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 12px 20px;
+  padding: 8px 16px;
   background: rgba(255, 255, 255, 0.95);
-  border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   backdrop-filter: blur(10px);
-  z-index: 1000; /* 더 높은 z-index */
+  z-index: 1000;
+  opacity: 0; /* 기본적으로 숨김 */
+  visibility: hidden;
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  pointer-events: none; /* 클릭 이벤트 차단 */
 
   @media (max-width: 768px) {
-    bottom: -70px;
-    padding: 10px 16px;
+    bottom: 15px;
+    padding: 6px 12px;
+    border-radius: 14px;
+  }
+
+  @media (max-width: 480px) {
+    bottom: 10px;
+    padding: 5px 10px;
+    border-radius: 12px;
   }
 `
 

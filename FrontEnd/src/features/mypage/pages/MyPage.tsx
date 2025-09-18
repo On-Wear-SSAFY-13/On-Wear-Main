@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import styled from '@emotion/styled'
 import { AxiosError } from 'axios'
 import { RefreshCw } from 'lucide-react'
@@ -773,8 +773,6 @@ const MyPage = () => {
 
       const fileName = `mannequin-image-${Date.now()}.png`
 
-      console.log('이미지 다운로드를 시작합니다:', imageUrl)
-
       try {
         const isDevelopment = import.meta.env.DEV
         let response: Response
@@ -785,7 +783,6 @@ const MyPage = () => {
             'https://myssafy.s3.us-east-1.amazonaws.com',
             '/api/s3',
           )
-          console.log('개발환경 - 프록시 URL로 변환:', proxyUrl)
 
           response = await fetch(proxyUrl, {
             method: 'GET',
@@ -796,7 +793,6 @@ const MyPage = () => {
           })
         } else {
           // 배포환경: 직접 S3 URL 사용 (CORS 정책에 의존)
-          console.log('배포환경 - 직접 S3 URL 사용:', imageUrl)
 
           response = await fetch(imageUrl, {
             method: 'GET',
@@ -826,8 +822,6 @@ const MyPage = () => {
 
         // 메모리 정리
         window.URL.revokeObjectURL(blobUrl)
-
-        console.log('이미지 다운로드가 완료되었습니다.')
       } catch (fetchError) {
         console.warn(
           'Fetch 다운로드 실패, 직접 링크 방식으로 시도:',
@@ -845,8 +839,6 @@ const MyPage = () => {
         document.body.appendChild(link)
         link.click()
         document.body.removeChild(link)
-
-        console.log('직접 링크 다운로드가 시작되었습니다.')
       }
     } catch (error) {
       console.error('이미지 다운로드 실패:', error)
@@ -1087,7 +1079,36 @@ const TabsContainer = styled.div`
   flex-shrink: 0; /* 탭 영역이 줄어들지 않도록 고정 */
   z-index: 10; /* 상품 영역보다 위에 표시 */
   background-color: #ffffff;
-  padding-bottom: 6px; /* 그리드와의 간격 */
+  padding-bottom: 8px; /* FHD 호환성을 위해 기본 간격 대폭 축소 */
+
+  /* 큰 화면 (height ≥ 1200px) - 4K, 큰 모니터 */
+  @media (min-height: 1200px) {
+    padding-bottom: 16px; /* 여유있는 간격 */
+  }
+
+  /* 중간 화면 (height: 900px-1199px) - QHD, 큰 노트북 */
+  @media (min-height: 900px) and (max-height: 1199px) {
+    padding-bottom: 12px; /* 적당한 간격 */
+  }
+
+  /* 표준 화면 (height: 768px-899px) - FHD, 표준 노트북 */
+  @media (min-height: 768px) and (max-height: 899px) {
+    padding-bottom: 6px; /* FHD에서 최소한의 간격으로 상품 공간 최대화 */
+  }
+
+  /* 작은 화면 (height < 768px) - HD, 작은 노트북, 태블릿 */
+  @media (max-height: 767px) {
+    padding-bottom: 4px; /* 매우 컴팩트한 간격 */
+  }
+
+  /* 모바일 너비별 추가 최적화 */
+  @media (max-width: 768px) {
+    padding-bottom: 8px; /* 태블릿에서 적절한 간격 */
+  }
+
+  @media (max-width: 480px) {
+    padding-bottom: 6px; /* 모바일에서 컴팩트한 간격 */
+  }
 `
 
 const GridContainer = styled.div`
@@ -1098,12 +1119,28 @@ const GridContainer = styled.div`
   padding: 0; /* 패딩 제거 */
   padding-bottom: 100px; /* PageInfo를 위한 하단 공간 확보 */
   background-color: transparent; /* 배경색 제거 */
-  margin-top: 12px; /* 더 넉넉한 상단 간격 */
+  margin-top: 8px; /* 기본 상단 간격 */
 
+  /* 데스크탑 (1200px 이상) - 여유있는 간격 */
+  @media (min-width: 1201px) {
+    margin-top: 12px;
+  }
+
+  /* 노트북 화면 (769px ~ 1200px) - 컴팩트한 간격 */
+  @media (min-width: 769px) and (max-width: 1200px) {
+    margin-top: 6px; /* 노트북에서 더 작은 간격 */
+  }
+
+  /* 태블릿 (769px 이하) */
   @media (max-width: 768px) {
     padding: 0;
     padding-bottom: 90px; /* 모바일에서 약간 줄임 */
-    margin-top: 10px; /* 모바일에서도 간격 증가 */
+    margin-top: 8px; /* 태블릿에서 표준 간격 */
+  }
+
+  /* 모바일 (480px 이하) */
+  @media (max-width: 480px) {
+    margin-top: 6px; /* 모바일에서 작은 간격 */
   }
 `
 
