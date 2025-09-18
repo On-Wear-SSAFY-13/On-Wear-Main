@@ -49,6 +49,19 @@ export interface HotItemsApiResponse {
   data: PopularClothesResponse
 }
 
+export interface LikedItem {
+  productId: string
+  productImageUrl: string
+  productCategory: string
+}
+
+export interface LikedProductsResponse {
+  success: boolean
+  code: number
+  message: string
+  data: LikedItem[]
+}
+
 /**
  * 인기 상품 조회
  * @param category 카테고리
@@ -65,4 +78,28 @@ export const getPopularProducts = async (
     `/products/rank?category=${category}&page=${page}&size=${size}`,
   )
   return response.data
+}
+
+// 찜하기 / 찜취소
+export const addToWishlist = (productId: string) => {
+  return apiInstance.post(`/products/likes/${productId}`)
+}
+
+// 찜한 상품 목록 조회
+export const getLikedProducts = async (): Promise<LikedItem[]> => {
+  const response = await apiInstance.get<LikedProductsResponse>('/my/likes')
+  return response.data.data
+}
+
+// 사용자 지표 전송
+export const sendUserMetrics = (
+  data: {
+    userId: number
+    timestamp: string
+    actionType: string
+    productId: string | null
+    searchTerm: string | null
+  }[],
+) => {
+  return apiInstance.post('/user/save', data)
 }

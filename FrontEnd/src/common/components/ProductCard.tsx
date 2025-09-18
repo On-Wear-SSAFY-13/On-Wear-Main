@@ -1,7 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import React from 'react'
 import { css } from '@emotion/react'
-import { useAuthStore } from '@/common/auth'
 
 export type Product = {
   productId: string
@@ -32,11 +31,15 @@ export default function ProductCard({
     productBrand,
     productPrice,
   } = product
-  const { member } = useAuthStore()
 
   const handleToggleLike: React.MouseEventHandler<HTMLButtonElement> = (e) => {
     e.stopPropagation()
     onToggleLike?.(productId)
+  }
+
+  // 가격을 천원 단위로 포맷팅
+  const formatPrice = (price: number) => {
+    return price.toLocaleString('ko-KR')
   }
 
   const handleClick = () => {
@@ -47,23 +50,17 @@ export default function ProductCard({
     <li css={cardStyle}>
       <div css={thumbnailStyle} onClick={handleClick}>
         <img src={productImageUrl} alt={productName} css={imageStyle} />
-        {member ? (
-          <button
-            onClick={handleToggleLike}
-            css={likeBtnStyle}
-            aria-label="like"
-          >
-            <span css={likeIconStyle(product.liked)} aria-label="like">
-              {product.liked ? '❤️' : '♡'}
-            </span>
-          </button>
-        ) : null}
+        <button onClick={handleToggleLike} css={likeBtnStyle} aria-label="like">
+          <span css={likeIconStyle(product.liked)} aria-label="like">
+            {product.liked ? '❤️' : '♡'}
+          </span>
+        </button>
       </div>
 
       <div css={cardBodyStyle}>
         <div css={brandStyle}>{productBrand}</div>
         <div css={nameStyle}>{productName}</div>
-        <div css={priceStyle}>{productPrice}원</div>
+        <div css={priceStyle}>\ {formatPrice(productPrice)}</div>
       </div>
     </li>
   )
@@ -86,8 +83,7 @@ const cardStyle = css`
 
 const thumbnailStyle = css`
   position: relative;
-  width: 180px;
-  height: 180px;
+  width: 100%;
   aspect-ratio: 1 / 1;
   background: #f8f9fa;
 `
@@ -98,6 +94,7 @@ const imageStyle = css`
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   border-radius: 8px 8px 0 0;
 `
 

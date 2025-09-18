@@ -262,7 +262,7 @@ export default function Navbar() {
           <Actions>
             <SearchButton onClick={handleSearchClick}>🔍︎</SearchButton>
 
-            <StyledNavLink to="/ranking">Ranking</StyledNavLink>
+            <StyledNavLink to="/HotItems">Hot</StyledNavLink>
 
             <StyledNavLink to="/recommend">Recommend</StyledNavLink>
 
