@@ -313,7 +313,6 @@ const styleTagStyle = css`
 
   &:hover {
     background: #e9ecef;
-    transform: translateY(-2px);
   }
 `
 

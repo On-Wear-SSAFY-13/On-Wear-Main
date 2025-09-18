@@ -1,9 +1,12 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
 import { useState, useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
 import ProductCard from '@/common/components/ProductCard'
+import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
 import { getRecommendedProducts } from '@/features/recommend/apis/RecommendApis'
+import { getProductDetail } from '@/common/clothes_detail/apis/clothesDetailApi'
+import type { ClothesData } from '@/common/clothes_detail/types/clothes'
+import NeedLoginToast from '@/common/components/NeedLoginToast'
 
 type RecommendedProduct = {
   productId: string
@@ -22,9 +25,13 @@ export default function IsHotItemsBody() {
   const [visibleProducts, setVisibleProducts] = useState<RecommendedProduct[]>(
     [],
   )
+  const [selectedProduct, setSelectedProduct] = useState<ClothesData | null>(
+    null,
+  )
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [currentIndex, setCurrentIndex] = useState(0)
-  const navigate = useNavigate()
+  const [showLoginToast, setShowLoginToast] = useState(false)
   const productsToShow = 10 // 한 번에 보여줄 상품 수
   const slideInterval = 5000 // 슬라이드 간격 (3초)
 
@@ -85,25 +92,121 @@ export default function IsHotItemsBody() {
     return () => clearInterval(interval)
   }, [products.length, slideInterval])
 
-  const handleProductClick = (productId: string) => {
-    navigate(`/product/${productId}`)
+  const handleCloseModal = () => {
+    setIsModalOpen(false)
+    setSelectedProduct(null)
   }
 
+  const onToggleLike = () => {
+    setShowLoginToast(true)
+  }
+
+  const handlePrevClick = () => {
+    setCurrentIndex((prevIndex) => {
+      const nextIndex = prevIndex - 1
+      return nextIndex < 0 ? Math.max(products.length - 1, 0) : nextIndex
+    })
+  }
+
+  const handleNextClick = () => {
+    setCurrentIndex((prevIndex) => {
+      const nextIndex = prevIndex + 1
+      return nextIndex >= products.length ? 0 : nextIndex
+    })
+  }
+
+  const handleProductClick = async (productId: string) => {
+    try {
+      const response = await getProductDetail(productId)
+
+      if (response.success && response.data) {
+        const clothesData: ClothesData = {
+          productId: response.data.productId,
+          productBrand: response.data.productBrand,
+          productName: response.data.productName,
+          productPrice: response.data.productPrice,
+          productImageUrl: response.data.productImageUrl,
+          productUrl: response.data.productUrl,
+          styleList: response.data.styleList,
+          liked: response.data.isLiked,
+        }
+        setSelectedProduct(clothesData)
+        setIsModalOpen(true)
+      }
+    } catch (err) {
+      console.error('Error fetching product detail:', err)
+    }
+  }
   return (
-    <div css={containerStyle}>
-      {error && <div css={errorStyle}>{error}</div>}
-      <div css={sliderContainerStyle}>
-        <ul css={gridStyle}>
-          {visibleProducts.map((p) => (
-            <ProductCard
-              key={p.productId}
-              product={p}
-              onClick={() => handleProductClick(p.productId)}
-            />
-          ))}
-        </ul>
+    <>
+      <div css={containerStyle}>
+        {error && <div css={errorStyle}>{error}</div>}
+        <div css={sliderContainerStyle}>
+          <button
+            css={sliderButtonStyle('left')}
+            onClick={handlePrevClick}
+            aria-label="이전 상품"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <ul css={gridStyle}>
+            {visibleProducts.map((p) => (
+              <ProductCard
+                key={p.productId}
+                product={p}
+                onClick={() => handleProductClick(p.productId)}
+                onToggleLike={onToggleLike}
+              />
+            ))}
+          </ul>
+          <button
+            css={sliderButtonStyle('right')}
+            onClick={handleNextClick}
+            aria-label="다음 상품"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+        </div>
       </div>
-    </div>
+
+      {/* 상품 상세 모달 */}
+      {selectedProduct && (
+        <ClothesDetailModal
+          open={isModalOpen}
+          onClose={handleCloseModal}
+          data={selectedProduct}
+        />
+      )}
+
+      {/* 로그인 필요 토스트 */}
+      <NeedLoginToast
+        show={showLoginToast}
+        onClose={() => setShowLoginToast(false)}
+        message="로그인이 필요합니다."
+      />
+    </>
   )
 }
 
@@ -124,9 +227,49 @@ const errorStyle = css`
 `
 
 const sliderContainerStyle = css`
-  overflow: hidden;
   position: relative;
   width: 100%;
+  max-width: 1320px;
+  padding: 0 60px;
+`
+
+const sliderButtonStyle = (position: 'left' | 'right') => css`
+  position: absolute;
+  ${position}: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  background: #ffffff;
+  border: 2px solid #e9ecef;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: #333;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
+  &:hover {
+    background: #f8f9fa;
+    border-color: #dee2e6;
+    color: #000;
+    transform: translateY(-50%) scale(1.05);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #4dabf7;
+    box-shadow: 0 0 0 3px rgba(77, 171, 247, 0.2);
+  }
+
+  &:active {
+    transform: translateY(-50%) scale(0.95);
+  }
 `
 
 const gridStyle = css`
@@ -134,6 +277,7 @@ const gridStyle = css`
   margin: 0;
   padding: 0;
   display: grid;
+  width: 100%;
   grid-template-columns: repeat(5, 1fr);
   gap: 24px;
   transition: transform 0.5s ease-in-out;

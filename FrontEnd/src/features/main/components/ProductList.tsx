@@ -10,6 +10,7 @@ import {
   getWishlist,
 } from '@/features/main/apis/mainApi'
 import { getProductDetail } from '@/common/clothes_detail/apis/clothesDetailApi'
+import NeedLoginToast from '@/common/components/NeedLoginToast'
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 import { useAuthStore } from '@/common/auth'
 
@@ -38,85 +39,95 @@ type LikedProduct = {
   productCategory: string
 }
 
+// 하위 카테고리 전체 (upper/..., lower/...)
+const ALL_SUBCATEGORIES = [
+  // upper
+  { key: 'upper/hoodie', label: 'Hoodie' },
+  { key: 'upper/knitSweater', label: 'Knit' },
+  { key: 'upper/longSleeve', label: 'Long Sleeve' },
+  { key: 'upper/manToManSweat', label: 'Sweatshirt' },
+  { key: 'upper/piqueCollarTee', label: 'Polo' },
+  { key: 'upper/shirtBlouse', label: 'Shirt' },
+  { key: 'upper/shortSleeve', label: 'Short Sleeve' },
+  { key: 'upper/sleevelessTee', label: 'Sleeveless' },
+  // lower
+  { key: 'lower/cotton', label: 'Cotton' },
+  { key: 'lower/denim', label: 'Denim' },
+  { key: 'lower/leggings', label: 'Leggings' },
+  { key: 'lower/short', label: 'Shorts' },
+  { key: 'lower/suit', label: 'Suit' },
+  { key: 'lower/training', label: 'Training' },
+]
+
 export default function ProductList({ category }: { category: string }) {
   const [products, setProducts] = useState<PopularProduct[]>([])
   const [selectedProduct, setSelectedProduct] = useState<ClothesData | null>(
     null,
   )
-  const [wishlist, setWishlist] = useState<LikedProduct[]>([])
+  const [showLoginToast, setShowLoginToast] = useState(false)
+  const [, setWishlist] = useState<LikedProduct[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const { member } = useAuthStore()
-  console.log(wishlist)
+  const [activeSubKey, setActiveSubKey] = useState<string>(() => {
+    const initial =
+      category === 'lower'
+        ? ALL_SUBCATEGORIES.find((c) => c.key.startsWith('lower/'))
+        : ALL_SUBCATEGORIES.find((c) => c.key.startsWith('upper/'))
+    return initial ? initial.key : ALL_SUBCATEGORIES[0].key
+  })
+  // 부모 category 변경 시 초기 하위 카테고리 재설정
+  useEffect(() => {
+    const initial =
+      category === 'lower'
+        ? ALL_SUBCATEGORIES.find((c) => c.key.startsWith('lower/'))
+        : ALL_SUBCATEGORIES.find((c) => c.key.startsWith('upper/'))
+    setActiveSubKey(initial ? initial.key : ALL_SUBCATEGORIES[0].key)
+  }, [category])
+
+  // 활성 하위 카테고리로 10개 로드
   useEffect(() => {
     const loadData = async () => {
       try {
-        // 찜 목록을 먼저 불러오기
-        const wishlistResponse = await getWishlist()
-        const wishlistProducts = wishlistResponse.data.data
-        setWishlist(wishlistProducts)
+        let wishlistProducts: LikedProduct[] = []
 
-        // 찜 목록을 불러온 후에 상품 목록을 불러오기
+        // 로그인된 경우에만 찜 목록 불러오기
+        if (member) {
+          const wishlistResponse = await getWishlist()
+          wishlistProducts = wishlistResponse.data.data as LikedProduct[]
+          setWishlist(wishlistProducts)
+        }
+
+        // 활성 하위 카테고리로 인기 상품 10개 불러오기
         const popularProductsResponse = await getPopularProducts(
-          category,
+          activeSubKey,
           0,
           10,
         )
-        const productsInfo =
-          popularProductsResponse.data?.data?.popularClothes?.content || []
+        const productsInfo = (popularProductsResponse.data?.data?.popularClothes
+          ?.content || []) as PopularProduct[]
 
-        // 찜 목록을 기반으로 liked 상태를 업데이트
+        // 로그인 안 한 경우 likedIds = 빈 Set
         const likedIds = new Set(
-          wishlistProducts.map((item: PopularProduct) => item.productId),
+          wishlistProducts.map((item: LikedProduct) => item.productId),
         )
-        const productsWithLikes = productsInfo.map(
+
+        const productsWithLikes: PopularProduct[] = productsInfo.map(
           (product: PopularProduct) => ({
             ...product,
-            liked: likedIds.has(product.productId),
+            liked: likedIds.has(product.productId), // true/false
           }),
         )
+
         setProducts(productsWithLikes)
       } catch (err) {
         console.error('데이터 로딩 중 오류:', err)
       }
     }
 
-    loadData()
-  }, [category]) // `wishlist` 상태를 제거하고 `category`만 의존성 배열에 둡니다.
-  // // 찜 목록 조회
-  // const fetchWishlist = useCallback(async () => {
-  //   try {
-  //     const response = await getWishlist()
-  //     const wishlistProducts = response.data.data
-  //     setWishlist(wishlistProducts)
-  //   } catch (err) {
-  //     setError('찜 목록을 불러오지 못했어요.')
-  //     console.error('Error fetching wishlist products:', err)
-  //   }
-  // }, [])
-
-  // // 인기 상품 불러오기
-  // const fetchProducts = useCallback(async () => {
-  //   try {
-  //     const response = await getPopularProducts(category, 0, 10)
-  //     const productsInfo = response.data?.data?.popularClothes?.content || []
-  //     const likedIds = new Set(wishlist.map((item) => item.productId))
-  //     const productsWithLikes = productsInfo.map((product: PopularProduct) => ({
-  //       ...product,
-  //       liked: likedIds.has(product.productId),
-  //     }))
-  //     setProducts(productsWithLikes)
-  //   } catch (err) {
-  //     console.error('Error fetching popular products:', err)
-  //   }
-  // }, [category, wishlist])
-
-  // useEffect(() => {
-  //   fetchProducts()
-  // }, [fetchProducts])
-
-  // useEffect(() => {
-  //   fetchWishlist()
-  // }, [fetchWishlist])
+    if (activeSubKey) {
+      loadData()
+    }
+  }, [activeSubKey, member])
 
   const handleProductClick = async (productId: string) => {
     try {
@@ -146,8 +157,22 @@ export default function ProductList({ category }: { category: string }) {
     setSelectedProduct(null)
   }
 
+  // 모달에서 하트 상태 동기화
+  const handleModalLikeChange = (productId: string, isLiked: boolean) => {
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.productId === productId ? { ...p, liked: isLiked } : p,
+      ),
+    )
+  }
+
   // 찜하기 및 취소하기, 세션 스토리지에 상품 id 저장하기
   const onToggleLike = async (id: string) => {
+    if (!member) {
+      setShowLoginToast(true)
+      return
+    }
+
     const response = await addToWishlist(id)
     if (response.status === 200) {
       // 하트 업데이트
@@ -198,6 +223,25 @@ export default function ProductList({ category }: { category: string }) {
 
   return (
     <>
+      {/* 하위 카테고리 버튼 */}
+      <div css={subCategoryContainerStyle}>
+        {ALL_SUBCATEGORIES.map((c) => {
+          const isActive = c.key === activeSubKey
+          return (
+            <button
+              key={c.key}
+              css={[
+                subCategoryButtonStyle,
+                isActive && activeSubCategoryButtonStyle,
+              ]}
+              onClick={() => setActiveSubKey(c.key)}
+              type="button"
+            >
+              {c.label}
+            </button>
+          )
+        })}
+      </div>
       <ul css={gridStyle}>
         {products.map((p) => (
           <ProductCard
@@ -215,8 +259,16 @@ export default function ProductList({ category }: { category: string }) {
           open={isModalOpen}
           onClose={handleCloseModal}
           data={selectedProduct}
+          onLikeChange={handleModalLikeChange}
         />
       )}
+
+      {/* 로그인 필요 토스트 */}
+      <NeedLoginToast
+        show={showLoginToast}
+        onClose={() => setShowLoginToast(false)}
+        message="로그인이 필요합니다."
+      />
     </>
   )
 }
@@ -225,4 +277,35 @@ const gridStyle = css`
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 8px;
+`
+
+const subCategoryContainerStyle = css`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 16px;
+`
+
+const subCategoryButtonStyle = css`
+  padding: 8px 16px;
+  border: 1px solid #ddd;
+  background: #fff;
+  border-radius: 20px;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+
+  &:hover {
+    border-color: #333;
+    color: #333;
+    background: #f5f5f5;
+  }
+`
+
+const activeSubCategoryButtonStyle = css`
+  background: #333;
+  color: #fff;
+  border-color: #333;
 `
