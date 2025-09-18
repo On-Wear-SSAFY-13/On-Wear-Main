@@ -363,6 +363,34 @@ export default function HotItemsPage() {
     setSelectedProduct(null)
   }
 
+  // 모달에서 찜 상태 변경 시 핫아이템 페이지 상태 업데이트
+  const handleModalLikeChange = (productId: string, isLiked: boolean) => {
+    // 찜한 상품 목록 업데이트
+    setLikedProductIds((prev) => {
+      const newSet = new Set(prev)
+      if (isLiked) {
+        newSet.add(productId)
+      } else {
+        newSet.delete(productId)
+      }
+      return newSet
+    })
+
+    // 모든 카테고리의 상품 목록에서 하트 상태 업데이트
+    setCategoryProducts((prev) => {
+      const updated = { ...prev }
+      Object.keys(updated).forEach((key) => {
+        updated[key] = {
+          ...updated[key],
+          products: updated[key].products.map((p) =>
+            p.productId === productId ? { ...p, liked: isLiked } : p,
+          ),
+        }
+      })
+      return updated
+    })
+  }
+
   const handleToggleLike = async (productId: string) => {
     // 로그인 상태가 아닐 때는 찜하기 기능 비활성화
     if (!isLoggedIn) {
@@ -495,6 +523,7 @@ export default function HotItemsPage() {
           open={isModalOpen}
           onClose={handleCloseModal}
           data={selectedProduct}
+          onLikeChange={handleModalLikeChange}
         />
       )}
 

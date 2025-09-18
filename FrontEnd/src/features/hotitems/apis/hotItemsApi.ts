@@ -1,4 +1,5 @@
 import apiInstance from '@/common/core/apiInstance'
+import fastApi from '@/common/core/apiFastInstance'
 
 export interface PopularProduct {
   productId: string
@@ -101,5 +102,5 @@ export const sendUserMetrics = (
     searchTerm: string | null
   }[],
 ) => {
-  return apiInstance.post('/user/save', data)
+  return fastApi.post('/user/save', data)
 }

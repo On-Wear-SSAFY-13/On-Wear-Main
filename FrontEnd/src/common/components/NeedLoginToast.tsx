@@ -1,5 +1,5 @@
 /** @jsxImportSource @emotion/react */
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
 import { css, keyframes } from '@emotion/react'
 import { LockKeyhole } from 'lucide-react'
 
@@ -36,25 +36,21 @@ export default function NeedLoginToast({
   onClose,
   message = '로그인이 필요합니다.',
 }: NeedLoginToastProps) {
-  const [isVisible, setIsVisible] = useState(false)
-
   useEffect(() => {
     if (show) {
-      setIsVisible(true)
       const timer = setTimeout(() => {
-        setIsVisible(false)
-        setTimeout(onClose, 300) // 애니메이션 완료 후 onClose 호출
+        onClose()
       }, 2000) // 2초 후 자동으로 사라짐
 
       return () => clearTimeout(timer)
     }
   }, [show, onClose])
 
-  if (!show && !isVisible) return null
+  if (!show) return null
 
   return (
     <div css={toastContainerStyle}>
-      <div css={toastStyle(isVisible)}>
+      <div css={toastStyle(show)}>
         <div css={toastContentStyle}>
           <LockKeyhole size={16} css={iconStyle} />
           <span css={messageStyle}>{message}</span>
@@ -73,13 +69,13 @@ const toastContainerStyle = css`
   pointer-events: none;
 `
 
-const toastStyle = (isVisible: boolean) => css`
+const toastStyle = (show: boolean) => css`
   background: rgba(0, 0, 0, 0.8);
   color: white;
   padding: 12px 20px;
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  animation: ${isVisible ? slideUp : slideDown} 0.3s ease-in-out;
+  animation: ${show ? slideUp : slideDown} 0.3s ease-in-out;
   pointer-events: auto;
 `
 

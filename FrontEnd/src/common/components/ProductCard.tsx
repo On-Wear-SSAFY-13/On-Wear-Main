@@ -50,7 +50,12 @@ export default function ProductCard({
     <li css={cardStyle}>
       <div css={thumbnailStyle} onClick={handleClick}>
         <img src={productImageUrl} alt={productName} css={imageStyle} />
-        <button onClick={handleToggleLike} css={likeBtnStyle} aria-label="like">
+        <button
+          type="button"
+          onClick={handleToggleLike}
+          css={likeBtnStyle}
+          aria-label="like"
+        >
           <span css={likeIconStyle(product.liked)} aria-label="like">
             {product.liked ? '❤️' : '♡'}
           </span>
@@ -60,7 +65,7 @@ export default function ProductCard({
       <div css={cardBodyStyle}>
         <div css={brandStyle}>{productBrand}</div>
         <div css={nameStyle}>{productName}</div>
-        <div css={priceStyle}>\ {formatPrice(productPrice)}</div>
+        <div css={priceStyle}>{`\u20A9 ${formatPrice(productPrice)}`}</div>
       </div>
     </li>
   )
@@ -102,7 +107,7 @@ const likeBtnStyle = css`
   position: absolute;
   top: 8px;
   right: 8px;
-  border: 0;
+  border: 2px solid transparent;
   background: rgba(255, 255, 255, 0.9);
   border-radius: 50%;
   width: 28px;
@@ -112,16 +117,57 @@ const likeBtnStyle = css`
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-  transition: background 0.2s ease-in-out;
+  transition: all 0.3s ease-in-out;
+  overflow: hidden;
+
+  &:before,
+  &:after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, #ff4444, #ff4444);
+    border-radius: 50%;
+    transition: transform 0.3s ease-in-out;
+  }
+
+  &:before {
+    transform: translateX(-100%);
+  }
+
+  &:after {
+    transform: translateX(100%);
+  }
 
   &:hover {
-    background: rgba(255, 255, 255, 1);
+    transform: scale(1.3);
+    box-shadow: 0 4px 16px rgba(255, 68, 68, 0.5);
+    border: 2px solid #ff4444;
+
+    &:before {
+      transform: translateX(0%);
+    }
+
+    &:after {
+      transform: translateX(0%);
+    }
   }
 `
 
 const likeIconStyle = (liked: boolean) => css`
   font-size: 14px;
   color: ${liked ? '#fa5252' : '#adb5bd'};
+  transition: all 0.3s ease-in-out;
+  position: relative;
+  z-index: 1;
+
+  button:hover & {
+    color: white;
+    transform: scale(1.2);
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.8));
+  }
 `
 
 const cardBodyStyle = css`

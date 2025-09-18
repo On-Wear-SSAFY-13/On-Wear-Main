@@ -1,4 +1,5 @@
 import apiInstance from '@/common/core/apiInstance'
+import fastApi from '@/common/core/apiFastInstance'
 
 export interface ProductDetailResponse {
   success: boolean
@@ -18,6 +19,23 @@ export interface ProductDetailResponse {
 
 export interface ProductDetailRequest {
   productId: string
+}
+
+export interface LikedItem {
+  productId: string
+  productName: string
+  productBrand: string
+  productPrice: number
+  productImageUrl: string
+  productUrl: string
+  styleList: string[] | null
+}
+
+export interface LikedProductsResponse {
+  success: boolean
+  code: number
+  message: string
+  data: LikedItem[]
 }
 
 /**
@@ -53,4 +71,23 @@ export const toggleProductLike = async (
     `/products/likes/${productId}`,
   )
   return response.data
+}
+
+// 찜한 상품 목록 조회
+export const getLikedProducts = async (): Promise<LikedItem[]> => {
+  const response = await apiInstance.get<LikedProductsResponse>('/my/likes')
+  return response.data.data
+}
+
+// 사용자 지표 전송 (FastAPI)
+export const sendUserMetrics = (
+  data: {
+    userId: number
+    timestamp: string
+    actionType: string
+    productId: string | null
+    searchTerm: string | null
+  }[],
+) => {
+  return fastApi.post('/user/save', data)
 }
