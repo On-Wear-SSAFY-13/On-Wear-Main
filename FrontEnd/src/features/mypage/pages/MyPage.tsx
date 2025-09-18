@@ -28,6 +28,15 @@ import { tryOnClothes, type TryOnRequest } from '@/features/mypage/apis/tryOn'
 import { useAuthStore } from '@/common/auth/stores/authStore'
 
 const MyPage = () => {
+  // 디폴트 마네킹 이미지 체크 헬퍼 함수
+  const isDefaultMannequinImage = (imageUrl: string) => {
+    return (
+      imageUrl === defaultMannequinImage ||
+      imageUrl ===
+        'https://myssafy.s3.us-east-1.amazonaws.com/mannequin/default_mannequin.png'
+    )
+  }
+
   // Auth store 연동
   const { isLoggedIn, member } = useAuthStore()
 
@@ -759,7 +768,7 @@ const MyPage = () => {
       // 현재 표시되고 있는 마네킹 이미지 URL 가져오기
       let imageUrl = mannequinImage
 
-      if (!imageUrl || imageUrl === defaultMannequinImage) {
+      if (!imageUrl || isDefaultMannequinImage(imageUrl)) {
         alert('다운로드할 마네킹 이미지가 없습니다.')
         return
       }
@@ -894,6 +903,7 @@ const MyPage = () => {
             isUploading={isUploading}
             isDeleting={isDeleting}
             isDownloading={isDownloading}
+            isDefaultMannequin={isDefaultMannequinImage(mannequinImage)}
           />
         </ModelSection>
 
