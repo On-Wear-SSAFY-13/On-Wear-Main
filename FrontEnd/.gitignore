@@ -39,5 +39,10 @@ $RECYCLE.BIN/
 # Test coverage
 coverage/
 
+# Playwright
+test-results/
+playwright-report/
+*.playwright-mcp/
+
 .claude
 CLAUDE.md
