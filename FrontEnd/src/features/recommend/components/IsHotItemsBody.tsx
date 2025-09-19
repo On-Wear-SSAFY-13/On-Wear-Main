@@ -3,10 +3,16 @@ import { css } from '@emotion/react'
 import { useState, useEffect, useCallback } from 'react'
 import ProductCard from '@/common/components/ProductCard'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
-import { getRecommendedProducts } from '@/features/recommend/apis/RecommendApis'
+import {
+  getRecommendedProducts,
+  addToWishlist,
+  getWishlist,
+  sendUserMetrics,
+} from '@/features/recommend/apis/RecommendApis'
 import { getProductDetail } from '@/common/clothes_detail/apis/clothesDetailApi'
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 import NeedLoginToast from '@/common/components/NeedLoginToast'
+import { useAuthStore } from '@/common/auth'
 
 type RecommendedProduct = {
   productId: string
@@ -20,7 +26,22 @@ type RecommendedProduct = {
   liked: boolean
 }
 
+type LikedProduct = {
+  productId: string
+  productUrl: string
+  productCategory: string
+}
+
+type LikeActionLog = {
+  userId: number
+  timestamp: string
+  actionType: 'like' | 'unlike'
+  productId: string | null
+  searchTerm: string | null
+}
+
 export default function IsHotItemsBody() {
+  const { member } = useAuthStore()
   const [products, setProducts] = useState<RecommendedProduct[]>([])
   const [visibleProducts, setVisibleProducts] = useState<RecommendedProduct[]>(
     [],
@@ -32,8 +53,20 @@ export default function IsHotItemsBody() {
   const [error, setError] = useState<string | null>(null)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [showLoginToast, setShowLoginToast] = useState(false)
+  const [wishlist, setWishlist] = useState<LikedProduct[]>([])
   const productsToShow = 10 // 한 번에 보여줄 상품 수
   const slideInterval = 5000 // 슬라이드 간격 (3초)
+
+  // 찜 목록 조회
+  const fetchWishlist = useCallback(async () => {
+    try {
+      const response = await getWishlist()
+      const wishlistProducts = response.data.data
+      setWishlist(wishlistProducts)
+    } catch (err) {
+      console.error('Error fetching wishlist products:', err)
+    }
+  }, [])
 
   const fetchProducts = useCallback(async () => {
     setError(null)
@@ -49,12 +82,25 @@ export default function IsHotItemsBody() {
         ).values(),
       )
 
-      setProducts(uniqueProducts as RecommendedProduct[])
+      // 찜 상태 추가
+      const likedIds = new Set(wishlist.map((item) => item.productId))
+      const productsWithLikes = (uniqueProducts as RecommendedProduct[]).map(
+        (product: RecommendedProduct) => ({
+          ...product,
+          liked: likedIds.has(product.productId),
+        }),
+      )
+
+      setProducts(productsWithLikes as RecommendedProduct[])
     } catch (err) {
       setError('추천 상품을 불러오지 못했어요.')
       console.error('Error fetching recommended products:', err)
     }
-  }, [])
+  }, [wishlist])
+
+  useEffect(() => {
+    fetchWishlist()
+  }, [fetchWishlist])
 
   useEffect(() => {
     fetchProducts()
@@ -97,8 +143,59 @@ export default function IsHotItemsBody() {
     setSelectedProduct(null)
   }
 
-  const onToggleLike = () => {
-    setShowLoginToast(true)
+  // 찜하기, 찜한 상품 정보(id) 세션 저장
+  const onToggleLike = async (id: string) => {
+    if (!member) {
+      setShowLoginToast(true)
+      return
+    }
+
+    const response = await addToWishlist(id)
+    if (response.status === 200) {
+      // 하트 업데이트
+      setProducts((prev) =>
+        prev.map((p) => (p.productId === id ? { ...p, liked: !p.liked } : p)),
+      )
+    }
+
+    const existingLogs: LikeActionLog[] = JSON.parse(
+      sessionStorage.getItem('liked_products') || '[]',
+    )
+
+    // 해당 상품이 이미 찜 목록에 있는지 확인
+    const isAlreadyLiked = existingLogs.some((log) => log.productId === id)
+
+    const newLog: LikeActionLog = {
+      userId: member?.memberId || 0,
+      timestamp: new Date().toISOString(),
+      actionType: 'like',
+      productId: id,
+      searchTerm: null,
+    }
+
+    // filter로 새로운 배열 반환하기 때문에 사용
+    let updatedLogs: LikeActionLog[]
+
+    if (!isAlreadyLiked) {
+      updatedLogs = [...existingLogs, newLog]
+    } else {
+      updatedLogs = existingLogs.filter((log) => log.productId !== id)
+    }
+
+    // 로그를 세션 스토리지에 저장
+    sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
+
+    // 찜한 상품이 5개 이상이면 서버에 저장
+    if (updatedLogs.length >= 5) {
+      try {
+        await sendUserMetrics(updatedLogs)
+        console.log('찜 목록이 5개가 되어 서버로 전송되었습니다.')
+        // 저장 후 세션 스토리지 비우기 등 추가 로직
+        sessionStorage.removeItem('liked_products')
+      } catch (error) {
+        console.error('서버 저장 중 오류 발생:', error)
+      }
+    }
   }
 
   const handlePrevClick = () => {
@@ -137,6 +234,15 @@ export default function IsHotItemsBody() {
       console.error('Error fetching product detail:', err)
     }
   }
+
+  // 모달에서 하트 상태 동기화
+  const handleModalLikeChange = (productId: string, isLiked: boolean) => {
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.productId === productId ? { ...p, liked: isLiked } : p,
+      ),
+    )
+  }
   return (
     <>
       <div css={containerStyle}>
@@ -166,7 +272,7 @@ export default function IsHotItemsBody() {
                 key={p.productId}
                 product={p}
                 onClick={() => handleProductClick(p.productId)}
-                onToggleLike={onToggleLike}
+                onToggleLike={() => onToggleLike(p.productId)}
               />
             ))}
           </ul>
@@ -197,6 +303,7 @@ export default function IsHotItemsBody() {
           open={isModalOpen}
           onClose={handleCloseModal}
           data={selectedProduct}
+          onLikeChange={handleModalLikeChange}
         />
       )}
 

@@ -1,14 +1,17 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
 import { useState, useCallback, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import ProductCard from '@/common/components/ProductCard'
+import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
 import {
   addToWishlist,
   getRecommendedProducts,
   getWishlist,
   sendUserMetrics,
 } from '@/features/recommend/apis/RecommendApis'
+import { getProductDetail } from '@/common/clothes_detail/apis/clothesDetailApi'
+import NeedLoginToast from '@/common/components/NeedLoginToast'
+import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 import { useAuthStore } from '@/common/auth'
 
 type StyleTag = [string, number] // [태그명, 빈도수]
@@ -55,7 +58,11 @@ export default function RecommendBody() {
   const [wishlist, setWishlist] = useState<LikedProduct[]>([])
   const [state, setState] = useState<string | null>(null)
   const [currentIndex, setCurrentIndex] = useState(0)
-  const navigate = useNavigate()
+  const [selectedProduct, setSelectedProduct] = useState<ClothesData | null>(
+    null,
+  )
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [showLoginToast, setShowLoginToast] = useState(false)
   const productsToShow = 10 // 한 번에 보여줄 상품 수
   const slideInterval = 5000 // 슬라이드 간격 (5초)
   const member_id = member ? member.memberId : 0
@@ -144,6 +151,11 @@ export default function RecommendBody() {
 
   // 찜하기, 찜한 상품 정보(id) 세션 저장
   const onToggleLike = async (id: string) => {
+    if (!member) {
+      setShowLoginToast(true)
+      return
+    }
+
     const response = await addToWishlist(id)
     if (response.status === 200) {
       // 하트 업데이트
@@ -192,9 +204,42 @@ export default function RecommendBody() {
     }
   }
 
-  // 상품 상세로 이동
-  const handleProductClick = (productId: string) => {
-    navigate(`/product/${productId}`)
+  // 상품 상세 모달 열기
+  const handleProductClick = async (productId: string) => {
+    try {
+      const response = await getProductDetail(productId)
+
+      if (response.success && response.data) {
+        const clothesData: ClothesData = {
+          productId: response.data.productId,
+          productBrand: response.data.productBrand,
+          productName: response.data.productName,
+          productPrice: response.data.productPrice,
+          productImageUrl: response.data.productImageUrl,
+          productUrl: response.data.productUrl,
+          styleList: response.data.styleList,
+          liked: response.data.isLiked,
+        }
+        setSelectedProduct(clothesData)
+        setIsModalOpen(true)
+      }
+    } catch (err) {
+      console.error('Error fetching product detail:', err)
+    }
+  }
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false)
+    setSelectedProduct(null)
+  }
+
+  // 모달에서 하트 상태 동기화
+  const handleModalLikeChange = (productId: string, isLiked: boolean) => {
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.productId === productId ? { ...p, liked: isLiked } : p,
+      ),
+    )
   }
 
   const handlePrevClick = () => {
@@ -273,6 +318,23 @@ export default function RecommendBody() {
           </svg>
         </button>
       </div>
+
+      {/* 상품 상세 모달 */}
+      {selectedProduct && (
+        <ClothesDetailModal
+          open={isModalOpen}
+          onClose={handleCloseModal}
+          data={selectedProduct}
+          onLikeChange={handleModalLikeChange}
+        />
+      )}
+
+      {/* 로그인 필요 토스트 */}
+      <NeedLoginToast
+        show={showLoginToast}
+        onClose={() => setShowLoginToast(false)}
+        message="로그인이 필요합니다."
+      />
     </div>
   )
 }
