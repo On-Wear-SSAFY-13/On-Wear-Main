@@ -10,6 +10,7 @@ import {
   CategoryTabs,
   HybridScrollGrid,
   UploadModal,
+  TryOnLoadingModal,
 } from '@/features/mypage/components'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
 import CodiDetailModal from '@/common/clothes_detail/pages/CodiDetailModal'
@@ -1254,6 +1255,8 @@ const MyPage = () => {
           onTryOn={handleCodiTryOn}
         />
       )}
+
+      <TryOnLoadingModal isVisible={isTryingOn} />
     </MyPageContainer>
   )
 }
