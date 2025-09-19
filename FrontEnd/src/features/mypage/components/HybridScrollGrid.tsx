@@ -8,7 +8,10 @@ gsap.registerPlugin(Observer)
 import {
   type ClothingItem,
   type CodiClothingItem,
+  type WishlistItem,
+  type CoordinationItem,
 } from '@/features/mypage/types'
+import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 
 interface HybridScrollGridProps {
   items: ClothingItem[] | CodiClothingItem[]
@@ -23,6 +26,9 @@ interface HybridScrollGridProps {
   onItemSelect?: (itemId: string, itemType: string) => void
   onTryOn?: (itemId: string, itemType: string) => void
   isTryingOn?: boolean
+  onDetailClick?: (itemData: ClothesData) => void
+  rawWishlistData?: WishlistItem[]
+  rawCoordinationData?: CoordinationItem[]
 }
 
 const HybridScrollGrid = ({
@@ -38,6 +44,9 @@ const HybridScrollGrid = ({
   onItemSelect,
   onTryOn,
   isTryingOn = false,
+  onDetailClick,
+  rawWishlistData = [],
+  rawCoordinationData = [],
 }: HybridScrollGridProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const pageInfoRef = useRef<HTMLDivElement>(null)
@@ -412,7 +421,52 @@ const HybridScrollGrid = ({
                         data-detail-button
                         onClick={(e) => {
                           e.stopPropagation()
-                          // 향후 상세페이지 라우팅 구현 예정
+
+                          let clothesData: ClothesData
+
+                          if (activeTab === 'wishlist') {
+                            // 찜목록: rawWishlistData에서 실제 데이터 찾기
+                            const wishlistItem = rawWishlistData.find(
+                              (raw) => raw.productId === item.id,
+                            )
+
+                            clothesData = {
+                              productId: item.id,
+                              productBrand: 'Unknown Brand', // TODO: API에서 브랜드 정보 추가 필요
+                              productName: 'Unknown Item', // TODO: API에서 상품명 정보 추가 필요
+                              productPrice: 0, // TODO: API에서 가격 정보 추가 필요
+                              productUrl: '', // TODO: API에서 상품 URL 정보 추가 필요
+                              productImageUrl:
+                                wishlistItem?.productImageUrl || item.image,
+                              styleList: [], // TODO: API에서 스타일 정보 추가 필요
+                              liked: true, // 찜 목록에 있는 상품은 이미 찜한 상품
+                            }
+                          } else {
+                            // 코디목록: rawCoordinationData에서 실제 데이터 찾기
+                            const codiItem = item as CodiClothingItem
+                            const coordinationId = codiItem.coordinationId
+                            const coordinationData = rawCoordinationData.find(
+                              (raw) => raw.coordinationId === coordinationId,
+                            )
+
+                            clothesData = {
+                              productId: coordinationId?.toString() || item.id,
+                              productBrand: 'Unknown Brand', // 코디 데이터에는 브랜드 정보 없음
+                              productName: codiItem.isFullCoordination
+                                ? 'Full Coordination'
+                                : 'Single Item',
+                              productPrice: 0, // 코디 데이터에는 가격 정보 없음
+                              productUrl: '',
+                              productImageUrl:
+                                coordinationData?.upperImageUrl ||
+                                coordinationData?.lowerImageUrl ||
+                                item.image,
+                              styleList: [],
+                              liked: false,
+                            }
+                          }
+
+                          onDetailClick?.(clothesData)
                         }}
                       >
                         상세 페이지
