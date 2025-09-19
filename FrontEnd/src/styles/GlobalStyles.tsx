@@ -59,9 +59,18 @@ const GlobalStyles = () => (
         font-style: normal;
       }
 
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
       body {
         font-family: 'NanumSquare', sans-serif;
-        padding-top: 76px; /* 고정 헤더를 위한 전역 오프셋 */
+        background: #ffffff;
+        color: #333;
+        line-height: 1.5;
+        overflow-x: hidden;
       }
 
       [lang='en'] {

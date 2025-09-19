@@ -3,6 +3,7 @@ import { css } from '@emotion/react'
 import { useState, useCallback, useEffect } from 'react'
 import ProductCard from '@/common/components/ProductCard'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
+import NeedLoginToast from '@/common/components/NeedLoginToast'
 import {
   addToWishlist,
   getRecommendedProducts,
@@ -10,7 +11,6 @@ import {
   sendUserMetrics,
 } from '@/features/recommend/apis/RecommendApis'
 import { getProductDetail } from '@/common/clothes_detail/apis/clothesDetailApi'
-import NeedLoginToast from '@/common/components/NeedLoginToast'
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 import { useAuthStore } from '@/common/auth'
 
@@ -58,6 +58,8 @@ export default function RecommendBody() {
   const [wishlist, setWishlist] = useState<LikedProduct[]>([])
   const [state, setState] = useState<string | null>(null)
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadingProgress, setLoadingProgress] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState<ClothesData | null>(
     null,
   )
@@ -82,8 +84,21 @@ export default function RecommendBody() {
   // 인기 상품 불러오기
   const fetchProducts = useCallback(async () => {
     setState(null)
+    setIsLoading(true)
+    setLoadingProgress(0)
 
     try {
+      // 프로그레스 바 시뮬레이션
+      const progressInterval = setInterval(() => {
+        setLoadingProgress((prev) => {
+          if (prev >= 90) {
+            clearInterval(progressInterval)
+            return 90
+          }
+          return prev + Math.random() * 15
+        })
+      }, 100)
+
       const response = await getRecommendedProducts(0, 100, member_id)
       const { recommended_products, styleTags: tags } = response.data
         .result as RecommendResponse
@@ -104,8 +119,16 @@ export default function RecommendBody() {
         setState(`지금은 데이터가 없어, 대신 인기 상품을 먼저 보여드려요.`)
         console.log('No style tags found.')
       }
+
+      // 로딩 완료
+      clearInterval(progressInterval)
+      setLoadingProgress(100)
+      setTimeout(() => {
+        setIsLoading(false)
+      }, 300)
     } catch (err) {
       console.error('Error fetching recommended products:', err)
+      setIsLoading(false)
     }
   }, [member_id, wishlist])
 
@@ -228,18 +251,22 @@ export default function RecommendBody() {
     }
   }
 
+  // 모달 닫기
   const handleCloseModal = () => {
     setIsModalOpen(false)
     setSelectedProduct(null)
   }
 
-  // 모달에서 하트 상태 동기화
+  // 모달에서 찜 상태 변경
   const handleModalLikeChange = (productId: string, isLiked: boolean) => {
     setProducts((prev) =>
       prev.map((p) =>
         p.productId === productId ? { ...p, liked: isLiked } : p,
       ),
     )
+    if (selectedProduct && selectedProduct.productId === productId) {
+      setSelectedProduct((prev) => (prev ? { ...prev, liked: isLiked } : null))
+    }
   }
 
   const handlePrevClick = () => {
@@ -260,64 +287,83 @@ export default function RecommendBody() {
 
   return (
     <div css={containerStyle}>
-      {state && <div css={stateStyle}>{state}</div>}
-
-      <div css={styleTagsContainerStyle}>
-        {styleTags.map(([tag]) => (
-          <div key={tag} css={styleTagStyle}>
-            #{tag}
+      {isLoading ? (
+        <div css={loadingContainerStyle}>
+          <div css={loadingTextStyle}>추천 상품을 찾고 있어요...</div>
+          <div css={progressBarContainerStyle}>
+            <div css={progressBarStyle}>
+              <div
+                css={progressFillStyle}
+                style={{ width: `${loadingProgress}%` }}
+              />
+            </div>
+            <div css={progressTextStyle}>{Math.round(loadingProgress)}%</div>
           </div>
-        ))}
-      </div>
+        </div>
+      ) : (
+        <>
+          {state && <div css={stateStyle}>{state}</div>}
 
-      <div css={sliderContainerStyle}>
-        <button
-          css={sliderButtonStyle('left')}
-          onClick={handlePrevClick}
-          aria-label="이전 상품"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+          <div css={styleTagsContainerStyle}>
+            {styleTags.map(([tag]) => (
+              <div key={tag} css={styleTagStyle}>
+                #{tag}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {!isLoading && (
+        <div css={sliderContainerStyle}>
+          <button
+            css={sliderButtonStyle('left')}
+            onClick={handlePrevClick}
+            aria-label="이전 상품"
           >
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </button>
-        <ul css={gridStyle}>
-          {visibleProducts.map((p) => (
-            <ProductCard
-              key={p.productId}
-              product={p}
-              onClick={handleProductClick}
-              onToggleLike={onToggleLike}
-            />
-          ))}
-        </ul>
-        <button
-          css={sliderButtonStyle('right')}
-          onClick={handleNextClick}
-          aria-label="다음 상품"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <ul css={gridStyle}>
+            {visibleProducts.map((p) => (
+              <ProductCard
+                key={p.productId}
+                product={p}
+                onClick={() => handleProductClick(p.productId)}
+                onToggleLike={() => onToggleLike(p.productId)}
+              />
+            ))}
+          </ul>
+          <button
+            css={sliderButtonStyle('right')}
+            onClick={handleNextClick}
+            aria-label="다음 상품"
           >
-            <path d="M9 18l6-6-6-6" />
-          </svg>
-        </button>
-      </div>
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+      )}
 
       {/* 상품 상세 모달 */}
       {selectedProduct && (
@@ -343,10 +389,11 @@ const containerStyle = css`
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 1200px;
+  max-width: 100%;
   width: 100%;
-  margin: -4px auto;
+  margin: -4px 0;
   overflow: hidden;
+  padding: 0 10px;
 `
 
 const stateStyle = css`
@@ -381,8 +428,9 @@ const styleTagStyle = css`
 const sliderContainerStyle = css`
   position: relative;
   width: 100%;
-  max-width: 1320px;
+  max-width: 1400px;
   padding: 0 60px;
+  margin: -4px 0;
 `
 
 const sliderButtonStyle = (position: 'left' | 'right') => css`
@@ -426,7 +474,6 @@ const sliderButtonStyle = (position: 'left' | 'right') => css`
 
 const gridStyle = css`
   list-style: none;
-  margin: 0;
   padding: 0;
   display: grid;
   width: 100%;
@@ -443,4 +490,79 @@ const gridStyle = css`
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }
+`
+
+const loadingContainerStyle = css`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+  min-height: 300px;
+`
+
+const loadingTextStyle = css`
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 30px;
+  text-align: center;
+`
+
+const progressBarContainerStyle = css`
+  width: 100%;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+`
+
+const progressBarStyle = css`
+  width: 100%;
+  height: 8px;
+  background: #e9ecef;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+`
+
+const progressFillStyle = css`
+  height: 100%;
+  background: linear-gradient(135deg, #274bc9 0%, #3b82f6 50%, #93c5fd 100%);
+  border-radius: 4px;
+  transition: width 0.3s ease-in-out;
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.4),
+      transparent
+    );
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+`
+
+const progressTextStyle = css`
+  font-size: 14px;
+  font-weight: 500;
+  color: #666;
+  text-align: center;
 `

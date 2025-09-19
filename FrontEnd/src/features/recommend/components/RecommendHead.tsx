@@ -31,8 +31,7 @@ export default function RecommendHead({ member }: RecommendHeadProps) {
               {nickname ? (
                 <>
                   <p css={fontStyle}>
-                    {nickname}님의 취향, 찜한 상품을 분석해 맞춤 상품을
-                    추천해드려요.
+                    취향, 찜한 상품을 분석해 맞춤 상품을 추천해드려요.
                   </p>
                 </>
               ) : (
@@ -79,21 +78,22 @@ const tooltipStyle = css`
   left: 100%;
   margin: 5px;
   transform: translateY(-50%);
-  background: #88898aff;
+  background: #3b82f6;
   color: white;
   border-radius: 10px;
   padding: 12px 16px;
   font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 `
 
 const infoIconStyle = css`
   width: 25px;
   height: 25px;
-  margin-top: 5px;
+  color: #4f8efc;
   margin-left: 5px;
 `
 const fontStyle = css`
   margin-left: 5px;
-  margin: 2px;
+  margin-top: 2px;
 `

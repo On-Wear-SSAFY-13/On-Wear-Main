@@ -68,6 +68,8 @@ export default function HotItemsPage() {
   const [likedProductIds, setLikedProductIds] = useState<Set<string>>(new Set())
   const [activeSection, setActiveSection] = useState<string>('upper/hoodie')
   const [showLoginToast, setShowLoginToast] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadingProgress, setLoadingProgress] = useState(0)
   const sectionRefs = useRef<{ [key: string]: HTMLDivElement | null }>({})
   const observerRef = useRef<IntersectionObserver | null>(null)
   const isManualScrollRef = useRef<boolean>(false)
@@ -197,6 +199,23 @@ export default function HotItemsPage() {
   // 선택된 카테고리의 상품 초기 로드 - 모든 하위 카테고리를 병렬로 로드
   useEffect(() => {
     const loadSelectedCategory = async () => {
+      // 첫 로드 시에만 로딩 화면 표시
+      if (Object.keys(categoryProducts).length === 0) {
+        setIsLoading(true)
+        setLoadingProgress(0)
+
+        // 프로그레스 바 시뮬레이션
+        const progressInterval = setInterval(() => {
+          setLoadingProgress((prev) => {
+            if (prev >= 90) {
+              clearInterval(progressInterval)
+              return 90
+            }
+            return prev + Math.random() * 15
+          })
+        }, 100)
+      }
+
       const categories =
         selectedCategory === 'upper' ? UPPER_CATEGORIES : LOWER_CATEGORIES
 
@@ -215,6 +234,14 @@ export default function HotItemsPage() {
 
       if (loadPromises.length > 0) {
         await Promise.all(loadPromises)
+      }
+
+      // 첫 로드 완료 시 로딩 화면 숨김
+      if (Object.keys(categoryProducts).length === 0) {
+        setLoadingProgress(100)
+        setTimeout(() => {
+          setIsLoading(false)
+        }, 300)
       }
     }
 
@@ -476,46 +503,63 @@ export default function HotItemsPage() {
 
   return (
     <div css={containerStyle}>
-      {/* 카테고리 탭 */}
-      <CategoryTabs
-        selectedCategory={selectedCategory}
-        activeSection={activeSection}
-        categories={
-          selectedCategory === 'upper' ? UPPER_CATEGORIES : LOWER_CATEGORIES
-        }
-        onCategoryChange={handleCategoryChange}
-        onSubCategoryClick={handleSubCategoryClick}
-      />
-
-      {/* 선택된 카테고리의 하위 카테고리 섹션들 */}
-      <div css={categorySectionStyle}>
-        {(selectedCategory === 'upper'
-          ? UPPER_CATEGORIES
-          : LOWER_CATEGORIES
-        ).map((category) => {
-          const sectionId = `${selectedCategory}/${category.key}`
-          const categoryData = categoryProducts[sectionId]
-
-          return (
-            <div
-              key={sectionId}
-              ref={setSectionRef(sectionId)}
-              data-section={sectionId}
-            >
-              <CategorySection
-                categoryLabel={category.label}
-                categoryData={categoryData}
-                onProductClick={handleProductClick}
-                onToggleLike={handleToggleLike}
-                onPageChange={(page) =>
-                  loadMoreProducts(selectedCategory, category.key, page)
-                }
-                isLoggedIn={isLoggedIn}
+      {isLoading ? (
+        <div css={loadingContainerStyle}>
+          <div css={loadingTextStyle}>인기 상품을 찾고 있어요...</div>
+          <div css={progressBarContainerStyle}>
+            <div css={progressBarStyle}>
+              <div
+                css={progressFillStyle}
+                style={{ width: `${loadingProgress}%` }}
               />
             </div>
-          )
-        })}
-      </div>
+            <div css={progressTextStyle}>{Math.round(loadingProgress)}%</div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* 카테고리 탭 */}
+          <CategoryTabs
+            selectedCategory={selectedCategory}
+            activeSection={activeSection}
+            categories={
+              selectedCategory === 'upper' ? UPPER_CATEGORIES : LOWER_CATEGORIES
+            }
+            onCategoryChange={handleCategoryChange}
+            onSubCategoryClick={handleSubCategoryClick}
+          />
+
+          {/* 선택된 카테고리의 하위 카테고리 섹션들 */}
+          <div css={categorySectionStyle}>
+            {(selectedCategory === 'upper'
+              ? UPPER_CATEGORIES
+              : LOWER_CATEGORIES
+            ).map((category) => {
+              const sectionId = `${selectedCategory}/${category.key}`
+              const categoryData = categoryProducts[sectionId]
+
+              return (
+                <div
+                  key={sectionId}
+                  ref={setSectionRef(sectionId)}
+                  data-section={sectionId}
+                >
+                  <CategorySection
+                    categoryLabel={category.label}
+                    categoryData={categoryData}
+                    onProductClick={handleProductClick}
+                    onToggleLike={handleToggleLike}
+                    onPageChange={(page) =>
+                      loadMoreProducts(selectedCategory, category.key, page)
+                    }
+                    isLoggedIn={isLoggedIn}
+                  />
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
 
       {/* 상품 상세 모달 */}
       {selectedProduct && (
@@ -540,10 +584,84 @@ export default function HotItemsPage() {
 const containerStyle = css`
   max-width: 1200px;
   margin: 0 auto;
-  padding: 10px;
+  padding: 0;
 `
 
 const categorySectionStyle = css`
-  margin-top: 20px; /* 스티키 탭과의 간격 */
   margin-bottom: 60px;
+`
+
+const loadingContainerStyle = css`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+  min-height: 300px;
+`
+
+const loadingTextStyle = css`
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 30px;
+  text-align: center;
+`
+
+const progressBarContainerStyle = css`
+  width: 100%;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+`
+
+const progressBarStyle = css`
+  width: 100%;
+  height: 8px;
+  background: #e9ecef;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+`
+
+const progressFillStyle = css`
+  height: 100%;
+  background: linear-gradient(135deg, #274bc9 0%, #3b82f6 50%, #93c5fd 100%);
+  border-radius: 4px;
+  transition: width 0.3s ease-in-out;
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.4),
+      transparent
+    );
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+`
+
+const progressTextStyle = css`
+  font-size: 14px;
+  font-weight: 500;
+  color: #666;
+  text-align: center;
 `

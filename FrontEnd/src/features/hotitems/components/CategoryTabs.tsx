@@ -74,10 +74,10 @@ export default function CategoryTabs({
 
 const stickyTabsStyle = css`
   position: sticky;
-  top: 76px; /* 네비게이션 바 높이만큼 아래로 */
+  top: 0;
   background: #fff;
-  z-index: 10;
-  padding: 20px 0;
+  z-index: 100;
+  padding: 16px 0;
   border-bottom: 1px solid #f0f0f0;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 `
@@ -149,14 +149,16 @@ const subCategoryButtonStyle = css`
   transition: all 0.3s ease;
 
   &:hover {
-    border-color: #333;
+    border-color: #2563eb;
     color: #333;
-    background: #f5f5f5;
+    color: #555;
   }
 `
 
 const activeSubCategoryButtonStyle = css`
-  background: #333;
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
   color: #fff;
-  border-color: #333;
+  border: none;
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.1);
+  opacity: 0.95;
 `

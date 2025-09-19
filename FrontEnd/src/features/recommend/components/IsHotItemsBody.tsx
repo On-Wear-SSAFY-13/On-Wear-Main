@@ -49,11 +49,13 @@ export default function IsHotItemsBody() {
   const [selectedProduct, setSelectedProduct] = useState<ClothesData | null>(
     null,
   )
+  const [wishlist, setWishlist] = useState<LikedProduct[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [showLoginToast, setShowLoginToast] = useState(false)
-  const [wishlist, setWishlist] = useState<LikedProduct[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadingProgress, setLoadingProgress] = useState(0)
   const productsToShow = 10 // 한 번에 보여줄 상품 수
   const slideInterval = 5000 // 슬라이드 간격 (3초)
 
@@ -70,8 +72,21 @@ export default function IsHotItemsBody() {
 
   const fetchProducts = useCallback(async () => {
     setError(null)
+    setIsLoading(true)
+    setLoadingProgress(0)
 
     try {
+      // 프로그레스 바 시뮬레이션
+      const progressInterval = setInterval(() => {
+        setLoadingProgress((prev) => {
+          if (prev >= 90) {
+            clearInterval(progressInterval)
+            return 90
+          }
+          return prev + Math.random() * 15
+        })
+      }, 100)
+
       const response = await getRecommendedProducts(0, 20) // 더 많은 상품을 가져옴
       const { recommended_products } = response.data.result
 
@@ -82,19 +97,18 @@ export default function IsHotItemsBody() {
         ).values(),
       )
 
-      // 찜 상태 추가
-      const likedIds = new Set(wishlist.map((item) => item.productId))
-      const productsWithLikes = (uniqueProducts as RecommendedProduct[]).map(
-        (product: RecommendedProduct) => ({
-          ...product,
-          liked: likedIds.has(product.productId),
-        }),
-      )
+      setProducts(uniqueProducts as RecommendedProduct[])
 
-      setProducts(productsWithLikes as RecommendedProduct[])
+      // 로딩 완료
+      clearInterval(progressInterval)
+      setLoadingProgress(100)
+      setTimeout(() => {
+        setIsLoading(false)
+      }, 300)
     } catch (err) {
       setError('추천 상품을 불러오지 못했어요.')
       console.error('Error fetching recommended products:', err)
+      setIsLoading(false)
     }
   }, [wishlist])
 
@@ -246,55 +260,72 @@ export default function IsHotItemsBody() {
   return (
     <>
       <div css={containerStyle}>
-        {error && <div css={errorStyle}>{error}</div>}
-        <div css={sliderContainerStyle}>
-          <button
-            css={sliderButtonStyle('left')}
-            onClick={handlePrevClick}
-            aria-label="이전 상품"
-          >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-          </button>
-          <ul css={gridStyle}>
-            {visibleProducts.map((p) => (
-              <ProductCard
-                key={p.productId}
-                product={p}
-                onClick={() => handleProductClick(p.productId)}
-                onToggleLike={() => onToggleLike(p.productId)}
-              />
-            ))}
-          </ul>
-          <button
-            css={sliderButtonStyle('right')}
-            onClick={handleNextClick}
-            aria-label="다음 상품"
-          >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M9 18l6-6-6-6" />
-            </svg>
-          </button>
-        </div>
+        {isLoading ? (
+          <div css={loadingContainerStyle}>
+            <div css={loadingTextStyle}>추천 상품을 찾고 있어요...</div>
+            <div css={progressBarContainerStyle}>
+              <div css={progressBarStyle}>
+                <div
+                  css={progressFillStyle}
+                  style={{ width: `${loadingProgress}%` }}
+                />
+              </div>
+              <div css={progressTextStyle}>{Math.round(loadingProgress)}%</div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {error && <div css={errorStyle}>{error}</div>}
+            <div css={sliderContainerStyle}>
+              <button
+                css={sliderButtonStyle('left')}
+                onClick={handlePrevClick}
+                aria-label="이전 상품"
+              >
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+              <ul css={gridStyle}>
+                {visibleProducts.map((p) => (
+                  <ProductCard
+                    key={p.productId}
+                    product={p}
+                    onClick={() => handleProductClick(p.productId)}
+                    onToggleLike={onToggleLike}
+                  />
+                ))}
+              </ul>
+              <button
+                css={sliderButtonStyle('right')}
+                onClick={handleNextClick}
+                aria-label="다음 상품"
+              >
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {/* 상품 상세 모달 */}
@@ -321,7 +352,7 @@ const containerStyle = css`
   display: flex;
   flex-direction: column;
   padding: 40px;
-  max-width: 1200px;
+  max-width: 100%;
   margin: 0 auto;
   overflow: hidden;
 `
@@ -336,7 +367,7 @@ const errorStyle = css`
 const sliderContainerStyle = css`
   position: relative;
   width: 100%;
-  max-width: 1320px;
+  max-width: 1400px;
   padding: 0 60px;
 `
 
@@ -398,4 +429,79 @@ const gridStyle = css`
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }
+`
+
+const loadingContainerStyle = css`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+  min-height: 300px;
+`
+
+const loadingTextStyle = css`
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 30px;
+  text-align: center;
+`
+
+const progressBarContainerStyle = css`
+  width: 100%;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+`
+
+const progressBarStyle = css`
+  width: 100%;
+  height: 8px;
+  background: #e9ecef;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+`
+
+const progressFillStyle = css`
+  height: 100%;
+  background: linear-gradient(135deg, #274bc9 0%, #3b82f6 50%, #93c5fd 100%);
+  border-radius: 4px;
+  transition: width 0.3s ease-in-out;
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.4),
+      transparent
+    );
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+`
+
+const progressTextStyle = css`
+  font-size: 14px;
+  font-weight: 500;
+  color: #666;
+  text-align: center;
 `

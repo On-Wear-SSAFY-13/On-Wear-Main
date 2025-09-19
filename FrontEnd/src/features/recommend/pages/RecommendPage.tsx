@@ -38,8 +38,9 @@ const headStyle = css`
   display: flex;
   flex-direction: column;
   gap: 32px;
-  margin-top: 32px;
+  margin-top: 15px;
   padding: 24px 0;
+  margin-bottom: -30px;
 `
 const bodyStyle = css`
   display: flex;

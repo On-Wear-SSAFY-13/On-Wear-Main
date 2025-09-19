@@ -283,7 +283,7 @@ const subCategoryContainerStyle = css`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  justify-content: center;
+  justify-content: flex-start;
   margin-bottom: 16px;
 `
 

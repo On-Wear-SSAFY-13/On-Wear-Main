@@ -1262,48 +1262,37 @@ const MyPage = () => {
 }
 
 const MyPageContainer = styled.div`
-  width: 100%; /* 전체 너비 사용 */
-  height: calc(100vh - 76px); /* 헤더 높이를 뺀 전체 뷰포트 높이 */
+  width: 100%;
+  min-height: 100vh;
   margin: 0;
+  padding: 24px;
   background-color: #ffffff;
-  border: none; /* 테두리 완전 제거 */
-  border-radius: 0; /* 모서리 둥글기 제거 */
+  border: none;
+  border-radius: 0;
   overflow: hidden;
   position: relative;
-
-  @media (max-width: 1200px) {
-    width: 100%;
-    height: calc(100vh - 76px);
-  }
-
-  @media (max-width: 768px) {
-    width: 100%;
-    height: calc(100vh - 76px);
-  }
 `
 
 const MainContent = styled.div`
   display: flex;
   width: 100%;
-  height: 100%; /* 부모 컨테이너의 높이를 그대로 사용 */
+  gap: 24px;
 
-  @media (max-width: 768px) {
+  @media (max-width: 1024px) {
     flex-direction: column;
-    height: 100%;
   }
 `
 
 const ModelSection = styled.div`
-  width: 48%;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 12px 20px;
-  gap: 12px;
+  gap: 24px;
   position: relative;
+  min-width: 0;
 
-  @media (max-width: 768px) {
+  @media (max-width: 1024px) {
     width: 100%;
-    padding: 10px 16px;
     align-items: center;
   }
 `
@@ -1356,35 +1345,22 @@ const ResetButton = styled.button`
 `
 
 const SidePanel = styled.div`
-  width: 52%;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 12px 20px 100px 20px; /* 하단에 PageInfo를 위한 공간 추가 */
   background-color: #ffffff;
   position: relative;
+  min-width: 0;
+  border-left: 1px solid #d0d0d0;
+  padding-left: 24px;
 
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 12px;
-    bottom: 100px; /* PageInfo 공간 제외 */
-    width: 1px;
-    background-color: #d0d0d0;
-  }
-
-  @media (max-width: 768px) {
+  @media (max-width: 1024px) {
     width: 100%;
-    padding: 10px 16px 90px 16px; /* 모바일에서도 하단 공간 확보 */
-
-    &::before {
-      left: 20px;
-      right: 20px;
-      top: 0;
-      bottom: auto;
-      height: 1px;
-      width: auto;
-    }
+    border-left: none;
+    border-top: 1px solid #d0d0d0;
+    padding-left: 0;
+    padding-top: 24px;
+    margin-top: 24px;
   }
 `
 
