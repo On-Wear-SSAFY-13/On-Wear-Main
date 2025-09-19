@@ -1,6 +1,18 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import styled from '@emotion/styled'
+import { getPopularSearchRank } from '@/features/search/apis/searchApi'
+import {
+  SearchItem,
+  RankNumber,
+  SearchText,
+  TwoColumnListContainer,
+  Column,
+  LoadingContainer,
+  LoadingText,
+  ErrorContainer,
+  ErrorText,
+  RetryButton,
+} from './SearchItemStyles'
 
 interface PopularSearchListProps {
   onSearch?: (query: string) => void
@@ -10,18 +22,56 @@ export default function PopularSearchList({
   onSearch,
 }: PopularSearchListProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
+  const [popularSearches, setPopularSearches] = useState<string[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
 
-  const popularSearches = [
-    '청바지',
-    '니트',
-    '코트',
-    '스니커즈',
-    '가방',
-    '원피스',
-    '셔츠',
-    '후드티',
-  ]
+  // 인기 검색어 데이터 가져오기
+  const fetchPopularSearches = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const response = await getPopularSearchRank()
+
+      if (response.success) {
+        setPopularSearches(response.data)
+      } else {
+        setError('인기 검색어를 불러올 수 없습니다.')
+        // 에러 시 기본 데이터 사용
+        setPopularSearches([
+          '청바지',
+          '니트',
+          '코트',
+          '스니커즈',
+          '가방',
+          '원피스',
+          '셔츠',
+          '후드티',
+        ])
+      }
+    } catch (err) {
+      console.error('Failed to fetch popular searches:', err)
+      setError('인기 검색어를 불러올 수 없습니다.')
+      // 에러 시 기본 데이터 사용
+      setPopularSearches([
+        '청바지',
+        '니트',
+        '코트',
+        '스니커즈',
+        '가방',
+        '원피스',
+        '셔츠',
+        '후드티',
+      ])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchPopularSearches()
+  }, [])
 
   const handleSearchClick = (searchTerm: string) => {
     if (onSearch) {
@@ -42,8 +92,25 @@ export default function PopularSearchList({
     Math.ceil(popularSearches.length / 2),
   )
 
+  if (loading) {
+    return (
+      <LoadingContainer>
+        <LoadingText>인기 검색어를 불러오는 중...</LoadingText>
+      </LoadingContainer>
+    )
+  }
+
+  if (error) {
+    return (
+      <ErrorContainer>
+        <ErrorText>{error}</ErrorText>
+        <RetryButton onClick={fetchPopularSearches}>다시 시도</RetryButton>
+      </ErrorContainer>
+    )
+  }
+
   return (
-    <ListContainer>
+    <TwoColumnListContainer>
       <Column>
         {leftColumnItems.map((search, index) => (
           <SearchItem
@@ -78,53 +145,6 @@ export default function PopularSearchList({
           )
         })}
       </Column>
-    </ListContainer>
+    </TwoColumnListContainer>
   )
 }
-
-const ListContainer = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 16px;
-`
-
-const Column = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`
-
-const SearchItem = styled.div`
-  display: flex;
-  align-items: center;
-  padding: 8px 12px;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background-color: #f8f9fa;
-    transform: translateX(2px);
-  }
-`
-
-const RankNumber = styled.div<{ isHovered: boolean }>`
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #e9ecef;
-  color: ${(props) => (props.isHovered ? '#333' : '#666')};
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  margin-right: 10px;
-  flex-shrink: 0;
-  transition: color 0.2s ease;
-`
-
-const SearchText = styled.div`
-  font-size: 13px;
-  color: #333;
-`

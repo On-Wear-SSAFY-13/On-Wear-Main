@@ -1,8 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from '@emotion/styled'
 import PopularSearchList from '@/features/search/components/PopularSearchList'
 import RecommSearchList from '@/features/search/components/RecommSearchList'
+import ProductCard from '@/common/components/ProductCard'
+import {
+  searchProducts,
+  getSearchHistory,
+  deleteSearchHistory,
+  convertSearchProductToProduct,
+  type SearchProduct,
+} from '@/features/search/apis/searchApi'
 
 interface SearchModalProps {
   isOpen: boolean
@@ -12,34 +20,39 @@ interface SearchModalProps {
 export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [recentSearches, setRecentSearches] = useState<string[]>([])
+  const [searchResults, setSearchResults] = useState<SearchProduct[]>([])
+  const [isSearching, setIsSearching] = useState(false)
   const navigate = useNavigate()
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
-  useEffect(() => {
-    // localStorage에서 최근 검색어 불러오기
-    const saved = localStorage.getItem('recentSearches')
-    if (saved) {
-      setRecentSearches(JSON.parse(saved))
-    }
-  }, [])
-
-  // localStorage 변경 감지하여 최근 검색어 동기화
-  useEffect(() => {
-    const handleStorageChange = () => {
-      const saved = localStorage.getItem('recentSearches')
-      if (saved) {
-        setRecentSearches(JSON.parse(saved))
+  // 검색 기록 조회
+  const fetchSearchHistory = async () => {
+    try {
+      const response = await getSearchHistory()
+      if (response.success) {
+        setRecentSearches(response.data.slice(0, 5)) // 최대 5개만 표시
       }
+    } catch (err) {
+      console.error('Failed to fetch search history:', err)
+      setRecentSearches([])
     }
+  }
 
-    // 다른 탭에서의 변경 감지
-    window.addEventListener('storage', handleStorageChange)
+  useEffect(() => {
+    if (isOpen) {
+      fetchSearchHistory()
+      // 검색 모달이 열릴 때마다 검색어 초기화
+      setSearchQuery('')
+      setSearchResults([])
+    }
+  }, [isOpen])
 
-    // 같은 탭에서의 변경 감지를 위한 커스텀 이벤트
-    window.addEventListener('recentSearchesUpdated', handleStorageChange)
-
+  // 컴포넌트 언마운트 시 타이머 정리
+  useEffect(() => {
     return () => {
-      window.removeEventListener('storage', handleStorageChange)
-      window.removeEventListener('recentSearchesUpdated', handleStorageChange)
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current)
+      }
     }
   }, [])
 
@@ -59,38 +72,96 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
     }
   }
 
+  // 검색어 입력 시 실시간 검색 (디바운싱 적용)
+  const handleSearchInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    setSearchQuery(value)
+
+    // 이전 타이머 취소
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current)
+    }
+
+    if (value.trim()) {
+      // 300ms 후에 검색 실행
+      searchTimeoutRef.current = setTimeout(() => {
+        performSearch(value.trim())
+      }, 300)
+    } else {
+      setSearchResults([])
+      setIsSearching(false)
+    }
+  }
+
+  // 검색 실행 (실시간 검색용)
+  const performSearch = async (searchTerm: string) => {
+    setIsSearching(true)
+    try {
+      const response = await searchProducts({
+        keyword: searchTerm,
+        page: 0,
+        size: 6, // 모달에서는 6개만 표시
+      })
+
+      if (response.success) {
+        setSearchResults(response.data.content)
+      } else {
+        setSearchResults([])
+      }
+    } catch (err: unknown) {
+      console.error('Search error:', err)
+      const error = err as {
+        message?: string
+        code?: string
+      }
+
+      // CORS나 네트워크 에러의 경우 조용히 처리 (사용자에게 에러 표시하지 않음)
+      if (
+        error.code === 'ERR_NETWORK' ||
+        error.message?.includes('Network Error') ||
+        error.message?.includes('CORS')
+      ) {
+        console.warn('Network error in search modal, silently handling')
+      }
+
+      setSearchResults([])
+    } finally {
+      setIsSearching(false)
+    }
+  }
+
   const handleSearch = (query?: string) => {
     const searchTerm = query || searchQuery.trim()
     if (searchTerm) {
-      // 최근 검색어에 추가
-      const newRecentSearches = [
-        searchTerm,
-        ...recentSearches.filter((s) => s !== searchTerm),
-      ].slice(0, 5)
-      setRecentSearches(newRecentSearches)
-      localStorage.setItem('recentSearches', JSON.stringify(newRecentSearches))
-
-      // 커스텀 이벤트 발생시켜 다른 컴포넌트에 알림
-      window.dispatchEvent(new CustomEvent('recentSearchesUpdated'))
-
       navigate(`/search?q=${encodeURIComponent(searchTerm)}`)
       onClose()
     }
   }
 
-  const handleDeleteRecentSearch = (
+  const handleDeleteRecentSearch = async (
     searchToDelete: string,
     e: React.MouseEvent,
   ) => {
     e.stopPropagation()
-    const newRecentSearches = recentSearches.filter(
-      (search) => search !== searchToDelete,
-    )
-    setRecentSearches(newRecentSearches)
-    localStorage.setItem('recentSearches', JSON.stringify(newRecentSearches))
+    try {
+      const response = await deleteSearchHistory(searchToDelete)
+      if (response.success) {
+        // 삭제 성공 시 로컬 상태에서도 제거
+        setRecentSearches((prev) =>
+          prev.filter((search) => search !== searchToDelete),
+        )
+        // 검색 기록 다시 조회 (뒤에 있던 검색어가 앞으로 올 수 있음)
+        fetchSearchHistory()
+      }
+    } catch (err) {
+      console.error('Failed to delete search history:', err)
+    }
+  }
 
-    // 커스텀 이벤트 발생시켜 다른 컴포넌트에 알림
-    window.dispatchEvent(new CustomEvent('recentSearchesUpdated'))
+  // 검색어 지우기 핸들러
+  const handleClearSearch = () => {
+    setSearchQuery('')
+    setSearchResults([])
   }
 
   return (
@@ -101,17 +172,38 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
             type="text"
             placeholder="검색어를 입력하세요"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={handleSearchInputChange}
             autoFocus
           />
-          <CloseButton onClick={onClose}>×</CloseButton>
+          {searchQuery && (
+            <CloseButton onClick={handleClearSearch}>×</CloseButton>
+          )}
         </ModalHeader>
 
         <ModalBody>
           {searchQuery ? (
             <div>
               <SectionTitle>검색 결과</SectionTitle>
-              <p>"{searchQuery}"에 대한 검색 결과가 여기에 표시됩니다.</p>
+              {isSearching ? (
+                <LoadingText>검색 중...</LoadingText>
+              ) : searchResults.length > 0 ? (
+                <SearchResultsGrid>
+                  {searchResults.map((product) => (
+                    <ProductCard
+                      key={product.productId}
+                      product={convertSearchProductToProduct(product)}
+                      onClick={() => {
+                        navigate(
+                          `/search?q=${encodeURIComponent(product.productName)}`,
+                        )
+                        onClose()
+                      }}
+                    />
+                  ))}
+                </SearchResultsGrid>
+              ) : (
+                <NoResultsText>검색 결과가 없습니다</NoResultsText>
+              )}
             </div>
           ) : (
             <>
@@ -172,13 +264,37 @@ const ModalOverlay = styled.div`
 
 const ModalContent = styled.div`
   background: white;
-  border-radius: 8px;
-  width: 90%;
-  max-width: 500px;
-  max-height: 70vh;
+  border-radius: 12px;
+  width: 95%;
+  max-width: 800px;
+  max-height: 80vh;
   overflow-y: auto;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
   animation: slideDown 0.2s ease-out;
+
+  /* 스크롤바 스타일링 */
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 0 8px 8px 0;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #e9ecef;
+    border-radius: 4px;
+    border: 2px solid white;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #dee2e6;
+  }
+
+  /* Firefox용 스크롤바 스타일링 */
+  scrollbar-width: thin;
+  scrollbar-color: #e9ecef transparent;
 
   @keyframes slideDown {
     from {
@@ -193,7 +309,7 @@ const ModalContent = styled.div`
 `
 
 const ModalHeader = styled.div`
-  padding: 16px 20px;
+  padding: 20px 24px;
   border-bottom: 1px solid #f0f0f0;
   display: flex;
   align-items: center;
@@ -229,7 +345,7 @@ const CloseButton = styled.div`
 `
 
 const ModalBody = styled.div`
-  padding: 16px 20px;
+  padding: 20px 24px;
 `
 
 const SectionTitle = styled.h3`
@@ -242,7 +358,7 @@ const SectionTitle = styled.h3`
 const TwoColumnLayout = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 32px;
 `
 
 const Column = styled.div`
@@ -282,12 +398,43 @@ const RecentSearchText = styled.span`
 
 const DeleteButton = styled.span`
   color: #666;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: all 0.2s ease;
   line-height: 1;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: transparent;
+
   &:hover {
     color: #ff6b6b;
+    background: rgba(255, 107, 107, 0.1);
+    transform: scale(1.1);
   }
+`
+
+const LoadingText = styled.p`
+  font-size: 14px;
+  color: #666;
+  margin: 10px 0;
+  text-align: center;
+`
+
+const NoResultsText = styled.p`
+  font-size: 14px;
+  color: #666;
+  margin: 10px 0;
+  text-align: center;
+`
+
+const SearchResultsGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
 `
