@@ -41,7 +41,7 @@ export function decodeJwtResponse(idToken: string): JwtPayload | null {
 
     const payload = JSON.parse(jsonPayload)
     return payload
-  } catch (error) {
+  } catch {
     return null
   }
 }
