@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import styled from '@emotion/styled'
 import { AxiosError } from 'axios'
 import { RefreshCw } from 'lucide-react'
@@ -37,6 +38,8 @@ import { tryOnClothes, type TryOnRequest } from '@/features/mypage/apis/tryOn'
 import { useAuthStore } from '@/common/auth/stores/authStore'
 
 const MyPage = () => {
+  const navigate = useNavigate()
+
   // 디폴트 마네킹 이미지 체크 헬퍼 함수
   const isDefaultMannequinImage = (imageUrl: string) => {
     return (
@@ -202,14 +205,21 @@ const MyPage = () => {
     }
   }, [isLoggedIn])
 
-  // 로그인된 경우에만 데이터 가져오기
+  // 비로그인 시 메인페이지로 리다이렉트 + 토스트 표시
   useEffect(() => {
-    if (isLoggedIn) {
-      fetchWishlist()
-      fetchCoordination()
-      fetchMannequins()
+    if (!isLoggedIn) {
+      navigate('/main', {
+        replace: true,
+        state: { showLoginToast: true },
+      })
+      return
     }
-  }, [isLoggedIn, fetchWishlist, fetchCoordination, fetchMannequins])
+
+    // 로그인된 경우에만 데이터 가져오기
+    fetchWishlist()
+    fetchCoordination()
+    fetchMannequins()
+  }, [isLoggedIn, navigate, fetchWishlist, fetchCoordination, fetchMannequins])
 
   // 스토어의 activeCategory와 로컬 상태 동기화
   useEffect(() => {

@@ -25,6 +25,7 @@
     "emotion": "^11.0.0",
     "gsap": "^3.13.0",
     "lucide-react": "^0.543.0",
+    "playwright": "^1.55.0",
     "prettier": "^3.6.2",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
