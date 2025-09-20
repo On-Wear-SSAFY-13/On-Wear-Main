@@ -18,8 +18,8 @@ function App() {
         <Route path="/recommend" element={<RecommendPage />} />
         <Route path="/hotitems" element={<HotItemsPage />} />
         <Route path="/login" element={<MainPage />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
       </Route>
-      <Route path="/auth/callback" element={<AuthCallback />} />
     </Routes>
   )
 }
