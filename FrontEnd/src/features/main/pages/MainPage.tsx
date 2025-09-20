@@ -37,8 +37,6 @@ export default function MainPage() {
           document.title,
           window.location.pathname,
         )
-        // 로그인 성공 토스트 표시
-        setShowLoginToast(true)
       }
     }
   }, [location.search, setAuthFromRedirect])
