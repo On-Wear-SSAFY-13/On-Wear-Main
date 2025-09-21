@@ -30,7 +30,7 @@ public class AiModelClient {
 		AiTryOnRequestDto requestDto = new AiTryOnRequestDto(mannequinImageUrl, upperImageUrl, lowerImageUrl);
 
 		try {
-			AiTryOnResponseDto responseDto = restTemplate.postForObject(aiServerUrl, requestDto,
+			AiTryOnResponseDto responseDto = restTemplate.postForObject(aiServerUrl + "/infer-by-url", requestDto,
 				AiTryOnResponseDto.class);
 
 			if (responseDto == null || responseDto.unionImageUrl() == null) {
@@ -45,7 +45,7 @@ public class AiModelClient {
 		}
 	}
 
-	public String getVersion() {
+	public Long getVersion() {
 		try {
 			String url = aiServerUrl + "/version";
 			AiVersionResponseDto response =
@@ -55,7 +55,7 @@ public class AiModelClient {
 				throw new BaseException(BaseResponseStatus.SERVER_ERROR);
 			}
 
-			return response.version().trim();
+			return response.version();
 		} catch (Exception e) {
 			log.error("AI 서버 버전 조회 실패", e);
 			throw new BaseException(BaseResponseStatus.SERVER_ERROR);

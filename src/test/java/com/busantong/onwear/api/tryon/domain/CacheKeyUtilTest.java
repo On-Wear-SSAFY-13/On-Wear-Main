@@ -10,21 +10,21 @@ class CacheKeyUtilTest {
 	@Test
 	@DisplayName("상의와 하의가 모두 있을 때 → V1:M100:U50:L77")
 	void testMakeKey_withUpperAndLower() {
-		String key = CacheKeyUtil.makeKey("1", "100", "50", "77");
+		String key = CacheKeyUtil.makeKey(1L, "100", "50", "77");
 		assertEquals("V1:M100:U50:L77", key);
 	}
 
 	@Test
 	@DisplayName("상의만 있을 때 → V1:M100:U50")
 	void testMakeKey_withUpperOnly() {
-		String key = CacheKeyUtil.makeKey("1", "100", "50", null);
+		String key = CacheKeyUtil.makeKey(1L, "100", "50", null);
 		assertEquals("V1:M100:U50", key);
 	}
 
 	@Test
 	@DisplayName("하의만 있을 때 → V1:M100:L77")
 	void testMakeKey_withLowerOnly() {
-		String key = CacheKeyUtil.makeKey("1", "100", null, "77");
+		String key = CacheKeyUtil.makeKey(1L, "100", null, "77");
 		assertEquals("V1:M100:L77", key);
 	}
 
@@ -39,13 +39,13 @@ class CacheKeyUtilTest {
 	@DisplayName("마네킹 ID가 null일 때 IllegalArgumentException 발생")
 	void testMakeKey_withoutMannequinId_shouldThrow() {
 		assertThrows(IllegalArgumentException.class,
-			() -> CacheKeyUtil.makeKey("1", null, "50", "77"));
+			() -> CacheKeyUtil.makeKey(1L, null, "50", "77"));
 	}
 
 	@Test
 	@DisplayName("상의와 하의가 비어 있으면 → V1:M100")
 	void testMakeKey_emptyUpperAndLower() {
-		String key = CacheKeyUtil.makeKey("1", "100", "", "");
+		String key = CacheKeyUtil.makeKey(1L, "100", "", "");
 		assertEquals("V1:M100", key);
 	}
 }

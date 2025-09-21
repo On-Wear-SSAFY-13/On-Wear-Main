@@ -10,7 +10,7 @@ public class CacheKeyUtil {
 	 * @param lowerId   하의 ID (nullable)
 	 * @return 캐시 키 (예: V1:M100:U50:L77)
 	 */
-	public static String makeKey(String version,
+	public static String makeKey(Long version,
 		String mannequinId,
 		String upperId,
 		String lowerId) {
