@@ -1,6 +1,9 @@
 package com.busantong.onwear.api.tryon.domain;
 
+import org.springframework.util.StringUtils;
+
 public class CacheKeyUtil {
+	private static final String PREFIX = "tryon:cache";
 
 	/**
 	 * 캐시 키 생성
@@ -19,14 +22,14 @@ public class CacheKeyUtil {
 			throw new IllegalArgumentException("version과 mannequinId는 필수입니다.");
 		}
 
-		StringBuilder sb = new StringBuilder();
-		sb.append("V").append(version)
+		StringBuilder sb = new StringBuilder(PREFIX);
+		sb.append(":V").append(version)
 			.append(":M").append(mannequinId);
 
-		if (upperId != null && !upperId.isEmpty()) {
+		if (StringUtils.hasText(upperId)) {
 			sb.append(":U").append(upperId);
 		}
-		if (lowerId != null && !lowerId.isEmpty()) {
+		if (StringUtils.hasText(lowerId)) {
 			sb.append(":L").append(lowerId);
 		}
 
