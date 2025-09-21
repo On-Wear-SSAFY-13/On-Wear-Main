@@ -64,7 +64,11 @@ public class TryOnserviceImpl implements TryOnService {
 		String upperImageUrl = (upper != null) ? upper.getThumbnail() : null;
 		String lowerImageUrl = (lower != null) ? lower.getThumbnail() : null;
 
-		String generatedImageUrl = aiModelClient.generateTryOnImage(mannequinImageUrl, upperImageUrl, lowerImageUrl);
+		String upperDescription = productService.getProductDescription(upperId);
+		String lowerDescription = productService.getProductDescription(lowerId);
+
+		String generatedImageUrl = aiModelClient.generateTryOnImage(mannequinImageUrl, upperImageUrl, lowerImageUrl,
+			upperDescription, lowerDescription);
 
 		return new TryOnResponseDto(generatedImageUrl);
 	}
