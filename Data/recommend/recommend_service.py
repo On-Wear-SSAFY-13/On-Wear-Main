@@ -100,8 +100,20 @@ def get_products_from_ids(ids):
     }
 
     products = list(products_col.find({"id": {"$in": ids}}, find_args))
+    formatted_products = [
+        {
+            "productId": p.get("id", ""),
+            "productName": p.get("name", ""),
+            "productBrand": p.get("brand", ""),
+            "productPrice": p.get("price", 0),
+            "productImageUrl": p.get("thumbnail", ""),
+            "productUrl": p.get("originUrl", ""),
+            "styleList": p.get("styleList", []),
+        }
+        for p in products
+    ]
 
-    return products
+    return formatted_products
 
 
 def get_recommendations(member_id: int, page: int = 0, size: int = 10):
