@@ -23,10 +23,12 @@ public class AiModelClient {
 	private String aiServerUrl;
 
 	// AI 모델 서버에 시착 이미지 생성 요청
-	public String generateTryOnImage(String mannequinImageUrl, String upperImageUrl, String lowerImageUrl) {
+	public String generateTryOnImage(String mannequinImageUrl, String upperImageUrl, String lowerImageUrl,
+		String upperDescription, String lowerDescription) {
 
 		// AI 서버로 요청 시 보낼 dto
-		AiTryOnRequestDto requestDto = new AiTryOnRequestDto(mannequinImageUrl, upperImageUrl, lowerImageUrl);
+		AiTryOnRequestDto requestDto = new AiTryOnRequestDto(mannequinImageUrl, upperImageUrl, lowerImageUrl,
+			upperDescription, lowerDescription);
 
 		try {
 			AiTryOnResponseDto responseDto = restTemplate.postForObject(aiServerUrl, requestDto,
