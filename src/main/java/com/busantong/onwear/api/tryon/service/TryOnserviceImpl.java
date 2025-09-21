@@ -1,5 +1,7 @@
 package com.busantong.onwear.api.tryon.service;
 
+import java.util.Optional;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -9,6 +11,7 @@ import com.busantong.onwear.api.mannequin.repository.MannequinRepository;
 import com.busantong.onwear.api.member.domain.Member;
 import com.busantong.onwear.api.product.domain.Product;
 import com.busantong.onwear.api.product.service.ProductService;
+import com.busantong.onwear.api.tryon.domain.CacheKeyUtil;
 import com.busantong.onwear.api.tryon.dto.TryOnRequestDto;
 import com.busantong.onwear.api.tryon.dto.TryOnResponseDto;
 import com.busantong.onwear.global.exception.BaseException;
@@ -26,6 +29,7 @@ public class TryOnserviceImpl implements TryOnService {
 	private final MannequinRepository mannequinRepository;
 	private final ProductService productService;
 	private final AiModelClient aiModelClient;
+	private final FittingCacheService fittingCacheService;
 
 	@Override
 	public TryOnResponseDto createTryOnImage(CustomUserDetails userDetails, TryOnRequestDto requestDto) {
@@ -35,7 +39,6 @@ public class TryOnserviceImpl implements TryOnService {
 		}
 		Member member = userDetails.getMember();
 
-		// 마네킹 조회 및 본인 마네킹 여부 확인
 		Mannequin mannequin = mannequinRepository.findById(requestDto.mannequinId())
 			.orElseThrow(() -> new BaseException(BaseResponseStatus.MANNEQUIN_NOT_FOUND));
 
@@ -43,7 +46,6 @@ public class TryOnserviceImpl implements TryOnService {
 			throw new BaseException(BaseResponseStatus.NOT_OWNER_MANNEQUIN);
 		}
 
-		// 상품 정보 조회 및 유효성 검사
 		String upperId = requestDto.upperId();
 		String lowerId = requestDto.lowerId();
 
@@ -54,18 +56,32 @@ public class TryOnserviceImpl implements TryOnService {
 		Product upper = StringUtils.hasText(upperId) ? productService.findProductById(upperId) : null;
 		Product lower = StringUtils.hasText(lowerId) ? productService.findProductById(lowerId) : null;
 
-		// 카테고리 유효성 검사
 		if (upper != null && lower != null && upper.getMajorCategory().equals(lower.getMajorCategory())) {
 			throw new BaseException(BaseResponseStatus.CATEGORY_DUPLICATE);
 		}
 
-		// AI 서버에 이미지 생성 요청
+		String cacheKey = CacheKeyUtil.makeKey(
+			aiModelClient.getVersion(),
+			mannequin.getId().toString(),
+			upperId,
+			lowerId
+		);
+
+		Optional<String> cached = fittingCacheService.getCachedImage(cacheKey);
+		if (cached.isPresent()) {
+			return new TryOnResponseDto(cached.get());
+		}
+
 		String mannequinImageUrl = mannequin.getMannequinImageUrl();
 		String upperImageUrl = (upper != null) ? upper.getThumbnail() : null;
 		String lowerImageUrl = (lower != null) ? lower.getThumbnail() : null;
 
-		String generatedImageUrl = aiModelClient.generateTryOnImage(mannequinImageUrl, upperImageUrl, lowerImageUrl);
+		String generatedImageUrl =
+			aiModelClient.generateTryOnImage(mannequinImageUrl, upperImageUrl, lowerImageUrl);
+
+		fittingCacheService.putCachedImage(cacheKey, generatedImageUrl);
 
 		return new TryOnResponseDto(generatedImageUrl);
 	}
+
 }
