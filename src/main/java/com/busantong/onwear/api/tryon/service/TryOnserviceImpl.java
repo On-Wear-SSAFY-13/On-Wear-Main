@@ -1,5 +1,8 @@
 package com.busantong.onwear.api.tryon.service;
 
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -26,6 +29,7 @@ public class TryOnserviceImpl implements TryOnService {
 	private final MannequinRepository mannequinRepository;
 	private final ProductService productService;
 	private final AiModelClient aiModelClient;
+	private final MongoTemplate mongoTemplate;
 
 	@Override
 	public TryOnResponseDto createTryOnImage(CustomUserDetails userDetails, TryOnRequestDto requestDto) {
@@ -64,8 +68,29 @@ public class TryOnserviceImpl implements TryOnService {
 		String upperImageUrl = (upper != null) ? upper.getThumbnail() : null;
 		String lowerImageUrl = (lower != null) ? lower.getThumbnail() : null;
 
-		String generatedImageUrl = aiModelClient.generateTryOnImage(mannequinImageUrl, upperImageUrl, lowerImageUrl);
+		String upperDescription = getProductDescriptionFromMongo(upperId);
+		String lowerDescription = getProductDescriptionFromMongo(lowerId);
+
+		String generatedImageUrl = aiModelClient.generateTryOnImage(mannequinImageUrl, upperImageUrl, lowerImageUrl,
+			upperDescription, lowerDescription);
 
 		return new TryOnResponseDto(generatedImageUrl);
+	}
+
+	// 상품 description을 Products 컬렉션에서 가져오는 메서드
+	private String getProductDescriptionFromMongo(String productId) {
+
+		if (!StringUtils.hasText(productId)) {
+			return null;
+		}
+
+		Query query = new Query(Criteria.where("id").is(productId));
+		Product product = mongoTemplate.findOne(query, Product.class, "products");
+
+		if (product != null) {
+			return product.getDescription();
+		}
+
+		return null;
 	}
 }
