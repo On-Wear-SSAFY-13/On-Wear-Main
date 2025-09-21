@@ -8,24 +8,24 @@ import org.junit.jupiter.api.Test;
 class CacheKeyUtilTest {
 
 	@Test
-	@DisplayName("상의와 하의가 모두 있을 때 → V1:M100:U50:L77")
+	@DisplayName("상의와 하의가 모두 있을 때 → tryon:cache:V1:M100:U50:L77")
 	void testMakeKey_withUpperAndLower() {
 		String key = CacheKeyUtil.makeKey(1L, "100", "50", "77");
-		assertEquals("V1:M100:U50:L77", key);
+		assertEquals("tryon:cache:V1:M100:U50:L77", key);
 	}
 
 	@Test
-	@DisplayName("상의만 있을 때 → V1:M100:U50")
+	@DisplayName("상의만 있을 때 → tryon:cache:V1:M100:U50")
 	void testMakeKey_withUpperOnly() {
 		String key = CacheKeyUtil.makeKey(1L, "100", "50", null);
-		assertEquals("V1:M100:U50", key);
+		assertEquals("tryon:cache:V1:M100:U50", key);
 	}
 
 	@Test
-	@DisplayName("하의만 있을 때 → V1:M100:L77")
+	@DisplayName("하의만 있을 때 → tryon:cache:V1:M100:L77")
 	void testMakeKey_withLowerOnly() {
 		String key = CacheKeyUtil.makeKey(1L, "100", null, "77");
-		assertEquals("V1:M100:L77", key);
+		assertEquals("tryon:cache:V1:M100:L77", key);
 	}
 
 	@Test
@@ -43,9 +43,9 @@ class CacheKeyUtilTest {
 	}
 
 	@Test
-	@DisplayName("상의와 하의가 비어 있으면 → V1:M100")
+	@DisplayName("상의와 하의가 비어 있으면 → tryon:cache:V1:M100")
 	void testMakeKey_emptyUpperAndLower() {
 		String key = CacheKeyUtil.makeKey(1L, "100", "", "");
-		assertEquals("V1:M100", key);
+		assertEquals("tryon:cache:V1:M100", key);
 	}
 }
