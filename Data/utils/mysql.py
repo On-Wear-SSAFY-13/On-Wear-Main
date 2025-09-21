@@ -1,5 +1,5 @@
 import os
-import pymysql
+import aiomysql
 
 from dotenv import load_dotenv
 
@@ -12,37 +12,32 @@ MYSQL_DB_NAME = os.getenv("MYSQL_DB_NAME")
 MYSQL_PORT = os.getenv("MYSQL_PORT")
 
 
-def get_mysql_connection():
+async def execute_query(query, params=None):
+    db = None
+    cursor = None
+
     try:
-        db = pymysql.connect(
-            host=MYSQL_URL.split("//")[-1].split(":")[0],
+        db = await aiomysql.connect(
+            host=MYSQL_URL.split(
+                "//")[-1].split(":")[0] if "//" in MYSQL_URL else MYSQL_URL,
             user=MYSQL_USER,
             password=MYSQL_PASSWORD,
-            database=MYSQL_DB_NAME,
+            db=MYSQL_DB_NAME,
             port=int(MYSQL_PORT),
-            cursorclass=pymysql.cursors.DictCursor,
+            cursorclass=aiomysql.cursors.DictCursor,
         )
-
-        cursor = db.cursor()
-
-        return db, cursor
-    except:
-        return None
-
-
-def execute_query(query, params=None):
-    connection_data = get_mysql_connection()
-    if connection_data is None:
-        return None
-
-    db, cursor = connection_data
-    try:
-        cursor.execute(query, params)
-        db.commit()
-        results = cursor.fetchall()
+        cursor = await db.cursor()
+        await cursor.execute(query, params)
+        if query.strip().upper().startswith(("INSERT", "UPDATE", "DELETE")):
+            await db.commit()
+        results = await cursor.fetchall()
         return results
-    except:
+    except Exception as e:
+        print(f"Database connection failed: {e}")
+        print(f"Error type: {type(e).__name__}")
         return None
     finally:
-        cursor.close()
-        db.close()
+        if cursor:
+            await cursor.close()
+        if db:
+            db.close()

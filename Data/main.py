@@ -9,17 +9,24 @@ import os
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
-
-from crawl import crawl_router
-from recommend import recommend_router
-from user import user_router
-
-load_dotenv()
+from contextlib import asynccontextmanager
 
 """
 실행에 필요한 라우터 모듈 임포트
 라우터란 SpringBoot의 Controller와 유사한 개념
 """
+from crawl import crawl_router
+from recommend import recommend_router
+from user import user_router
+from utils.warm_up import warm_up
+
+load_dotenv()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await warm_up()
+    yield
 
 
 """
@@ -44,6 +51,7 @@ app = FastAPI(
     root_path=os.environ.get("API_ROOT_PREFIX"),
     openapi_version="3.1.0",
     debug=True,
+    lifespan=lifespan,
 )
 
 """

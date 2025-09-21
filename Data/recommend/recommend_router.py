@@ -1,6 +1,6 @@
+from datetime import datetime
 from typing import Optional
 from recommend.recommend_service import (
-    build_vectors,
     get_popular_products,
     get_recommendations,
 )
@@ -44,17 +44,3 @@ async def recommend(
         "message": "Recommend successfully",
         "result": recommendations,
     }
-
-
-# 벡터 관리 API들
-@router.post("/vectors/build", status_code=status.HTTP_201_CREATED)
-def create_recommendation_vectors():
-    result = build_vectors()
-
-    if result:
-        return {"status": status.HTTP_201_CREATED, "message": "벡터 생성 완료"}
-    else:
-        return {
-            "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
-            "message": "벡터 생성 실패",
-        }

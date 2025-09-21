@@ -5,8 +5,9 @@ from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
 from dotenv import load_dotenv
+from starlette import status
 
-from user.user_service import create_user_profile_vector_logic
+from user.user_service import create_user_session
 
 load_dotenv()
 
@@ -21,14 +22,13 @@ class UserAction(BaseModel):
     timestamp: datetime
     actionType: str
     productId: Optional[str] = None
-    searchTerm: Optional[str] = None
 
 
 @router.post("/save")
 def save_user_profile_vector(actions: List[UserAction]):
     try:
-        result = create_user_profile_vector_logic(actions)
-        return result
+        result = create_user_session(actions)
+        return {"status": status.HTTP_200_OK, "result": result}
     except Exception as e:
         # 예외 처리
         raise HTTPException(status_code=500, detail=str(e))
