@@ -1,6 +1,5 @@
 package com.busantong.onwear.api.tryon.service;
 
-import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -27,7 +26,6 @@ public class TryOnserviceImpl implements TryOnService {
 	private final MannequinRepository mannequinRepository;
 	private final ProductService productService;
 	private final AiModelClient aiModelClient;
-	private final MongoTemplate mongoTemplate;
 
 	@Override
 	public TryOnResponseDto createTryOnImage(CustomUserDetails userDetails, TryOnRequestDto requestDto) {
