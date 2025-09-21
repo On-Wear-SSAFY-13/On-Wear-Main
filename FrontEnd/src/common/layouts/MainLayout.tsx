@@ -1,17 +1,34 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
+import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import MainMenu from '@/common/navbar/MainMenu'
+import SearchModal from '@/features/search/pages/SearchModal'
 
 export default function MainLayout() {
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false)
+
+  const handleSearchClick = () => {
+    setIsSearchModalOpen(true)
+  }
+
+  const handleSearchModalClose = () => {
+    setIsSearchModalOpen(false)
+  }
+
   return (
     <main css={pageStyle}>
       <aside css={sidebarStyle}>
-        <MainMenu />
+        <MainMenu onSearchClick={handleSearchClick} />
       </aside>
       <div css={contentContainerStyle}>
         <Outlet />
       </div>
+
+      <SearchModal
+        isOpen={isSearchModalOpen}
+        onClose={handleSearchModalClose}
+      />
     </main>
   )
 }

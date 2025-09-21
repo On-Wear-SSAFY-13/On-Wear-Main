@@ -57,15 +57,15 @@ export default function CategorySection({
 }
 
 const sectionStyle = css`
-  margin-bottom: 80px; /* 카테고리 섹션 간 간격 증가 */
-  padding: 30px 0; /* 상하 패딩 증가 */
+  margin-bottom: 60px; /* 카테고리 섹션 간 간격 증가 */
+  padding: 10px 0; /* 상하 패딩 증가 */
 `
 
 const categoryNameStyle = css`
   font-size: 20px;
   font-weight: 600;
   color: #333;
-  margin: 50px 0 20px 0; /* 상단 여백 40px 추가 */
+  margin: 0px 0 20px 0;
   text-align: center;
   position: relative;
 

@@ -1,18 +1,19 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
-import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import Logo from '@/common/navbar/Logo'
 import Google from '@/common/assets/Google__G__logo.svg'
 import { useAuthStore, startGoogleLogin } from '@/common/auth'
-import SearchModal from '@/features/search/pages/SearchModal'
 import { Search, Crown, Target, Shirt } from 'lucide-react'
 
-export default function MainMenu() {
+interface MainMenuProps {
+  onSearchClick: () => void
+}
+
+export default function MainMenu({ onSearchClick }: MainMenuProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const { isLoggedIn, logout: storeLogout } = useAuthStore()
-  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false)
 
   const isActive = (path: string) => {
     const currentPath = location.pathname.toLowerCase()
@@ -21,14 +22,6 @@ export default function MainMenu() {
       currentPath.startsWith(checkPath) ||
       (checkPath === '/hotitems' && currentPath === '/')
     )
-  }
-
-  const handleSearchClick = () => {
-    setIsSearchModalOpen(true)
-  }
-
-  const handleSearchModalClose = () => {
-    setIsSearchModalOpen(false)
   }
 
   return (
@@ -43,7 +36,7 @@ export default function MainMenu() {
             menuItemStyle,
             location.pathname === '/search' && activeMenuItemStyle,
           ]}
-          onClick={handleSearchClick}
+          onClick={onSearchClick}
         >
           <Search />
         </button>
@@ -96,11 +89,6 @@ export default function MainMenu() {
           </button>
         )}
       </div>
-
-      <SearchModal
-        isOpen={isSearchModalOpen}
-        onClose={handleSearchModalClose}
-      />
     </nav>
   )
 }

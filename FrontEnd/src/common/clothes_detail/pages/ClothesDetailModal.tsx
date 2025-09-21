@@ -13,6 +13,15 @@ import {
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 import { useAuthStore } from '@/common/auth'
 import NeedLoginToast from '@/common/components/NeedLoginToast'
+import { sendUserMetrics } from '@/common/clothes_detail/apis/clothesDetailApi'
+
+type LikeActionLog = {
+  userId: number
+  timestamp: string
+  actionType: 'like' | 'unlike'
+  productId: string | null
+  searchTerm: string | null
+}
 
 type ClothesDetailModalProps = {
   open: boolean
@@ -28,7 +37,7 @@ export default function ClothesDetailModal({
   onLikeChange,
 }: ClothesDetailModalProps) {
   const navigate = useNavigate()
-  const { isLoggedIn } = useAuthStore()
+  const { isLoggedIn, member } = useAuthStore()
   const [productDetail, setProductDetail] = useState<ClothesData | null>(null)
   const [isLiked, setIsLiked] = useState(false)
   const [isDetailLoading, setIsDetailLoading] = useState(false)
@@ -115,6 +124,51 @@ export default function ClothesDetailModal({
         if (onLikeChange) {
           onLikeChange(data.productId, !isLiked)
         }
+
+        // 세션 스토리지에 찜하기 로그 저장 (메인페이지/핫아이템 패턴)
+        const existingLogs: LikeActionLog[] = JSON.parse(
+          sessionStorage.getItem('liked_products') || '[]',
+        )
+
+        // 해당 상품이 이미 찜 목록에 있는지 확인
+        const isAlreadyLiked = existingLogs.some(
+          (log) => log.productId === data.productId,
+        )
+
+        const newLog: LikeActionLog = {
+          userId: member?.memberId || 0,
+          timestamp: new Date().toISOString(),
+          actionType: isAlreadyLiked ? 'unlike' : 'like',
+          productId: data.productId,
+          searchTerm: null, // 상세 모달에서는 검색어 정보 없음
+        }
+
+        // filter로 새로운 배열 반환하기 때문에 사용
+        let updatedLogs: LikeActionLog[]
+
+        if (!isAlreadyLiked) {
+          // 찜하기: 로그 추가
+          updatedLogs = [...existingLogs, newLog]
+        } else {
+          // 찜 취소: 해당 상품 로그 제거
+          updatedLogs = existingLogs.filter(
+            (log) => log.productId !== data.productId,
+          )
+        }
+
+        // 로그를 세션 스토리지에 저장
+        sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
+
+        // 찜한 상품이 5개 이상이면 서버에 저장
+        if (updatedLogs.length >= 5) {
+          try {
+            await sendUserMetrics(updatedLogs)
+            // 저장 후 세션 스토리지 비우기 등 추가 로직
+            sessionStorage.removeItem('liked_products')
+          } catch (error) {
+            console.error('서버 저장 중 오류 발생:', error)
+          }
+        }
       }
     } catch (err) {
       console.error('찜하기 토글 실패:', err)
@@ -192,7 +246,9 @@ const backdropStyle = css`
   inset: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   justify-content: center;
   align-items: center;

@@ -1,31 +1,45 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import styled from '@emotion/styled'
 import PopularSearchList from '@/features/search/components/PopularSearchList'
 import RecommSearchList from '@/features/search/components/RecommSearchList'
-import PriceFilter from '@/features/search/components/PriceFilter'
-import SortFilter, {
-  type SortOption,
-} from '@/features/search/components/SortFilter'
-import ProductCard from '@/common/components/ProductCard'
+import SearchHeader from '@/features/search/components/SearchHeader'
+import FilterSection from '@/features/search/components/FilterSection'
+import ActiveFilters from '@/features/search/components/ActiveFilters'
+import ProductGrid from '@/features/search/components/ProductGrid'
+import { SectionTitle } from '@/features/search/components/SearchItemStyles'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
 import {
   searchProducts,
   getSearchHistory,
   deleteSearchHistory,
   convertSearchProductToProduct,
+  toggleProductLike,
+  getWishlist,
   type SearchProduct,
 } from '@/features/search/apis/searchApi'
+import { sendUserMetrics } from '@/features/search/apis/searchApi'
+import { type SortOption } from '@/features/search/components/SortFilter'
+import { useAuthStore } from '@/common/auth'
+
+type LikeActionLog = {
+  userId: number
+  timestamp: string
+  actionType: 'like' | 'unlike'
+  productId: string | null
+  searchTerm: string | null
+}
 
 export default function SearchResultPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const [activeFilter, setActiveFilter] = useState<'price' | 'sort' | null>(
-    null,
-  )
+  const { isLoggedIn, member } = useAuthStore()
   const [priceRanges, setPriceRanges] = useState<
     { min: number; max: number }[]
   >([])
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([])
+  const [selectedStyles, setSelectedStyles] = useState<string[]>([])
+  const [wishlistOnly, setWishlistOnly] = useState(false)
   const [sortOption, setSortOption] = useState<SortOption | null>(null)
   const [isSearchExpanded, setIsSearchExpanded] = useState(false)
   const [searchValue, setSearchValue] = useState('')
@@ -36,9 +50,13 @@ export default function SearchResultPage() {
   const [products, setProducts] = useState<SearchProduct[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [totalElements, setTotalElements] = useState(0)
   const [currentPage, setCurrentPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
+  const [totalElements, setTotalElements] = useState(0)
+
+  // 찜한 상품 관리 (핫아이템 패턴)
+  const [likedProductIds, setLikedProductIds] = useState<Set<string>>(new Set())
+  const [likedProductsLoaded, setLikedProductsLoaded] = useState(false)
 
   // 모달 관련 상태
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -48,74 +66,147 @@ export default function SearchResultPage() {
 
   const query = searchParams.get('q') || ''
 
-  // 검색 API 호출
-  const fetchSearchResults = async (
-    keyword: string,
-    page: number = 0,
-    reset: boolean = true,
-  ) => {
-    if (!keyword.trim()) {
-      setError('검색어를 입력해주세요.')
-      return
+  // 검색 결과에서 브랜드와 스타일 추출
+  const availableBrands = Array.from(
+    new Set(products.map((product) => product.productBrand).filter(Boolean)),
+  ).sort()
+
+  const availableStyles = Array.from(
+    new Set(
+      products.flatMap((product) => product.styleList || []).filter(Boolean),
+    ),
+  ).sort()
+
+  // 필터링된 상품 계산
+  const filteredProducts = products.filter((product) => {
+    // 가격 필터
+    if (priceRanges.length > 0) {
+      const productPrice = product.productPrice
+      const isInPriceRange = priceRanges.some(
+        (range) => productPrice >= range.min && productPrice <= range.max,
+      )
+      if (!isInPriceRange) return false
     }
 
-    setLoading(true)
-    setError(null)
+    // 브랜드 필터
+    if (selectedBrands.length > 0) {
+      if (!selectedBrands.includes(product.productBrand)) return false
+    }
 
-    try {
-      const response = await searchProducts({
-        keyword: keyword.trim(),
-        page,
-        size: 20,
-      })
+    // 스타일 필터
+    if (selectedStyles.length > 0) {
+      const productStyles = product.styleList || []
+      const hasMatchingStyle = selectedStyles.some((style) =>
+        productStyles.includes(style),
+      )
+      if (!hasMatchingStyle) return false
+    }
 
-      if (response.success) {
-        const newProducts = response.data.content
-        setTotalElements(response.data.totalElements)
-        setHasMore(!response.data.last)
-        setCurrentPage(page)
+    // 찜여부 필터
+    if (wishlistOnly && !product.isLiked) return false
 
-        if (reset) {
-          setProducts(newProducts)
+    return true
+  })
+
+  // 정렬된 상품 계산
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    if (!sortOption) return 0
+
+    switch (sortOption) {
+      case 'name-asc':
+        return a.productName.localeCompare(b.productName)
+      case 'name-desc':
+        return b.productName.localeCompare(a.productName)
+      case 'price-high':
+        return b.productPrice - a.productPrice
+      case 'price-low':
+        return a.productPrice - b.productPrice
+      default:
+        return 0
+    }
+  })
+
+  // 검색 API 호출
+  const fetchSearchResults = useCallback(
+    async (keyword: string, page: number = 0, reset: boolean = true) => {
+      if (!keyword.trim()) {
+        setError('검색어를 입력해주세요.')
+        return
+      }
+
+      setLoading(true)
+      setError(null)
+
+      try {
+        const response = await searchProducts({
+          keyword: keyword.trim(),
+          page,
+          size: 20,
+        })
+
+        if (response.success) {
+          const newProducts = response.data.content
+          setHasMore(!response.data.last)
+          setCurrentPage(page)
+
+          // 총 검색 결과 수 저장 (첫 페이지에서만)
+          if (reset) {
+            setTotalElements(response.data.totalElements)
+          }
+
+          // 찜 상태 적용 (현재 likedProductIds 상태 사용)
+          setProducts((prevProducts) => {
+            const productsWithLikedStatus = newProducts.map(
+              (product: SearchProduct) => ({
+                ...product,
+                isLiked: likedProductIds.has(product.productId),
+              }),
+            )
+
+            if (reset) {
+              return productsWithLikedStatus
+            } else {
+              return [...prevProducts, ...productsWithLikedStatus]
+            }
+          })
+
+          // 검색 결과가 없어도 에러가 아님
+          setError(null)
         } else {
-          setProducts((prev) => [...prev, ...newProducts])
+          setError(response.message || '검색에 실패했습니다.')
+        }
+      } catch (err: unknown) {
+        console.error('Search error:', err)
+        const error = err as {
+          response?: { data?: { code?: number } }
+          message?: string
+          code?: string
         }
 
-        // 검색 결과가 없어도 에러가 아님
-        setError(null)
-      } else {
-        setError(response.message || '검색에 실패했습니다.')
+        if (error.response?.data?.code === -10400) {
+          setError('검색어를 입력해주세요.')
+        } else if (error.response?.data?.code === -10606) {
+          // 검색 결과가 없는 것은 에러가 아님 - 빈 결과로 처리
+          setProducts([])
+          setHasMore(false)
+          setTotalElements(0)
+          setError(null)
+        } else if (
+          error.code === 'ERR_NETWORK' ||
+          error.message?.includes('Network Error')
+        ) {
+          setError('네트워크 연결을 확인해주세요.')
+        } else if (error.message?.includes('CORS')) {
+          setError('서버 연결에 문제가 있습니다. 잠시 후 다시 시도해주세요.')
+        } else {
+          setError('검색 중 오류가 발생했습니다.')
+        }
+      } finally {
+        setLoading(false)
       }
-    } catch (err: unknown) {
-      console.error('Search error:', err)
-      const error = err as {
-        response?: { data?: { code?: number } }
-        message?: string
-        code?: string
-      }
-
-      if (error.response?.data?.code === -10400) {
-        setError('검색어를 입력해주세요.')
-      } else if (error.response?.data?.code === -10606) {
-        // 검색 결과가 없는 것은 에러가 아님 - 빈 결과로 처리
-        setProducts([])
-        setTotalElements(0)
-        setHasMore(false)
-        setError(null)
-      } else if (
-        error.code === 'ERR_NETWORK' ||
-        error.message?.includes('Network Error')
-      ) {
-        setError('네트워크 연결을 확인해주세요.')
-      } else if (error.message?.includes('CORS')) {
-        setError('서버 연결에 문제가 있습니다. 잠시 후 다시 시도해주세요.')
-      } else {
-        setError('검색 중 오류가 발생했습니다.')
-      }
-    } finally {
-      setLoading(false)
-    }
-  }
+    },
+    [likedProductIds],
+  )
 
   // 검색 기록 조회
   const fetchSearchHistory = async () => {
@@ -133,15 +224,51 @@ export default function SearchResultPage() {
   useEffect(() => {
     setSearchValue(query)
 
-    // 검색어가 있으면 검색 실행
-    if (query.trim()) {
+    // 검색어가 있고 찜한 상품 목록이 로드된 후에만 검색 실행
+    if (query.trim() && likedProductsLoaded) {
       fetchSearchResults(query, 0, true)
-    } else {
+    } else if (!query.trim()) {
       setProducts([])
       setError(null)
-      setTotalElements(0)
     }
-  }, [query])
+  }, [query, likedProductsLoaded]) // fetchSearchResults dependency 제거
+
+  // 찜한 상품 목록 초기 로드 (핫아이템 패턴)
+  useEffect(() => {
+    const fetchLikedProducts = async () => {
+      if (!isLoggedIn) {
+        setLikedProductIds(new Set())
+        setLikedProductsLoaded(true)
+        return
+      }
+
+      try {
+        const response = await getWishlist()
+        // API 응답 구조: response.data.data (중첩된 구조)
+        if (
+          response.data &&
+          response.data.data &&
+          Array.isArray(response.data.data)
+        ) {
+          const likedIds = new Set<string>(
+            response.data.data.map(
+              (item: { productId: string }) => item.productId,
+            ),
+          )
+          setLikedProductIds(likedIds)
+        } else {
+          setLikedProductIds(new Set())
+        }
+        setLikedProductsLoaded(true)
+      } catch (err) {
+        console.error('Failed to fetch liked products:', err)
+        setLikedProductIds(new Set())
+        setLikedProductsLoaded(true)
+      }
+    }
+
+    fetchLikedProducts()
+  }, [isLoggedIn])
 
   useEffect(() => {
     // 컴포넌트 마운트 시 검색 기록 조회
@@ -236,21 +363,98 @@ export default function SearchResultPage() {
     setSelectedProduct(null)
   }
 
-  // 찜하기 토글 핸들러
-  const handleToggleLike = (productId: string) => {
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.productId === productId ? { ...p, isLiked: !p.isLiked } : p,
-      ),
-    )
+  // 찜하기 토글 핸들러 (메인페이지/핫아이템 패턴)
+  const handleToggleLike = async (productId: string) => {
+    if (!isLoggedIn) {
+      navigate('/login')
+      return
+    }
+
+    try {
+      const response = await toggleProductLike(productId)
+      if (response.status === 200) {
+        // 찜한 상품 목록 업데이트
+        setLikedProductIds((prev) => {
+          const newSet = new Set(prev)
+          if (newSet.has(productId)) {
+            newSet.delete(productId)
+          } else {
+            newSet.add(productId)
+          }
+          return newSet
+        })
+
+        // 상품 목록에서 하트 상태 업데이트
+        setProducts((prev) =>
+          prev.map((p) =>
+            p.productId === productId ? { ...p, isLiked: !p.isLiked } : p,
+          ),
+        )
+      }
+
+      // 세션 스토리지에 찜하기 로그 저장 (메인페이지/핫아이템 패턴)
+      const existingLogs: LikeActionLog[] = JSON.parse(
+        sessionStorage.getItem('liked_products') || '[]',
+      )
+
+      // 해당 상품이 이미 찜 목록에 있는지 확인
+      const isAlreadyLiked = existingLogs.some(
+        (log) => log.productId === productId,
+      )
+
+      const newLog: LikeActionLog = {
+        userId: member?.memberId || 0,
+        timestamp: new Date().toISOString(),
+        actionType: isAlreadyLiked ? 'unlike' : 'like',
+        productId: productId,
+        searchTerm: query, // 검색어를 searchTerm으로 저장
+      }
+
+      // filter로 새로운 배열 반환하기 때문에 사용
+      let updatedLogs: LikeActionLog[]
+
+      if (!isAlreadyLiked) {
+        // 찜하기: 로그 추가
+        updatedLogs = [...existingLogs, newLog]
+      } else {
+        // 찜 취소: 해당 상품 로그 제거
+        updatedLogs = existingLogs.filter((log) => log.productId !== productId)
+      }
+
+      // 로그를 세션 스토리지에 저장
+      sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
+
+      // 찜한 상품이 5개 이상이면 서버에 저장
+      if (updatedLogs.length >= 5) {
+        try {
+          await sendUserMetrics(updatedLogs)
+          // 저장 후 세션 스토리지 비우기 등 추가 로직
+          sessionStorage.removeItem('liked_products')
+        } catch (error) {
+          console.error('서버 저장 중 오류 발생:', error)
+        }
+      }
+    } catch (error) {
+      console.error('Failed to toggle wishlist:', error)
+    }
   }
 
-  // 모달에서 찜하기 변경 핸들러
+  // 모달에서 찜하기 변경 핸들러 (핫아이템 패턴)
   const handleModalLikeChange = (productId: string, isLiked: boolean) => {
+    // 찜한 상품 목록 업데이트
+    setLikedProductIds((prev) => {
+      const newSet = new Set(prev)
+      if (isLiked) {
+        newSet.add(productId)
+      } else {
+        newSet.delete(productId)
+      }
+      return newSet
+    })
+
+    // 상품 목록에서 하트 상태 업데이트
     setProducts((prev) =>
-      prev.map((p) =>
-        p.productId === productId ? { ...p, isLiked: isLiked } : p,
-      ),
+      prev.map((p) => (p.productId === productId ? { ...p, isLiked } : p)),
     )
   }
 
@@ -259,6 +463,30 @@ export default function SearchResultPage() {
     if (hasMore && !loading) {
       fetchSearchResults(query, currentPage + 1, false)
     }
+  }
+
+  // 필터 핸들러들
+  const handleRemovePriceRange = (index: number) => {
+    const newRanges = priceRanges.filter((_, i) => i !== index)
+    setPriceRanges(newRanges)
+  }
+
+  const handleRemoveBrand = (index: number) => {
+    const newBrands = selectedBrands.filter((_, i) => i !== index)
+    setSelectedBrands(newBrands)
+  }
+
+  const handleRemoveStyle = (index: number) => {
+    const newStyles = selectedStyles.filter((_, i) => i !== index)
+    setSelectedStyles(newStyles)
+  }
+
+  const handleRemoveWishlist = () => {
+    setWishlistOnly(false)
+  }
+
+  const handleRemoveSort = () => {
+    setSortOption(null)
   }
 
   // 검색어 지우기 핸들러
@@ -324,120 +552,48 @@ export default function SearchResultPage() {
       </SearchBar>
 
       {/* 검색 결과 헤더 */}
-      <SearchHeader>
-        <SearchTitle>
-          "{query}" 검색 결과 ({totalElements}개)
-        </SearchTitle>
-      </SearchHeader>
+      <SearchHeader query={query} resultCount={totalElements} />
 
-      {/* 필터 탭 */}
-      <FilterTabs>
-        <FilterTab
-          isActive={activeFilter === 'price'}
-          onClick={() =>
-            setActiveFilter(activeFilter === 'price' ? null : 'price')
-          }
-        >
-          가격별
-        </FilterTab>
-        <FilterTab
-          isActive={activeFilter === 'sort'}
-          onClick={() =>
-            setActiveFilter(activeFilter === 'sort' ? null : 'sort')
-          }
-        >
-          정렬
-        </FilterTab>
-      </FilterTabs>
-
-      {/* 가격 필터 */}
-      {activeFilter === 'price' && (
-        <PriceFilter onPriceRangesChange={handlePriceRangesChange} />
-      )}
-
-      {/* 정렬 필터 */}
-      {activeFilter === 'sort' && (
-        <SortFilter onSortChange={handleSortChange} />
-      )}
+      {/* 필터 섹션 */}
+      <FilterSection
+        priceRanges={priceRanges}
+        onPriceRangesChange={handlePriceRangesChange}
+        selectedBrands={selectedBrands}
+        onBrandsChange={setSelectedBrands}
+        selectedStyles={selectedStyles}
+        onStylesChange={setSelectedStyles}
+        wishlistOnly={wishlistOnly}
+        onWishlistChange={setWishlistOnly}
+        sortOption={sortOption}
+        onSortChange={handleSortChange}
+        availableBrands={availableBrands}
+        availableStyles={availableStyles}
+      />
 
       {/* 현재 적용된 필터 표시 */}
-      {(priceRanges.length > 0 || sortOption) && (
-        <ActiveFilters>
-          <FilterLabel>적용된 필터:</FilterLabel>
-          <FilterTags>
-            {priceRanges.map((range, index) => (
-              <FilterTag key={`price-${index}`}>
-                가격: {range.min.toLocaleString()}~{range.max.toLocaleString()}
-                원
-                <RemoveFilterButton
-                  onClick={() => {
-                    const newRanges = priceRanges.filter((_, i) => i !== index)
-                    setPriceRanges(newRanges)
-                    handlePriceRangesChange(newRanges)
-                  }}
-                >
-                  ×
-                </RemoveFilterButton>
-              </FilterTag>
-            ))}
-            {sortOption && (
-              <FilterTag>
-                정렬:{' '}
-                {(sortOption === 'name-asc' && '이름순 (가나다)') ||
-                  (sortOption === 'name-desc' && '이름순 (하파타)') ||
-                  (sortOption === 'price-high' && '고가순') ||
-                  (sortOption === 'price-low' && '저가순')}
-                <RemoveFilterButton
-                  onClick={() => {
-                    setSortOption(null)
-                    handleSortChange(null)
-                  }}
-                >
-                  ×
-                </RemoveFilterButton>
-              </FilterTag>
-            )}
-          </FilterTags>
-        </ActiveFilters>
-      )}
+      <ActiveFilters
+        priceRanges={priceRanges}
+        selectedBrands={selectedBrands}
+        selectedStyles={selectedStyles}
+        wishlistOnly={wishlistOnly}
+        sortOption={sortOption}
+        onRemovePriceRange={handleRemovePriceRange}
+        onRemoveBrand={handleRemoveBrand}
+        onRemoveStyle={handleRemoveStyle}
+        onRemoveWishlist={handleRemoveWishlist}
+        onRemoveSort={handleRemoveSort}
+      />
 
       {/* 검색 결과 */}
-      {loading && products.length === 0 ? (
-        <LoadingContainer>
-          <LoadingText>검색 중...</LoadingText>
-        </LoadingContainer>
-      ) : error ? (
-        <ErrorContainer>
-          <ErrorTitle>검색 오류</ErrorTitle>
-          <ErrorText>{error}</ErrorText>
-        </ErrorContainer>
-      ) : products.length === 0 ? (
-        <NoResults>
-          <NoResultsTitle>검색 결과가 없습니다</NoResultsTitle>
-          <NoResultsText>다른 검색어로 시도해보세요</NoResultsText>
-        </NoResults>
-      ) : (
-        <>
-          <ProductGrid>
-            {products.map((product) => (
-              <ProductCard
-                key={product.productId}
-                product={convertSearchProductToProduct(product)}
-                onClick={handleProductClick}
-                onToggleLike={handleToggleLike}
-              />
-            ))}
-          </ProductGrid>
-
-          {hasMore && (
-            <LoadMoreContainer>
-              <LoadMoreButton onClick={handleLoadMore} disabled={loading}>
-                {loading ? '로딩 중...' : '더보기'}
-              </LoadMoreButton>
-            </LoadMoreContainer>
-          )}
-        </>
-      )}
+      <ProductGrid
+        products={sortedProducts}
+        loading={loading}
+        error={error}
+        hasMore={hasMore}
+        onProductClick={handleProductClick}
+        onToggleLike={handleToggleLike}
+        onLoadMore={handleLoadMore}
+      />
 
       {/* 상품 상세 모달 */}
       {selectedProduct && (
@@ -531,13 +687,6 @@ const SearchDropdown = styled.div`
   padding: 20px;
 `
 
-const SectionTitle = styled.h3`
-  font-size: 14px;
-  font-weight: 600;
-  color: #333;
-  margin: 0 0 12px 0;
-`
-
 const RecentSearches = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -599,175 +748,4 @@ const TwoColumnLayout = styled.div`
 const Column = styled.div`
   display: flex;
   flex-direction: column;
-`
-
-const SearchHeader = styled.div`
-  margin-bottom: 30px;
-  text-align: center;
-`
-
-const SearchTitle = styled.h1`
-  font-size: 24px;
-  font-weight: 600;
-  color: #333;
-  margin: 0;
-`
-
-const FilterTabs = styled.div`
-  display: flex;
-  gap: 20px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid #e9ecef;
-`
-
-const FilterTab = styled.button<{ isActive: boolean }>`
-  padding: 12px 0;
-  border: none;
-  background: none;
-  font-size: 16px;
-  font-weight: 500;
-  color: ${(props) => (props.isActive ? '#007bff' : '#666')};
-  cursor: pointer;
-  border-bottom: 2px solid
-    ${(props) => (props.isActive ? '#007bff' : 'transparent')};
-  transition: all 0.2s ease;
-
-  &:hover {
-    color: #007bff;
-  }
-`
-
-const ActiveFilters = styled.div`
-  margin-bottom: 20px;
-  padding: 16px;
-  background: #f8f9fa;
-  border: 1px solid #e9ecef;
-  border-radius: 8px;
-`
-
-const FilterLabel = styled.span`
-  font-size: 14px;
-  font-weight: 600;
-  color: #495057;
-  margin-bottom: 8px;
-  display: block;
-`
-
-const FilterTags = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`
-
-const FilterTag = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: #6c757d;
-  color: white;
-  border-radius: 16px;
-  font-size: 14px;
-  font-weight: 500;
-`
-
-const RemoveFilterButton = styled.button`
-  background: none;
-  border: none;
-  color: white;
-  cursor: pointer;
-  font-size: 16px;
-  line-height: 1;
-  padding: 0;
-  width: 16px;
-  height: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  transition: background-color 0.2s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.2);
-  }
-`
-
-const NoResults = styled.div`
-  text-align: center;
-  padding: 60px 20px;
-`
-
-const NoResultsTitle = styled.h2`
-  font-size: 20px;
-  font-weight: 600;
-  color: #333;
-  margin: 0 0 10px 0;
-`
-
-const NoResultsText = styled.p`
-  font-size: 16px;
-  color: #666;
-  margin: 0;
-`
-
-const LoadingContainer = styled.div`
-  text-align: center;
-  padding: 60px 20px;
-`
-
-const LoadingText = styled.p`
-  font-size: 16px;
-  color: #666;
-  margin: 0;
-`
-
-const ErrorContainer = styled.div`
-  text-align: center;
-  padding: 60px 20px;
-`
-
-const ErrorTitle = styled.h2`
-  font-size: 20px;
-  font-weight: 600;
-  color: #dc3545;
-  margin: 0 0 10px 0;
-`
-
-const ErrorText = styled.p`
-  font-size: 16px;
-  color: #666;
-  margin: 0;
-`
-
-const ProductGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 20px;
-  margin-bottom: 40px;
-`
-
-const LoadMoreContainer = styled.div`
-  text-align: center;
-  margin-bottom: 40px;
-`
-
-const LoadMoreButton = styled.button`
-  padding: 12px 24px;
-  background: #007bff;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: #0056b3;
-  }
-
-  &:disabled {
-    background: #6c757d;
-    cursor: not-allowed;
-  }
 `

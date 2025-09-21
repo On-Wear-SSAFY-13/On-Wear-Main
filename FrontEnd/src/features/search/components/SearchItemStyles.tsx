@@ -95,3 +95,11 @@ export const RetryButton = styled.button`
     background: #0056b3;
   }
 `
+
+// 공통 섹션 타이틀 스타일
+export const SectionTitle = styled.h3`
+  font-size: 14px;
+  font-weight: 500;
+  color: #666;
+  margin: 0 0 8px 0;
+`

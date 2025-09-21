@@ -4,6 +4,7 @@ import styled from '@emotion/styled'
 import PopularSearchList from '@/features/search/components/PopularSearchList'
 import RecommSearchList from '@/features/search/components/RecommSearchList'
 import ProductCard from '@/common/components/ProductCard'
+import { SectionTitle } from '@/features/search/components/SearchItemStyles'
 import {
   searchProducts,
   getSearchHistory,
@@ -105,6 +106,18 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
       if (response.success) {
         setSearchResults(response.data.content)
+
+        // 실시간 검색 후 해당 검색어를 검색 기록에서 삭제
+        // (실시간 검색은 최근 검색어에 저장되지 않도록)
+        try {
+          await deleteSearchHistory(searchTerm)
+        } catch (deleteErr) {
+          // 검색 기록 삭제 실패는 조용히 처리
+          console.warn(
+            'Failed to delete search history for real-time search:',
+            deleteErr,
+          )
+        }
       } else {
         setSearchResults([])
       }
@@ -254,12 +267,14 @@ const ModalOverlay = styled.div`
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   z-index: 1000;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding-top: 100px;
+  padding: 20px;
 `
 
 const ModalContent = styled.div`
@@ -346,13 +361,6 @@ const CloseButton = styled.div`
 
 const ModalBody = styled.div`
   padding: 20px 24px;
-`
-
-const SectionTitle = styled.h3`
-  font-size: 14px;
-  font-weight: 500;
-  color: #666;
-  margin: 0 0 8px 0;
 `
 
 const TwoColumnLayout = styled.div`

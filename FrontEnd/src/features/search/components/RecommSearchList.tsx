@@ -23,13 +23,7 @@ interface RecommSearchListProps {
 
 export default function RecommSearchList({ onSearch }: RecommSearchListProps) {
   // 기본 추천 검색어 (API 실패 시 사용)
-  const defaultSearches = [
-    '봄 코디 추천',
-    '데이트룩',
-    '캐주얼 스타일',
-    '비즈니스 캐주얼',
-    '주말 나들이룩',
-  ]
+  const defaultSearches = ['나이키', '아디다스', '캠프', '빈티지', '힙']
 
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [recommendedSearches, setRecommendedSearches] =
@@ -54,8 +48,8 @@ export default function RecommSearchList({ onSearch }: RecommSearchListProps) {
       )
 
       // API 응답에서 products 배열과 styleTags 추출
-      const products = response.recommended_products || []
-      const styleTags = response.styleTags || []
+      const products = response.result?.recommended_products || []
+      const styleTags = response.result?.styleTags || []
       const keywords = extractSearchKeywords(products, styleTags)
 
       if (keywords.length > 0) {

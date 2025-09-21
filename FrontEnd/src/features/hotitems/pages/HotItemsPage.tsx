@@ -88,30 +88,8 @@ export default function HotItemsPage() {
         const likedIds = new Set(likedProducts.map((item) => item.productId))
         setLikedProductIds(likedIds)
 
-        // 기존 찜한 상품들도 세션 스토리지에 로그로 저장
-        const existingLogs: LikeActionLog[] = JSON.parse(
-          sessionStorage.getItem('liked_products') || '[]',
-        )
-
-        const existingProductIds = new Set(
-          existingLogs.map((log) => log.productId),
-        )
-
-        // 기존 찜한 상품 중 세션에 없는 것들만 추가
-        const newLogs: LikeActionLog[] = likedProducts
-          .filter((item) => !existingProductIds.has(item.productId))
-          .map((item) => ({
-            userId: member?.memberId || 0,
-            timestamp: new Date().toISOString(),
-            actionType: 'like' as const,
-            productId: item.productId,
-            searchTerm: null,
-          }))
-
-        if (newLogs.length > 0) {
-          const updatedLogs = [...existingLogs, ...newLogs]
-          sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
-        }
+        // 메인페이지와 동일하게 초기 로드 시에는 세션스토리지에 저장하지 않음
+        // 찜하기 액션 시에만 세션스토리지에 로그 저장
       } catch (err) {
         console.error('Error fetching liked products:', err)
       }

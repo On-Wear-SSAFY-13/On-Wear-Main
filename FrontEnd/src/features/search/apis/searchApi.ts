@@ -14,12 +14,13 @@ export interface SearchProduct {
 }
 
 // SearchProduct를 Product 타입으로 변환하는 유틸리티 함수
-export const convertSearchProductToProduct = (
-  searchProduct: SearchProduct,
-) => ({
-  ...searchProduct,
-  liked: searchProduct.isLiked, // API 응답의 isLiked를 Product 타입의 liked로 매핑
-})
+export const convertSearchProductToProduct = (searchProduct: SearchProduct) => {
+  const { isLiked, ...rest } = searchProduct
+  return {
+    ...rest,
+    liked: isLiked,
+  }
+}
 
 export interface SearchPageInfo {
   last: boolean
@@ -54,10 +55,11 @@ export const searchProducts = async (
   const { keyword, page = 0, size = 20 } = params
 
   const response = await apiInstance.get('/products/search', {
-    params: {
-      keyword,
-      page,
-      size,
+    params: { keyword, page, size },
+    paramsSerializer: (p) => {
+      return new URLSearchParams(
+        Object.entries(p).map(([k, v]) => [k, String(v)]),
+      ).toString()
     },
   })
 
@@ -86,6 +88,11 @@ export const deleteSearchHistory = async (
 }> => {
   const response = await apiInstance.delete('/search/history', {
     params: { keyword },
+    paramsSerializer: (p) => {
+      return new URLSearchParams(
+        Object.entries(p).map(([k, v]) => [k, String(v)]),
+      ).toString()
+    },
   })
   return response.data
 }
@@ -101,7 +108,7 @@ export const getPopularSearchRank = async (): Promise<{
   return response.data
 }
 
-// 추천 상품에서 검색어 추출하는 타입 정의
+// 추천 상품 타입 정의
 export interface RecommendProduct {
   productId: string
   productName: string
@@ -113,15 +120,22 @@ export interface RecommendProduct {
 }
 
 export interface RecommendResponse {
-  recommended_products: RecommendProduct[]
-  styleTags: Array<[string, number]>
-  pagination: {
-    current_page: number
-    total_pages: number
+  status: number
+  message: string
+  result: {
+    recommended_products: RecommendProduct[]
+    styleTags: Array<[string, number]>
+    pagination: {
+      current_page: number
+      page_size: number
+      total_items: number
+      total_pages: number
+      has_next: boolean
+    }
   }
 }
 
-// 추천 상품 조회 API (검색어 추출용) - recommend 폴더의 fastApi 사용
+// 추천 상품 조회 API (검색어 추출용)
 export const getRecommendedProductsForSearch = async (
   page: number = 0,
   size: number = 5,
@@ -140,7 +154,7 @@ export const getRecommendedProductsForSearch = async (
   return response.data
 }
 
-// 상품명에서 추천 검색어 추출하는 유틸리티 함수
+// 상품명에서 추천 검색어 추출
 export const extractSearchKeywords = (
   products: RecommendProduct[],
   styleTags: Array<[string, number]> = [],
@@ -149,137 +163,136 @@ export const extractSearchKeywords = (
   const styleKeywords = new Set<string>()
   const productKeywords = new Set<string>()
 
-  // products가 undefined이거나 배열이 아닌 경우 빈 배열 반환
-  if (!products || !Array.isArray(products)) {
-    return []
-  }
+  if (!products || !Array.isArray(products)) return []
 
   products.forEach((product) => {
-    // 브랜드명 추가
-    if (product.productBrand && product.productBrand.trim()) {
+    if (product.productBrand?.trim()) {
       brandKeywords.add(product.productBrand.trim())
     }
 
-    // 상품명에서 주요 키워드 추출 (괄호, 대괄호 제거)
     const cleanName = product.productName
-      .replace(/\[.*?\]/g, '') // [8color] 같은 부분 제거
-      .replace(/\(.*?\)/g, '') // (12GG) 같은 부분 제거
+      .replace(/\[.*?\]/g, '')
+      .replace(/\(.*?\)/g, '')
       .trim()
 
-    // 공백으로 분리하여 주요 단어들 추출
-    const words = cleanName.split(/\s+/).filter(
-      (word) =>
-        word.length > 1 && // 1글자 단어 제외
-        !/^\d+$/.test(word) && // 숫자만 있는 단어 제외
-        ![
-          '케이블',
-          '반팔',
-          '긴팔',
-          '니트',
-          '티셔츠',
-          '셔츠',
-          '후드',
-          '자켓',
-          '코트',
-          '바지',
-          '청바지',
-          '스커트',
-          '원피스',
-          '가방',
-          '신발',
-          '스니커즈',
-          '부츠',
-          '샌들',
-          '슬리퍼',
-          '모자',
-          '스카프',
-          '벨트',
-          '시계',
-          '반지',
-          '목걸이',
-          '귀걸이',
-          '팔찌',
-          '안경',
-          '선글라스',
-          '마스크',
-          '장갑',
-          '양말',
-          '속옷',
-          '잠옷',
-          '수영복',
-          '운동복',
-          '정장',
-          '드레스',
-          '한복',
-          '기모',
-          '쭈리',
-          '오버핏',
-          '슬림핏',
-          '레귤러핏',
-          '와이드핏',
-          '스트레이트핏',
-          '테이퍼드핏',
-          '스키니핏',
-          '부츠컷핏',
-          '플레어핏',
-          '벨보텀핏',
-          '하이웨이스트핏',
-          '로우웨이스트핏',
-          '미드웨이스트핏',
-          '크롭핏',
-          '롱핏',
-          '숏핏',
-          '미니핏',
-          '맥시핏',
-          '미디핏',
-        ].includes(word), // 일반적인 의류 용어 제외
-    )
+    const words = cleanName
+      .split(/\s+/)
+      .filter(
+        (word) =>
+          word.length > 1 &&
+          !/^\d+$/.test(word) &&
+          ![
+            '케이블',
+            '반팔',
+            '긴팔',
+            '니트',
+            '티셔츠',
+            '셔츠',
+            '후드',
+            '자켓',
+            '코트',
+            '바지',
+            '청바지',
+            '스커트',
+            '원피스',
+            '가방',
+            '신발',
+            '스니커즈',
+            '부츠',
+            '샌들',
+            '슬리퍼',
+            '모자',
+            '스카프',
+            '벨트',
+            '시계',
+            '반지',
+            '목걸이',
+            '귀걸이',
+            '팔찌',
+            '안경',
+            '선글라스',
+            '마스크',
+            '장갑',
+            '양말',
+            '속옷',
+            '잠옷',
+            '수영복',
+            '운동복',
+            '정장',
+            '드레스',
+            '한복',
+            '기모',
+            '쭈리',
+            '오버핏',
+            '슬림핏',
+            '레귤러핏',
+            '와이드핏',
+            '스트레이트핏',
+            '테이퍼드핏',
+            '스키니핏',
+            '부츠컷핏',
+            '플레어핏',
+            '벨보텀핏',
+            '하이웨이스트핏',
+            '로우웨이스트핏',
+            '미드웨이스트핏',
+            '크롭핏',
+            '롱핏',
+            '숏핏',
+            '미니핏',
+            '맥시핏',
+            '미디핏',
+          ].includes(word),
+      )
 
-    words.forEach((word) => {
-      if (word.length >= 2) {
-        productKeywords.add(word)
-      }
-    })
+    words.forEach((w) => productKeywords.add(w))
 
-    // 스타일 태그도 추가 (styleList가 존재하는 경우에만)
-    if (product.styleList && Array.isArray(product.styleList)) {
-      product.styleList.forEach((style) => {
-        if (style && style.length > 1) {
-          styleKeywords.add(style)
-        }
+    if (Array.isArray(product.styleList)) {
+      product.styleList.forEach((s) => {
+        if (s && s.length > 1) styleKeywords.add(s)
       })
     }
   })
 
-  // API에서 받은 styleTags도 추가
   styleTags.forEach(([tag]) => {
-    if (tag && tag.length > 1) {
-      styleKeywords.add(tag)
-    }
+    if (tag && tag.length > 1) styleKeywords.add(tag)
   })
 
-  // 고정 비율로 선택: 브랜드명 1개, 스타일 태그 2개, 상품명 2개
   const result: string[] = []
+  const sortedBrands = [...brandKeywords].sort((a, b) => a.length - b.length)
+  if (sortedBrands.length > 0) result.push(sortedBrands[0])
 
-  // 1순위: 브랜드명 1개 (길이순)
-  const sortedBrands = Array.from(brandKeywords).sort(
-    (a, b) => a.length - b.length,
+  result.push(
+    ...[...styleKeywords].sort((a, b) => a.length - b.length).slice(0, 2),
   )
-  if (sortedBrands.length > 0) {
-    result.push(sortedBrands[0])
-  }
-
-  // 2순위: 스타일 태그 2개 (길이순)
-  const sortedStyles = Array.from(styleKeywords).sort(
-    (a, b) => a.length - b.length,
+  result.push(
+    ...[...productKeywords].sort((a, b) => a.length - b.length).slice(0, 2),
   )
-  result.push(...sortedStyles.slice(0, 2))
-
-  // 3순위: 상품명 키워드 2개 (길이순)
-  const sortedProducts = Array.from(productKeywords).sort(
-    (a, b) => a.length - b.length,
-  )
-  result.push(...sortedProducts.slice(0, 2))
 
   return result
+}
+
+// 찜하기 토글 API (핫아이템과 동일한 패턴)
+export const toggleProductLike = (productId: string) => {
+  return apiInstance.post(`/products/likes/${productId}`)
+}
+
+// 찜 목록 조회 API
+export const getWishlist = async () => {
+  const response = await apiInstance.get('/my/likes')
+  return response
+}
+
+// 사용자 지표 타입 정의
+type UserMetrics = {
+  userId: number
+  timestamp: string
+  actionType: string
+  productId: string | null
+  searchTerm: string | null
+}
+
+// 사용자 지표 전송 API
+export const sendUserMetrics = (data: UserMetrics[]) => {
+  return fastApi.post('/user/save', data)
 }
