@@ -28,4 +28,7 @@ public interface ProductService {
 	// 상품 검색
 	Page<ProductDetailResponseDto> searchProducts(CustomUserDetails userDetails, String keyword, Pageable pageable);
 
+	// description 조회
+	String getProductDescription(String productId);
+
 }
