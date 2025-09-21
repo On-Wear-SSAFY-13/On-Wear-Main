@@ -237,4 +237,17 @@ public class ProductServiceImpl implements ProductService {
 			new ProductDetailResponseDto(product, likedProductIds.contains(product.getId()))
 		);
 	}
+
+	@Override
+	public String getProductDescription(String productId) {
+		if (!StringUtils.hasText(productId)) {
+			return null;
+		}
+		Query query = new Query(Criteria.where("id").is(productId));
+		Product product = mongoTemplate.findOne(query, Product.class, "products");
+		if (product != null) {
+			return product.getDescription();
+		}
+		return null;
+	}
 }
