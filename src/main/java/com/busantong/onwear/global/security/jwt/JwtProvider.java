@@ -63,7 +63,7 @@ public class JwtProvider {
 
 		return Jwts.builder()
 			.subject(member.getEmail())
-			.id(String.valueOf(member.getId()))
+			.claim("memberId", member.getId())
 			.claim("role", "ROLE_USER")
 			.issuedAt(now)
 			.expiration(expiryDate)
