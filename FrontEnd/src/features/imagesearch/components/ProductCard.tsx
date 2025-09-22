@@ -18,13 +18,9 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
   return (
     <div css={cardStyle} onClick={onClick}>
       <div css={imageContainerStyle}>
-        <img 
-          src={product.image} 
-          alt={product.name}
-          css={imageStyle}
-        />
+        <img src={product.image} alt={product.name} css={imageStyle} />
       </div>
-      
+
       <div css={infoContainerStyle}>
         <div css={brandStyle}>{product.brand}</div>
         <div css={nameStyle}>{product.name}</div>

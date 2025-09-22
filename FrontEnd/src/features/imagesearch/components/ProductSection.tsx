@@ -9,10 +9,10 @@ type ProductSectionProps = {
   onProductClick: (productId: string) => void
 }
 
-export default function ProductSection({ 
-  title, 
+export default function ProductSection({
+  title,
   products,
-  onProductClick
+  onProductClick,
 }: ProductSectionProps) {
   return (
     <div css={containerStyle}>
@@ -36,7 +36,7 @@ const containerStyle = css`
   flex: 1;
   overflow: hidden;
   border-right: 1px solid #e9ecef;
-  
+
   &:last-child {
     border-right: none;
   }

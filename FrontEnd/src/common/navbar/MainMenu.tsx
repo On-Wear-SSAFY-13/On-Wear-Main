@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import Logo from '@/common/navbar/Logo'
 import Google from '@/common/assets/Google__G__logo.svg'
 import { useAuthStore, startGoogleLogin } from '@/common/auth'
+import { useToastStore } from '@/common/stores/toastStore'
 import { Search, Crown, Target, Shirt, Camera } from 'lucide-react'
 
 interface MainMenuProps {
@@ -14,6 +15,7 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const { isLoggedIn, logout: storeLogout } = useAuthStore()
+  const { showToast } = useToastStore()
 
   const isActive = (path: string) => {
     const currentPath = location.pathname.toLowerCase()
@@ -34,7 +36,7 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
         <button
           css={[menuItemStyle, isActive('/mypage') && activeMenuItemStyle]}
           onClick={() =>
-            isLoggedIn ? navigate('/mypage') : startGoogleLogin()
+            isLoggedIn ? navigate('/mypage') : showToast('로그인이 필요합니다.')
           }
         >
           <Shirt />
@@ -56,7 +58,10 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
           </span> */}
         </button>
         <button
-          css={[menuItemStyle, isActive('/image-search') && activeMenuItemStyle]}
+          css={[
+            menuItemStyle,
+            isActive('/image-search') && activeMenuItemStyle,
+          ]}
           onClick={() => navigate('/image-search')}
         >
           <Camera />

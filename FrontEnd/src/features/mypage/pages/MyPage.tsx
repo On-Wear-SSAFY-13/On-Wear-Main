@@ -740,6 +740,12 @@ const MyPage = () => {
   const canSave =
     Boolean(selectedItems.upperId || selectedItems.lowerId) && !isSaving
 
+  // 코디 선택 취소 처리
+  const handleCancelClick = () => {
+    setIsSelectionMode(false)
+    setSelectedItems({})
+  }
+
   // 마네킹 선택 핸들러들
   const handleLeftArrow = () => {
     const newIndex =
@@ -1172,6 +1178,15 @@ const MyPage = () => {
               onRightArrow={handleRightArrow}
               onThumbnailClick={handleThumbnailClick}
             />
+            <ActionButtons
+              onUploadClick={handleUploadClick}
+              onDeleteClick={handleDeleteClick}
+              onDownloadClick={handleDownloadClick}
+              isUploading={isUploading}
+              isDeleting={isDeleting}
+              isDownloading={isDownloading}
+              isDefaultMannequin={isDefaultMannequinImage(mannequinImage)}
+            />
             <ResetButton
               onClick={handleResetMannequin}
               title="마네킹 이미지 초기화"
@@ -1179,19 +1194,6 @@ const MyPage = () => {
               <RefreshCw size={20} />
             </ResetButton>
           </ModelViewerContainer>
-          <ActionButtons
-            onUploadClick={handleUploadClick}
-            onDeleteClick={handleDeleteClick}
-            onSaveClick={handleSaveClick}
-            onSelectClick={handleSelectClick}
-            onDownloadClick={handleDownloadClick}
-            isSelectionMode={isSelectionMode}
-            canSave={canSave}
-            isUploading={isUploading}
-            isDeleting={isDeleting}
-            isDownloading={isDownloading}
-            isDefaultMannequin={isDefaultMannequinImage(mannequinImage)}
-          />
         </ModelSection>
 
         <SidePanel>
@@ -1201,6 +1203,11 @@ const MyPage = () => {
             <CategoryTabs
               activeCategory={activeCategory}
               onCategoryClick={handleCategoryClick}
+              isSelectionMode={isSelectionMode}
+              onSelectClick={handleSelectClick}
+              onSaveClick={handleSaveClick}
+              onCancelClick={handleCancelClick}
+              canSave={canSave}
             />
           </TabsContainer>
 
@@ -1276,11 +1283,40 @@ const MyPageContainer = styled.div`
   min-height: 100vh;
   margin: 0;
   padding: 24px;
-  background-color: #ffffff;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 30%, #cbd5e1 100%);
   border: none;
   border-radius: 0;
   overflow: hidden;
   position: relative;
+
+  /* 미묘한 색상 힌트 추가 */
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background:
+      radial-gradient(
+        circle at 20% 80%,
+        rgba(99, 102, 241, 0.03) 0%,
+        transparent 60%
+      ),
+      radial-gradient(
+        circle at 80% 20%,
+        rgba(139, 92, 246, 0.02) 0%,
+        transparent 60%
+      );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 모든 직접 자식들이 배경 위에 표시되도록 */
+  > * {
+    position: relative;
+    z-index: 1;
+  }
 `
 
 const MainContent = styled.div`
@@ -1328,7 +1364,7 @@ const ResetButton = styled.button`
   justify-content: center;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   transition: all 0.2s ease;
-  z-index: 10;
+  z-index: 12;
 
   &:hover {
     background-color: rgba(255, 255, 255, 1);
@@ -1358,26 +1394,33 @@ const SidePanel = styled.div`
   flex: 1;
   display: flex;
   flex-direction: column;
-  background-color: #ffffff;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  border-radius: 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   position: relative;
   min-width: 0;
-  border-left: 1px solid #d0d0d0;
-  padding-left: 24px;
+  padding: 24px;
+  margin-left: 24px;
 
   @media (max-width: 1024px) {
     width: 100%;
-    border-left: none;
-    border-top: 1px solid #d0d0d0;
-    padding-left: 0;
-    padding-top: 24px;
+    margin-left: 0;
     margin-top: 24px;
+    padding: 20px;
+  }
+
+  @media (max-width: 768px) {
+    border-radius: 16px;
+    padding: 16px;
   }
 `
 
 const TabsContainer = styled.div`
   flex-shrink: 0; /* 탭 영역이 줄어들지 않도록 고정 */
   z-index: 10; /* 상품 영역보다 위에 표시 */
-  background-color: #ffffff;
+  background-color: transparent;
   padding-bottom: 8px; /* FHD 호환성을 위해 기본 간격 대폭 축소 */
 
   /* 큰 화면 (height ≥ 1200px) - 4K, 큰 모니터 */

@@ -5,3 +5,4 @@ export { default as CategoryTabs } from '@/features/mypage/components/CategoryTa
 export { default as HybridScrollGrid } from '@/features/mypage/components/HybridScrollGrid'
 export { default as UploadModal } from '@/features/mypage/components/UploadModal'
 export { default as TryOnLoadingModal } from '@/features/mypage/components/TryOnLoadingModal'
+export { default as TutorialTooltip } from '@/features/mypage/components/TutorialTooltip'

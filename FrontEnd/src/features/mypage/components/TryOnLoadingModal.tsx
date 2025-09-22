@@ -82,7 +82,11 @@ const loadingContainerStyle = css`
     -o-transform: rotate(180deg);
     -moz-transform: rotate(180deg);
     -webkit-transform: rotate(180deg);
-    color: #35c4f0;
+    background: linear-gradient(135deg, #274bc9 0%, #3b82f6 50%, #93c5fd 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
 
     &:nth-child(1) {
       animation-delay: 0s;
