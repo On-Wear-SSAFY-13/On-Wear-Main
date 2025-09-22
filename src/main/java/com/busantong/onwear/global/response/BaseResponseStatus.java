@@ -48,7 +48,13 @@ public enum BaseResponseStatus {
 	CATEGORY_DUPLICATE(false, HttpStatus.CONFLICT, -10603, "중복된 카테고리입니다."),
 	PRODUCT_NOT_FOUND(false, HttpStatus.NOT_FOUND, -10604, "존재하지 않는 상품입니다."),
 	WISHLIST_PRODUCT_NOT_FOUND(false, HttpStatus.NOT_FOUND, -10605, "찜 목록에 존재하지 않는 상품입니다."),
-	CANT_SEARCH_PRODUCT(false, HttpStatus.NOT_FOUND, -10606, "검색어에 일치하는 상품이 없습니다.");
+	CANT_SEARCH_PRODUCT(false, HttpStatus.NOT_FOUND, -10606, "검색어에 일치하는 상품이 없습니다."),
+
+	/**
+	 * -10700 : 코디 에러
+	 */
+	COORDINATION_NOT_FOUND(false, HttpStatus.NOT_FOUND, -10700, "존재하지 않는 코디입니다."),
+	NOT_OWNER_COORDINATION(false, HttpStatus.FORBIDDEN, -10701, "본인의 코디가 아닙니다.");
 
 	private final boolean isSuccess;
 	private final HttpStatus httpStatus;
