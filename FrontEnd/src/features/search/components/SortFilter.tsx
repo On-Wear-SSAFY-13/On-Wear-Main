@@ -1,23 +1,40 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import styled from '@emotion/styled'
 
 export type SortOption = 'name-asc' | 'name-desc' | 'price-high' | 'price-low'
 
 interface SortFilterProps {
   onSortChange: (sortOption: SortOption | null) => void
+  sortOption?: SortOption | null // 현재 선택된 정렬 옵션
 }
 
-export default function SortFilter({ onSortChange }: SortFilterProps) {
-  const [selectedSort, setSelectedSort] = useState<SortOption | null>(null)
+export default function SortFilter({
+  onSortChange,
+  sortOption: propSortOption,
+}: SortFilterProps) {
+  const [internalSelectedSort, setInternalSelectedSort] =
+    useState<SortOption | null>(null)
+
+  // prop으로 받은 sortOption과 내부 상태 동기화
+  // propSortOption이 undefined가 아닌 경우 (null 포함) prop 값을 우선 사용
+  const currentSelectedSort =
+    propSortOption !== undefined ? propSortOption : internalSelectedSort
+
+  // prop이 변경될 때 내부 상태 동기화
+  useEffect(() => {
+    if (propSortOption !== undefined) {
+      setInternalSelectedSort(propSortOption)
+    }
+  }, [propSortOption])
 
   const handleSortSelect = (sortOption: SortOption) => {
-    if (selectedSort === sortOption) {
+    if (currentSelectedSort === sortOption) {
       // 이미 선택된 정렬이면 해제
-      setSelectedSort(null)
+      setInternalSelectedSort(null)
       onSortChange(null)
     } else {
       // 새로운 정렬 선택
-      setSelectedSort(sortOption)
+      setInternalSelectedSort(sortOption)
       onSortChange(sortOption)
     }
   }
@@ -34,7 +51,7 @@ export default function SortFilter({ onSortChange }: SortFilterProps) {
       {sortOptions.map((option) => (
         <SortButton
           key={option.key}
-          isActive={selectedSort === option.key}
+          isActive={currentSelectedSort === option.key}
           onClick={() => handleSortSelect(option.key)}
         >
           {option.label}

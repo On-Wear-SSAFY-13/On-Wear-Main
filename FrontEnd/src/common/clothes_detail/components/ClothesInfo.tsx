@@ -28,7 +28,7 @@ export default function ClothesInfo({
 }: ClothesInfoProps) {
   return (
     <div css={clothesInfoStyle}>
-      <hr css={dividerStyle} />
+      <hr css={firstDividerStyle} />
       <div css={metaStyle}>
         <div css={rowStyle}>
           <span css={labelStyle}>브랜드명</span>
@@ -95,6 +95,13 @@ const clothesInfoStyle = css`
   display: flex;
   flex-direction: column;
   gap: 16px;
+`
+
+const firstDividerStyle = css`
+  border: none;
+  height: 1px;
+  background: #e9ecef;
+  margin-right: 20px; /* 오른쪽만 마진 추가 */
 `
 
 const dividerStyle = css`

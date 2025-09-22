@@ -31,7 +31,7 @@ const imageContainerStyle = css`
 `
 
 const imageStyle = css`
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* contain에서 cover로 변경 - 컨테이너를 완전히 채움 */
 `

@@ -1,18 +1,31 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import styled from '@emotion/styled'
 
 interface WishlistFilterProps {
   onWishlistChange: (wishlistOnly: boolean) => void
+  wishlistOnly?: boolean // 현재 선택된 찜한 상품 상태
 }
 
 export default function WishlistFilter({
   onWishlistChange,
+  wishlistOnly: propWishlistOnly,
 }: WishlistFilterProps) {
-  const [wishlistOnly, setWishlistOnly] = useState(false)
+  const [internalWishlistOnly, setInternalWishlistOnly] = useState(false)
+
+  // prop으로 받은 wishlistOnly와 내부 상태 동기화
+  const currentWishlistOnly =
+    propWishlistOnly !== undefined ? propWishlistOnly : internalWishlistOnly
+
+  // prop이 변경될 때 내부 상태 동기화
+  useEffect(() => {
+    if (propWishlistOnly !== undefined) {
+      setInternalWishlistOnly(propWishlistOnly)
+    }
+  }, [propWishlistOnly])
 
   const handleWishlistToggle = () => {
-    const newValue = !wishlistOnly
-    setWishlistOnly(newValue)
+    const newValue = !currentWishlistOnly
+    setInternalWishlistOnly(newValue)
     onWishlistChange(newValue)
   }
 
@@ -26,7 +39,7 @@ export default function WishlistFilter({
         <WishlistCheckbox
           type="checkbox"
           id="wishlist-only"
-          checked={wishlistOnly}
+          checked={currentWishlistOnly}
           onChange={handleWishlistToggle}
         />
         <WishlistLabel htmlFor="wishlist-only">찜한 상품만 보기</WishlistLabel>

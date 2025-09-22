@@ -21,6 +21,7 @@ import {
 import { sendUserMetrics } from '@/features/search/apis/searchApi'
 import { type SortOption } from '@/features/search/components/SortFilter'
 import { useAuthStore } from '@/common/auth'
+import NeedLoginToast from '@/common/components/NeedLoginToast'
 
 type LikeActionLog = {
   userId: number
@@ -54,6 +55,9 @@ export default function SearchResultPage() {
   const [hasMore, setHasMore] = useState(false)
   const [totalElements, setTotalElements] = useState(0)
 
+  // 필터링된 상품 페이지네이션 상태
+  const [filteredCurrentPage, setFilteredCurrentPage] = useState(0)
+
   // 찜한 상품 관리 (핫아이템 패턴)
   const [likedProductIds, setLikedProductIds] = useState<Set<string>>(new Set())
   const [likedProductsLoaded, setLikedProductsLoaded] = useState(false)
@@ -63,6 +67,7 @@ export default function SearchResultPage() {
   const [selectedProduct, setSelectedProduct] = useState<SearchProduct | null>(
     null,
   )
+  const [showLoginToast, setShowLoginToast] = useState(false)
 
   const query = searchParams.get('q') || ''
 
@@ -126,6 +131,22 @@ export default function SearchResultPage() {
     }
   })
 
+  // 필터링된 상품들에 페이지네이션 적용
+  const itemsPerPage = 20
+  const isFilterApplied =
+    priceRanges.length > 0 ||
+    selectedBrands.length > 0 ||
+    selectedStyles.length > 0 ||
+    wishlistOnly
+
+  // 필터가 적용된 경우: 클라이언트 페이지네이션, 필터가 없는 경우: API 페이지네이션
+  const paginatedProducts = isFilterApplied
+    ? sortedProducts.slice(0, (filteredCurrentPage + 1) * itemsPerPage)
+    : products
+  const hasMoreFiltered = isFilterApplied
+    ? paginatedProducts.length < sortedProducts.length
+    : false
+
   // 검색 API 호출
   const fetchSearchResults = useCallback(
     async (keyword: string, page: number = 0, reset: boolean = true) => {
@@ -152,6 +173,32 @@ export default function SearchResultPage() {
           // 총 검색 결과 수 저장 (첫 페이지에서만)
           if (reset) {
             setTotalElements(response.data.totalElements)
+
+            // 비회원: 세션스토리지에 검색어 저장
+            if (!isLoggedIn) {
+              try {
+                const sessionSearches = sessionStorage.getItem('recentSearches')
+                let searches = sessionSearches
+                  ? JSON.parse(sessionSearches)
+                  : []
+
+                // 중복 제거 및 최신 검색어를 맨 앞에 추가
+                searches = searches.filter(
+                  (search: string) => search !== keyword.trim(),
+                )
+                searches.unshift(keyword.trim())
+
+                // 최대 10개까지만 저장
+                searches = searches.slice(0, 10)
+
+                sessionStorage.setItem(
+                  'recentSearches',
+                  JSON.stringify(searches),
+                )
+              } catch (err) {
+                console.error('Failed to save search to session storage:', err)
+              }
+            }
           }
 
           // 찜 상태 적용 (현재 likedProductIds 상태 사용)
@@ -205,21 +252,38 @@ export default function SearchResultPage() {
         setLoading(false)
       }
     },
-    [likedProductIds],
+    [likedProductIds, isLoggedIn],
   )
 
   // 검색 기록 조회
-  const fetchSearchHistory = async () => {
-    try {
-      const response = await getSearchHistory()
-      if (response.success) {
-        setRecentSearches(response.data.slice(0, 5)) // 최대 5개만 표시
+  const fetchSearchHistory = useCallback(async () => {
+    if (isLoggedIn) {
+      // 회원: API에서 검색 기록 조회
+      try {
+        const response = await getSearchHistory()
+        if (response.success) {
+          setRecentSearches(response.data.slice(0, 5)) // 최대 5개만 표시
+        }
+      } catch (err) {
+        console.error('Failed to fetch search history:', err)
+        setRecentSearches([])
       }
-    } catch (err) {
-      console.error('Failed to fetch search history:', err)
-      setRecentSearches([])
+    } else {
+      // 비회원: 세션스토리지에서 검색 기록 조회
+      try {
+        const sessionSearches = sessionStorage.getItem('recentSearches')
+        if (sessionSearches) {
+          const searches = JSON.parse(sessionSearches)
+          setRecentSearches(searches.slice(0, 5)) // 최대 5개만 표시
+        } else {
+          setRecentSearches([])
+        }
+      } catch (err) {
+        console.error('Failed to fetch session search history:', err)
+        setRecentSearches([])
+      }
     }
-  }
+  }, [isLoggedIn])
 
   useEffect(() => {
     setSearchValue(query)
@@ -231,7 +295,12 @@ export default function SearchResultPage() {
       setProducts([])
       setError(null)
     }
-  }, [query, likedProductsLoaded]) // fetchSearchResults dependency 제거
+  }, [query, likedProductsLoaded, fetchSearchResults])
+
+  // 필터가 변경될 때 필터링된 상품 페이지 초기화
+  useEffect(() => {
+    setFilteredCurrentPage(0)
+  }, [priceRanges, selectedBrands, selectedStyles, wishlistOnly, sortOption])
 
   // 찜한 상품 목록 초기 로드 (핫아이템 패턴)
   useEffect(() => {
@@ -273,7 +342,7 @@ export default function SearchResultPage() {
   useEffect(() => {
     // 컴포넌트 마운트 시 검색 기록 조회
     fetchSearchHistory()
-  }, [])
+  }, [fetchSearchHistory])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -325,18 +394,44 @@ export default function SearchResultPage() {
     e: React.MouseEvent,
   ) => {
     e.stopPropagation()
-    try {
-      const response = await deleteSearchHistory(searchToDelete)
-      if (response.success) {
-        // 삭제 성공 시 로컬 상태에서도 제거
-        setRecentSearches((prev) =>
-          prev.filter((search) => search !== searchToDelete),
-        )
-        // 검색 기록 다시 조회 (뒤에 있던 검색어가 앞으로 올 수 있음)
-        fetchSearchHistory()
+
+    if (isLoggedIn) {
+      // 회원: API로 검색 기록 삭제
+      try {
+        const response = await deleteSearchHistory(searchToDelete)
+        if (response.success) {
+          // 삭제 성공 시 로컬 상태에서도 제거
+          setRecentSearches((prev) =>
+            prev.filter((search) => search !== searchToDelete),
+          )
+          // 검색 기록 다시 조회 (뒤에 있던 검색어가 앞으로 올 수 있음)
+          fetchSearchHistory()
+        }
+      } catch (err) {
+        console.error('Failed to delete search history:', err)
       }
-    } catch (err) {
-      console.error('Failed to delete search history:', err)
+    } else {
+      // 비회원: 세션스토리지에서 검색 기록 삭제
+      try {
+        const sessionSearches = sessionStorage.getItem('recentSearches')
+        if (sessionSearches) {
+          const searches = JSON.parse(sessionSearches)
+          const updatedSearches = searches.filter(
+            (search: string) => search !== searchToDelete,
+          )
+          sessionStorage.setItem(
+            'recentSearches',
+            JSON.stringify(updatedSearches),
+          )
+
+          // 로컬 상태에서도 제거
+          setRecentSearches((prev) =>
+            prev.filter((search) => search !== searchToDelete),
+          )
+        }
+      } catch (err) {
+        console.error('Failed to delete session search history:', err)
+      }
     }
   }
 
@@ -350,7 +445,7 @@ export default function SearchResultPage() {
 
   // 상품 클릭 핸들러
   const handleProductClick = (productId: string) => {
-    const product = products.find((p) => p.productId === productId)
+    const product = paginatedProducts.find((p) => p.productId === productId)
     if (product) {
       setSelectedProduct(product)
       setIsModalOpen(true)
@@ -366,7 +461,7 @@ export default function SearchResultPage() {
   // 찜하기 토글 핸들러 (메인페이지/핫아이템 패턴)
   const handleToggleLike = async (productId: string) => {
     if (!isLoggedIn) {
-      navigate('/login')
+      setShowLoginToast(true)
       return
     }
 
@@ -456,12 +551,23 @@ export default function SearchResultPage() {
     setProducts((prev) =>
       prev.map((p) => (p.productId === productId ? { ...p, isLiked } : p)),
     )
+
+    // selectedProduct도 업데이트 (모달에서 즉시 반영)
+    setSelectedProduct((prev) => (prev ? { ...prev, isLiked } : null))
   }
 
   // 더보기 버튼 핸들러
   const handleLoadMore = () => {
-    if (hasMore && !loading) {
-      fetchSearchResults(query, currentPage + 1, false)
+    // 필터가 적용된 경우: 클라이언트 페이지네이션
+    if (isFilterApplied) {
+      if (hasMoreFiltered && !loading) {
+        setFilteredCurrentPage((prev) => prev + 1)
+      }
+    } else {
+      // 필터가 없는 경우: 기존 API 페이지네이션
+      if (hasMore && !loading) {
+        fetchSearchResults(query, currentPage + 1, false)
+      }
     }
   }
 
@@ -552,7 +658,10 @@ export default function SearchResultPage() {
       </SearchBar>
 
       {/* 검색 결과 헤더 */}
-      <SearchHeader query={query} resultCount={totalElements} />
+      <SearchHeader
+        query={query}
+        resultCount={isFilterApplied ? sortedProducts.length : totalElements}
+      />
 
       {/* 필터 섹션 */}
       <FilterSection
@@ -586,10 +695,10 @@ export default function SearchResultPage() {
 
       {/* 검색 결과 */}
       <ProductGrid
-        products={sortedProducts}
+        products={paginatedProducts}
         loading={loading}
         error={error}
-        hasMore={hasMore}
+        hasMore={isFilterApplied ? hasMoreFiltered : hasMore}
         onProductClick={handleProductClick}
         onToggleLike={handleToggleLike}
         onLoadMore={handleLoadMore}
@@ -604,6 +713,13 @@ export default function SearchResultPage() {
           onLikeChange={handleModalLikeChange}
         />
       )}
+
+      {/* 로그인 필요 토스트 */}
+      <NeedLoginToast
+        show={showLoginToast}
+        onClose={() => setShowLoginToast(false)}
+        message="로그인이 필요합니다."
+      />
     </Container>
   )
 }
@@ -669,7 +785,7 @@ const SearchIcon = styled.div`
   transition: color 0.2s ease;
 
   &:hover {
-    color: #007bff;
+    color: #0056b3;
   }
 `
 

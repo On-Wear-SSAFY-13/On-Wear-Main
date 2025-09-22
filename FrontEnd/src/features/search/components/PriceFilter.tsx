@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import styled from '@emotion/styled'
 
 interface PriceRange {
@@ -8,6 +8,7 @@ interface PriceRange {
 
 interface PriceFilterProps {
   onPriceRangesChange: (ranges: PriceRange[]) => void
+  priceRanges?: PriceRange[] // 현재 선택된 가격 범위들
 }
 
 // 상수 정의
@@ -30,11 +31,59 @@ const PRICE_BUTTONS = [
 
 const DEFAULT_CUSTOM_RANGE = { min: 0, max: 99999 }
 
-export default function PriceFilter({ onPriceRangesChange }: PriceFilterProps) {
-  const [selectedPriceRanges, setSelectedPriceRanges] = useState<Set<string>>(
-    new Set(),
-  )
+export default function PriceFilter({
+  onPriceRangesChange,
+  priceRanges = [],
+}: PriceFilterProps) {
+  const [internalSelectedPriceRanges, setInternalSelectedPriceRanges] =
+    useState<Set<string>>(new Set())
   const [customPriceRange, setCustomPriceRange] = useState(DEFAULT_CUSTOM_RANGE)
+
+  // prop으로 받은 priceRanges를 기반으로 현재 선택된 범위 계산
+  const getCurrentSelectedRanges = (): Set<string> => {
+    if (priceRanges.length === 0) return internalSelectedPriceRanges
+
+    const ranges = new Set<string>()
+    priceRanges.forEach((range) => {
+      // 미리 정의된 범위와 매칭
+      Object.entries(PRICE_RANGES).forEach(([key, value]) => {
+        if (value.min === range.min && value.max === range.max) {
+          ranges.add(key)
+        }
+      })
+      // 커스텀 범위인지 확인
+      if (!ranges.size && (range.min !== 0 || range.max !== 999999)) {
+        ranges.add('custom')
+        setCustomPriceRange(range)
+      }
+    })
+    return ranges
+  }
+
+  const currentSelectedRanges = getCurrentSelectedRanges()
+
+  // prop이 변경될 때 내부 상태 동기화
+  useEffect(() => {
+    if (priceRanges.length === 0) {
+      setInternalSelectedPriceRanges(new Set())
+    } else {
+      const ranges = new Set<string>()
+      priceRanges.forEach((range) => {
+        // 미리 정의된 범위와 매칭
+        Object.entries(PRICE_RANGES).forEach(([key, value]) => {
+          if (value.min === range.min && value.max === range.max) {
+            ranges.add(key)
+          }
+        })
+        // 커스텀 범위인지 확인
+        if (!ranges.size && (range.min !== 0 || range.max !== 999999)) {
+          ranges.add('custom')
+          setCustomPriceRange(range)
+        }
+      })
+      setInternalSelectedPriceRanges(ranges)
+    }
+  }, [priceRanges])
 
   // 선택된 범위들을 PriceRange 배열로 변환하는 헬퍼 함수
   const convertToPriceRanges = (ranges: Set<string>): PriceRange[] => {
@@ -50,7 +99,7 @@ export default function PriceFilter({ onPriceRangesChange }: PriceFilterProps) {
   }
 
   const handlePriceRangeSelect = (range: string) => {
-    const newSelectedRanges = new Set(selectedPriceRanges)
+    const newSelectedRanges = new Set(currentSelectedRanges)
 
     if (range === 'custom') {
       // 직접 입력 토글
@@ -70,7 +119,7 @@ export default function PriceFilter({ onPriceRangesChange }: PriceFilterProps) {
       }
     }
 
-    setSelectedPriceRanges(newSelectedRanges)
+    setInternalSelectedPriceRanges(newSelectedRanges)
     onPriceRangesChange(convertToPriceRanges(newSelectedRanges))
   }
 
@@ -87,8 +136,8 @@ export default function PriceFilter({ onPriceRangesChange }: PriceFilterProps) {
     setCustomPriceRange(newRange)
 
     // 커스텀 범위가 선택되어 있으면 즉시 반영
-    if (selectedPriceRanges.has('custom')) {
-      const newSelectedRanges = new Set(selectedPriceRanges)
+    if (currentSelectedRanges.has('custom')) {
+      const newSelectedRanges = new Set(currentSelectedRanges)
       onPriceRangesChange(convertToPriceRanges(newSelectedRanges))
     }
   }
@@ -99,7 +148,7 @@ export default function PriceFilter({ onPriceRangesChange }: PriceFilterProps) {
         {PRICE_BUTTONS.map((button) => (
           <PriceButton
             key={button.key}
-            isActive={selectedPriceRanges.has(button.key)}
+            isActive={currentSelectedRanges.has(button.key)}
             onClick={() => handlePriceRangeSelect(button.key)}
           >
             {button.label}
@@ -107,7 +156,7 @@ export default function PriceFilter({ onPriceRangesChange }: PriceFilterProps) {
         ))}
       </PriceButtons>
 
-      {selectedPriceRanges.has('custom') && (
+      {currentSelectedRanges.has('custom') && (
         <CustomPriceRange>
           <PriceLabel>가격 범위</PriceLabel>
           <PriceInput
@@ -159,9 +208,9 @@ const PriceButtons = styled.div`
 
 const PriceButton = styled.button<{ isActive: boolean }>`
   padding: 8px 16px;
-  border: 1px solid ${(props) => (props.isActive ? '#6c757d' : '#e9ecef')};
+  border: 1px solid ${(props) => (props.isActive ? '#007bff' : '#e9ecef')};
   border-radius: 20px;
-  background: ${(props) => (props.isActive ? '#6c757d' : 'white')};
+  background: ${(props) => (props.isActive ? '#007bff' : 'white')};
   color: ${(props) => (props.isActive ? 'white' : '#666')};
   font-size: 14px;
   font-weight: 500;
@@ -169,9 +218,9 @@ const PriceButton = styled.button<{ isActive: boolean }>`
   transition: all 0.2s ease;
 
   &:hover {
-    border-color: #6c757d;
-    color: ${(props) => (props.isActive ? 'white' : '#6c757d')};
-    background: ${(props) => (props.isActive ? '#5a6268' : '#f8f9fa')};
+    border-color: #007bff;
+    color: ${(props) => (props.isActive ? 'white' : '#007bff')};
+    background: ${(props) => (props.isActive ? '#0056b3' : '#f8f9fa')};
   }
 `
 

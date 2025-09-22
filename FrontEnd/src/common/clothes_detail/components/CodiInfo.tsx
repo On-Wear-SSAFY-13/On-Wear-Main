@@ -28,7 +28,7 @@ export default function CodiDetail({
 }: CodiDetailProps) {
   return (
     <div css={codiInfoStyle}>
-      <hr css={dividerStyle} />
+      <hr css={firstDividerStyle} />
       <div css={metaStyle}>
         <div css={rowStyle}>
           <span css={labelStyle}>브랜드명</span>
@@ -61,7 +61,7 @@ export default function CodiDetail({
             <div css={tagsContainerStyle}>
               {tags.map((tag, index) => (
                 <span key={index} css={tagStyle}>
-                  #{tag}
+                  {tag}
                 </span>
               ))}
             </div>
@@ -97,6 +97,13 @@ const codiInfoStyle = css`
   gap: 16px;
   height: 100%;
   justify-content: space-between;
+`
+
+const firstDividerStyle = css`
+  border: none;
+  height: 1px;
+  background: #e9ecef;
+  margin-right: 20px;
 `
 
 const dividerStyle = css`

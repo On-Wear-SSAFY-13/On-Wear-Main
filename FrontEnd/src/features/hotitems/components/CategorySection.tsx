@@ -1,6 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
-import ProductSection from './ProductSection'
+import ProductSection from '@/features/hotitems/components/ProductSection'
 import ProductCardSkeleton from '@/common/components/ProductCardSkeleton'
 import type { PopularProduct } from '@/features/hotitems/apis/hotItemsApi'
 

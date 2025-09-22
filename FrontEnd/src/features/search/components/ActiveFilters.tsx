@@ -113,7 +113,7 @@ const FilterTag = styled.div`
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  background: #6c757d;
+  background: #007bff;
   color: white;
   border-radius: 16px;
   font-size: 13px;

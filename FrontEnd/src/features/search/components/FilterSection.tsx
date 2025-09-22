@@ -6,7 +6,6 @@ import SortFilter, {
 } from '@/features/search/components/SortFilter'
 import BrandFilter from '@/features/search/components/BrandFilter'
 import StyleFilter from '@/features/search/components/StyleFilter'
-import WishlistFilter from '@/features/search/components/WishlistFilter'
 
 interface FilterSectionProps {
   priceRanges: { min: number; max: number }[]
@@ -47,41 +46,61 @@ export default function FilterSection({
       <FilterTabs>
         <FilterTab
           isActive={activeFilter === 'price'}
-          onClick={() =>
+          onClick={() => {
             setActiveFilter(activeFilter === 'price' ? null : 'price')
-          }
+            if (activeFilter !== 'price') {
+              onWishlistChange(false) // 다른 탭 클릭 시 찜한 상품 필터 해제
+            }
+          }}
         >
           가격별 {priceRanges.length > 0 && `(${priceRanges.length})`}
         </FilterTab>
         <FilterTab
           isActive={activeFilter === 'brand'}
-          onClick={() =>
+          onClick={() => {
             setActiveFilter(activeFilter === 'brand' ? null : 'brand')
-          }
+            if (activeFilter !== 'brand') {
+              onWishlistChange(false) // 다른 탭 클릭 시 찜한 상품 필터 해제
+            }
+          }}
         >
           브랜드별 {selectedBrands.length > 0 && `(${selectedBrands.length})`}
         </FilterTab>
         <FilterTab
           isActive={activeFilter === 'style'}
-          onClick={() =>
+          onClick={() => {
             setActiveFilter(activeFilter === 'style' ? null : 'style')
-          }
+            if (activeFilter !== 'style') {
+              onWishlistChange(false) // 다른 탭 클릭 시 찜한 상품 필터 해제
+            }
+          }}
         >
           스타일별 {selectedStyles.length > 0 && `(${selectedStyles.length})`}
         </FilterTab>
         <FilterTab
           isActive={activeFilter === 'wishlist'}
-          onClick={() =>
-            setActiveFilter(activeFilter === 'wishlist' ? null : 'wishlist')
-          }
+          onClick={() => {
+            if (activeFilter === 'wishlist') {
+              // 이미 활성화된 경우: 필터 닫기
+              setActiveFilter(null)
+              onWishlistChange(false) // 찜한 상품 필터 해제
+            } else {
+              // 활성화되지 않은 경우: 필터 열고 찜한 상품만 보기 활성화
+              setActiveFilter('wishlist')
+              onWishlistChange(true)
+            }
+          }}
         >
           찜한 상품 {wishlistOnly && '(선택됨)'}
         </FilterTab>
         <FilterTab
           isActive={activeFilter === 'sort'}
-          onClick={() =>
+          onClick={() => {
             setActiveFilter(activeFilter === 'sort' ? null : 'sort')
-          }
+            if (activeFilter !== 'sort') {
+              onWishlistChange(false) // 다른 탭 클릭 시 찜한 상품 필터 해제
+            }
+          }}
         >
           정렬 {sortOption && '(선택됨)'}
         </FilterTab>
@@ -89,13 +108,17 @@ export default function FilterSection({
 
       {/* 필터 컴포넌트들 */}
       {activeFilter === 'price' && (
-        <PriceFilter onPriceRangesChange={onPriceRangesChange} />
+        <PriceFilter
+          onPriceRangesChange={onPriceRangesChange}
+          priceRanges={priceRanges}
+        />
       )}
 
       {activeFilter === 'brand' && (
         <BrandFilter
           onBrandsChange={onBrandsChange}
           availableBrands={availableBrands}
+          selectedBrands={selectedBrands}
         />
       )}
 
@@ -103,14 +126,13 @@ export default function FilterSection({
         <StyleFilter
           onStylesChange={onStylesChange}
           availableStyles={availableStyles}
+          selectedStyles={selectedStyles}
         />
       )}
 
-      {activeFilter === 'wishlist' && (
-        <WishlistFilter onWishlistChange={onWishlistChange} />
+      {activeFilter === 'sort' && (
+        <SortFilter onSortChange={onSortChange} sortOption={sortOption} />
       )}
-
-      {activeFilter === 'sort' && <SortFilter onSortChange={onSortChange} />}
     </FilterSectionContainer>
   )
 }
@@ -128,9 +150,9 @@ const FilterTabs = styled.div`
 
 const FilterTab = styled.button<{ isActive: boolean }>`
   padding: 8px 16px;
-  border: 1px solid ${(props) => (props.isActive ? '#6c757d' : '#e9ecef')};
+  border: 1px solid ${(props) => (props.isActive ? '#007bff' : '#e9ecef')};
   border-radius: 20px;
-  background: ${(props) => (props.isActive ? '#6c757d' : 'white')};
+  background: ${(props) => (props.isActive ? '#007bff' : 'white')};
   color: ${(props) => (props.isActive ? 'white' : '#666')};
   font-size: 14px;
   font-weight: 500;
@@ -138,8 +160,8 @@ const FilterTab = styled.button<{ isActive: boolean }>`
   transition: all 0.2s ease;
 
   &:hover {
-    border-color: #6c757d;
-    color: ${(props) => (props.isActive ? 'white' : '#6c757d')};
-    background: ${(props) => (props.isActive ? '#5a6268' : '#f8f9fa')};
+    border-color: #007bff;
+    color: ${(props) => (props.isActive ? 'white' : '#007bff')};
+    background: ${(props) => (props.isActive ? '#0056b3' : '#f8f9fa')};
   }
 `

@@ -1,7 +1,8 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
 import { createPortal } from 'react-dom'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { Shirt } from 'lucide-react'
 import CodiImages from '@/common/clothes_detail/components/CodiImages'
 import CodiDetail from '@/common/clothes_detail/components/CodiInfo'
 import { useAuthStore } from '@/common/auth'
@@ -15,6 +16,7 @@ type LikeActionLog = {
   productId: string | null
   searchTerm: string | null
 }
+import PantsIcon from '@/common/assets/pants.svg'
 
 type ClothesItem = {
   id: string
@@ -56,6 +58,23 @@ export default function CodiDetailModal({
   const { isLoggedIn, member } = useAuthStore()
   const [viewMode, setViewMode] = useState<'upper' | 'lower'>('upper')
   const [showLoginToast, setShowLoginToast] = useState(false)
+
+  // ESC 키로 모달 닫기
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && open) {
+        onClose()
+      }
+    }
+
+    if (open) {
+      document.addEventListener('keydown', handleKeyDown)
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open, onClose])
 
   // 로그인 체크 공통 함수
   const checkLoginAndExecute = (callback: () => void) => {
@@ -174,7 +193,8 @@ export default function CodiDetailModal({
               ]}
               onClick={() => setViewMode('upper')}
             >
-              상의
+              <Shirt size={16} />
+              {viewMode === 'upper' && <span>상의</span>}
             </button>
             <button
               css={[
@@ -183,7 +203,8 @@ export default function CodiDetailModal({
               ]}
               onClick={() => setViewMode('lower')}
             >
-              하의
+              <img src={PantsIcon} alt="하의" width={16} height={16} />
+              {viewMode === 'lower' && <span>하의</span>}
             </button>
           </div>
         </section>
@@ -289,7 +310,7 @@ const sliderThumbStyle = css`
   position: absolute;
   top: 0;
   left: 0;
-  width: 50%;
+  width: 60%; /* 50%에서 60%로 증가 */
   height: 100%;
   background: #fff;
   border-radius: 16px;
@@ -298,7 +319,7 @@ const sliderThumbStyle = css`
 `
 
 const sliderThumbActiveStyle = css`
-  transform: translateX(100%);
+  transform: translateX(66.67%); /* 60% 크기이므로 40%/60% = 66.67% 이동 */
 `
 
 const sliderButtonStyle = css`
@@ -314,6 +335,11 @@ const sliderButtonStyle = css`
   z-index: 1;
   border-radius: 14px;
   min-width: 50px;
+  display: flex;
+  flex-direction: row; /* 가로 방향으로 변경 */
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
 `
 
 const sliderButtonActiveStyle = css`

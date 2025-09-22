@@ -112,8 +112,11 @@ export default function IsHotItemsBody() {
   }, [])
 
   useEffect(() => {
-    fetchWishlist()
-  }, [fetchWishlist])
+    // 로그인 상태일 때만 찜 목록 조회
+    if (member) {
+      fetchWishlist()
+    }
+  }, [fetchWishlist, member])
 
   useEffect(() => {
     fetchProducts()
