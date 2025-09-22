@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import Logo from '@/common/navbar/Logo'
 import Google from '@/common/assets/Google__G__logo.svg'
 import { useAuthStore, startGoogleLogin } from '@/common/auth'
-import { Search, Crown, Target, Shirt } from 'lucide-react'
+import { Search, Crown, Target, Shirt, Camera } from 'lucide-react'
 
 interface MainMenuProps {
   onSearchClick: () => void
@@ -55,6 +55,14 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
             취향 기반 맞춤 추천 아이템을 만나보세요
           </span> */}
         </button>
+        <button
+          css={[menuItemStyle, isActive('/image-search') && activeMenuItemStyle]}
+          onClick={() => navigate('/image-search')}
+        >
+          <Camera />
+          Image Search
+        </button>
+
         <button
           css={[menuItemStyle, isActive('/hotitems') && activeMenuItemStyle]}
           onClick={() => navigate('/HotItems')}
