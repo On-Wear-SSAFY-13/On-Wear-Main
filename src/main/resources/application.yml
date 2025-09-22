@@ -27,6 +27,10 @@ spring:
     mongodb:
       uri: ${MONGO_URI}
       database: ${MONGO_DB_NAME}
+    redis:
+      host: ${REDIS_HOST}
+      port: 6379
+      password: ${REDIS_PASSWORD}
 
   cloud:
     aws:
@@ -64,6 +68,7 @@ jwt:
 onwear:
   oauth2:
     redirect-url: ${OAUTH2_REDIRECT_URL}
+
 ai:
   model:
     server:
