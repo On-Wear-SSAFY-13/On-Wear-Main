@@ -115,7 +115,7 @@ const mainBannerStyle = css`
   display: flex;
   align-items: center;
   background: linear-gradient(90deg, #4dabf7, #072bed);
-  overflow: visible;
+  overflow: hidden;
   position: relative;
 `
 
@@ -162,7 +162,7 @@ const animateTextStyle = css`
 `
 
 const containerStyle = css`
-  padding: 30px;
+  padding: 0 30px;
   max-width: 1000px;
   width: 100%;
   margin: 0 auto;

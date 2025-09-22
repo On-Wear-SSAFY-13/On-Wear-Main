@@ -23,7 +23,7 @@ export default function RecommendPage() {
   }
 
   return (
-    <div>
+    <div css={containerStyle}>
       <div css={headStyle}>
         <RecommendHead member={member} />
       </div>
@@ -34,13 +34,18 @@ export default function RecommendPage() {
   )
 }
 
+const containerStyle = css`
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+`
+
 const headStyle = css`
   display: flex;
   flex-direction: column;
   gap: 32px;
-  margin-top: 15px;
   padding: 24px 0;
-  margin-bottom: -30px;
 `
 const bodyStyle = css`
   display: flex;

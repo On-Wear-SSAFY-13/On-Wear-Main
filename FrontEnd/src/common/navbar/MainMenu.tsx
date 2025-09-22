@@ -32,15 +32,29 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
 
       <div css={menuItemsStyle}>
         <button
-          css={[
-            menuItemStyle,
-            location.pathname === '/search' && activeMenuItemStyle,
-          ]}
-          onClick={onSearchClick}
+          css={[menuItemStyle, isActive('/mypage') && activeMenuItemStyle]}
+          onClick={() =>
+            isLoggedIn ? navigate('/mypage') : startGoogleLogin()
+          }
         >
-          <Search />
+          <Shirt />
+          Fitting
+          {/* <span css={descriptionStyle}>
+            {isLoggedIn
+              ? '내 마네킹, 찜, 코디를 관리하고 시도해봐요'
+              : '로그인하여 마이페이지를 이용해보세요'}
+          </span> */}
         </button>
-
+        <button
+          css={[menuItemStyle, isActive('/recommend') && activeMenuItemStyle]}
+          onClick={() => navigate('/recommend')}
+        >
+          <Target />
+          Recommend
+          {/* <span css={descriptionStyle}>
+            취향 기반 맞춤 추천 아이템을 만나보세요
+          </span> */}
+        </button>
         <button
           css={[menuItemStyle, isActive('/hotitems') && activeMenuItemStyle]}
           onClick={() => navigate('/HotItems')}
@@ -53,27 +67,13 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
         </button>
 
         <button
-          css={[menuItemStyle, isActive('/recommend') && activeMenuItemStyle]}
-          onClick={() => navigate('/recommend')}
+          css={[
+            menuItemStyle,
+            location.pathname === '/search' && activeMenuItemStyle,
+          ]}
+          onClick={onSearchClick}
         >
-          <Target />
-          Recommend
-          {/* <span css={descriptionStyle}>
-            취향 기반 맞춤 추천 아이템을 만나보세요
-          </span> */}
-        </button>
-
-        <button
-          css={[menuItemStyle, isActive('/mypage') && activeMenuItemStyle]}
-          onClick={() => navigate('/mypage')}
-        >
-          <Shirt />
-          MyPage
-          {/* <span css={descriptionStyle}>
-            {isLoggedIn
-              ? '내 마네킹, 찜, 코디를 관리하고 시도해봐요'
-              : '로그인하여 마이페이지를 이용해보세요'}
-          </span> */}
+          <Search />
         </button>
       </div>
 

@@ -49,7 +49,7 @@ export default function IsHotItemsBody() {
   const [selectedProduct, setSelectedProduct] = useState<ClothesData | null>(
     null,
   )
-  const [wishlist, setWishlist] = useState<LikedProduct[]>([])
+  const [, setWishlist] = useState<LikedProduct[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -57,7 +57,6 @@ export default function IsHotItemsBody() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadingProgress, setLoadingProgress] = useState(0)
   const productsToShow = 10 // 한 번에 보여줄 상품 수
-  const slideInterval = 5000 // 슬라이드 간격 (3초)
 
   // 찜 목록 조회
   const fetchWishlist = useCallback(async () => {
@@ -110,7 +109,7 @@ export default function IsHotItemsBody() {
       console.error('Error fetching recommended products:', err)
       setIsLoading(false)
     }
-  }, [wishlist])
+  }, [])
 
   useEffect(() => {
     fetchWishlist()
@@ -139,18 +138,6 @@ export default function IsHotItemsBody() {
   useEffect(() => {
     updateVisibleProducts()
   }, [products, updateVisibleProducts])
-
-  // 자동 슬라이드
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentIndex((prevIndex) => {
-        const nextIndex = prevIndex + 1
-        return nextIndex >= products.length ? 0 : nextIndex
-      })
-    }, slideInterval)
-
-    return () => clearInterval(interval)
-  }, [products.length, slideInterval])
 
   const handleCloseModal = () => {
     setIsModalOpen(false)

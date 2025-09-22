@@ -2,6 +2,8 @@
 import { css } from '@emotion/react'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import CategoryTabs from '@/features/hotitems/components/CategoryTabs'
+import Spinner from '@/common/components/Spinner'
+import ProductCardSkeleton from '@/common/components/ProductCardSkeleton'
 import CategorySection from '@/features/hotitems/components/CategorySection'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
 import {
@@ -69,7 +71,6 @@ export default function HotItemsPage() {
   const [activeSection, setActiveSection] = useState<string>('upper/hoodie')
   const [showLoginToast, setShowLoginToast] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-  const [loadingProgress, setLoadingProgress] = useState(0)
   const sectionRefs = useRef<{ [key: string]: HTMLDivElement | null }>({})
   const observerRef = useRef<IntersectionObserver | null>(null)
   const isManualScrollRef = useRef<boolean>(false)
@@ -180,18 +181,6 @@ export default function HotItemsPage() {
       // 첫 로드 시에만 로딩 화면 표시
       if (Object.keys(categoryProducts).length === 0) {
         setIsLoading(true)
-        setLoadingProgress(0)
-
-        // 프로그레스 바 시뮬레이션
-        const progressInterval = setInterval(() => {
-          setLoadingProgress((prev) => {
-            if (prev >= 90) {
-              clearInterval(progressInterval)
-              return 90
-            }
-            return prev + Math.random() * 15
-          })
-        }, 100)
       }
 
       const categories =
@@ -216,10 +205,9 @@ export default function HotItemsPage() {
 
       // 첫 로드 완료 시 로딩 화면 숨김
       if (Object.keys(categoryProducts).length === 0) {
-        setLoadingProgress(100)
         setTimeout(() => {
           setIsLoading(false)
-        }, 300)
+        }, 1000)
       }
     }
 
@@ -482,18 +470,37 @@ export default function HotItemsPage() {
   return (
     <div css={containerStyle}>
       {isLoading ? (
-        <div css={loadingContainerStyle}>
-          <div css={loadingTextStyle}>인기 상품을 찾고 있어요...</div>
-          <div css={progressBarContainerStyle}>
-            <div css={progressBarStyle}>
-              <div
-                css={progressFillStyle}
-                style={{ width: `${loadingProgress}%` }}
-              />
-            </div>
-            <div css={progressTextStyle}>{Math.round(loadingProgress)}%</div>
+        <>
+          <CategoryTabs
+            selectedCategory={selectedCategory}
+            activeSection={activeSection}
+            categories={
+              selectedCategory === 'upper' ? UPPER_CATEGORIES : LOWER_CATEGORIES
+            }
+            onCategoryChange={handleCategoryChange}
+            onSubCategoryClick={handleSubCategoryClick}
+          />
+          <div css={categorySectionStyle}>
+            {(selectedCategory === 'upper'
+              ? UPPER_CATEGORIES
+              : LOWER_CATEGORIES
+            ).map((category) => (
+              <div key={category.key} css={sectionStyle}>
+                <h3 css={categoryNameStyle}>{category.label}</h3>
+                <div css={productGridStyle}>
+                  {Array(10)
+                    .fill(null)
+                    .map((_, i) => (
+                      <ProductCardSkeleton key={i} />
+                    ))}
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+          <div css={spinnerOverlayStyle}>
+            <Spinner />
+          </div>
+        </>
       ) : (
         <>
           {/* 카테고리 탭 */}
@@ -563,83 +570,65 @@ const containerStyle = css`
   max-width: 1200px;
   margin: 0 auto;
   padding: 0;
+  position: relative;
+  min-height: 100vh;
 `
 
 const categorySectionStyle = css`
   margin-bottom: 60px;
 `
 
-const loadingContainerStyle = css`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 80px 20px;
-  min-height: 300px;
+const spinnerOverlayStyle = css`
+  position: absolute;
+  top: 50vh;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  margin-top: -100px;
 `
 
-const loadingTextStyle = css`
-  font-size: 18px;
+const productGridStyle = css`
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+  padding: 20px 0;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+`
+
+const sectionStyle = css`
+  margin-bottom: 80px;
+  padding: 30px 0;
+`
+
+const categoryNameStyle = css`
+  font-size: 20px;
   font-weight: 600;
   color: #333;
-  margin-bottom: 30px;
+  margin: 50px 0 20px 0;
   text-align: center;
-`
-
-const progressBarContainerStyle = css`
-  width: 100%;
-  max-width: 300px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-`
-
-const progressBarStyle = css`
-  width: 100%;
-  height: 8px;
-  background: #e9ecef;
-  border-radius: 4px;
-  overflow: hidden;
-  position: relative;
-`
-
-const progressFillStyle = css`
-  height: 100%;
-  background: linear-gradient(135deg, #274bc9 0%, #3b82f6 50%, #93c5fd 100%);
-  border-radius: 4px;
-  transition: width 0.3s ease-in-out;
   position: relative;
 
   &::after {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.4),
-      transparent
-    );
-    animation: shimmer 1.5s infinite;
+    bottom: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 30px;
+    height: 2px;
+    background: #333;
   }
-
-  @keyframes shimmer {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(100%);
-    }
-  }
-`
-
-const progressTextStyle = css`
-  font-size: 14px;
-  font-weight: 500;
-  color: #666;
-  text-align: center;
 `

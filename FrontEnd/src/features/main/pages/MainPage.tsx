@@ -1,12 +1,10 @@
 /** @jsxImportSource @emotion/react */
-import { css } from '@emotion/react'
-import { useState, useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
 // import MainMenu from '@/features/main/components/MainMenu'
-import ProductList from '@/features/main/components/ProductList'
 import MainBanner from '@/features/main/components/MainBanner'
 import NeedLoginToast from '@/common/components/NeedLoginToast'
 import { useAuthStore } from '@/common/auth'
+import { useLocation } from 'react-router-dom'
+import { useState, useEffect } from 'react'
 
 export default function MainPage() {
   const location = useLocation()
@@ -44,7 +42,7 @@ export default function MainPage() {
   return (
     <>
       <MainBanner />
-      <section css={contentSectionStyle}>
+      {/* <section css={contentSectionStyle}>
         <ProductList category="upper" />
       </section>
 
@@ -58,6 +56,6 @@ export default function MainPage() {
   )
 }
 
-const contentSectionStyle = css`
-  padding: 0 24px 24px;
-`
+// const contentSectionStyle = css`
+//   padding: 0 24px 24px;
+// `

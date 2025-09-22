@@ -1,5 +1,5 @@
 /** @jsxImportSource @emotion/react */
-import React from 'react'
+import React, { memo } from 'react'
 import { css } from '@emotion/react'
 
 export type Product = {
@@ -19,11 +19,7 @@ type ProductCardProps = {
   onClick?: (id: string) => void
 }
 
-export default function ProductCard({
-  product,
-  onToggleLike,
-  onClick,
-}: ProductCardProps) {
+function ProductCard({ product, onToggleLike, onClick }: ProductCardProps) {
   const {
     productId,
     productImageUrl,
@@ -49,7 +45,12 @@ export default function ProductCard({
   return (
     <li css={cardStyle}>
       <div css={thumbnailStyle} onClick={handleClick}>
-        <img src={productImageUrl} alt={productName} css={imageStyle} />
+        <img
+          src={productImageUrl}
+          alt={productName}
+          css={imageStyle}
+          loading="lazy"
+        />
         <button
           type="button"
           onClick={handleToggleLike}
@@ -200,3 +201,5 @@ const priceStyle = css`
   font-weight: bold;
   color: #212529;
 `
+
+export default memo(ProductCard)

@@ -1,7 +1,9 @@
 /** @jsxImportSource @emotion/react */
-import { css } from '@emotion/react'
+import { css, keyframes } from '@emotion/react'
 import { useState, useCallback, useEffect } from 'react'
 import ProductCard from '@/common/components/ProductCard'
+import ProductCardSkeleton from '@/common/components/ProductCardSkeleton'
+import Spinner from '@/common/components/Spinner'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
 import NeedLoginToast from '@/common/components/NeedLoginToast'
 import {
@@ -59,14 +61,12 @@ export default function RecommendBody() {
   const [state, setState] = useState<string | null>(null)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
-  const [loadingProgress, setLoadingProgress] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState<ClothesData | null>(
     null,
   )
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [showLoginToast, setShowLoginToast] = useState(false)
   const productsToShow = 10 // 한 번에 보여줄 상품 수
-  const slideInterval = 5000 // 슬라이드 간격 (5초)
   const member_id = member ? member.memberId : 0
 
   // 찜 목록 조회
@@ -85,20 +85,7 @@ export default function RecommendBody() {
   const fetchProducts = useCallback(async () => {
     setState(null)
     setIsLoading(true)
-    setLoadingProgress(0)
-
     try {
-      // 프로그레스 바 시뮬레이션
-      const progressInterval = setInterval(() => {
-        setLoadingProgress((prev) => {
-          if (prev >= 90) {
-            clearInterval(progressInterval)
-            return 90
-          }
-          return prev + Math.random() * 15
-        })
-      }, 100)
-
       const response = await getRecommendedProducts(0, 100, member_id)
       const { recommended_products, styleTags: tags } = response.data
         .result as RecommendResponse
@@ -120,12 +107,9 @@ export default function RecommendBody() {
         console.log('No style tags found.')
       }
 
-      // 로딩 완료
-      clearInterval(progressInterval)
-      setLoadingProgress(100)
       setTimeout(() => {
         setIsLoading(false)
-      }, 300)
+      }, 1000)
     } catch (err) {
       console.error('Error fetching recommended products:', err)
       setIsLoading(false)
@@ -151,18 +135,6 @@ export default function RecommendBody() {
   useEffect(() => {
     updateVisibleProducts()
   }, [products, updateVisibleProducts])
-
-  // 자동 슬라이드 효과
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentIndex((prevIndex) => {
-        const nextIndex = prevIndex + 1
-        return nextIndex >= products.length ? 0 : nextIndex
-      })
-    }, slideInterval)
-
-    return () => clearInterval(interval)
-  }, [products.length, slideInterval])
 
   useEffect(() => {
     fetchProducts()
@@ -288,18 +260,25 @@ export default function RecommendBody() {
   return (
     <div css={containerStyle}>
       {isLoading ? (
-        <div css={loadingContainerStyle}>
-          <div css={loadingTextStyle}>추천 상품을 찾고 있어요...</div>
-          <div css={progressBarContainerStyle}>
-            <div css={progressBarStyle}>
-              <div
-                css={progressFillStyle}
-                style={{ width: `${loadingProgress}%` }}
-              />
-            </div>
-            <div css={progressTextStyle}>{Math.round(loadingProgress)}%</div>
+        <>
+          <div css={styleTagsContainerStyle}>
+            {[1, 2, 3].map((i) => (
+              <div key={i} css={[styleTagStyle, skeletonStyle]}></div>
+            ))}
           </div>
-        </div>
+          <div css={sliderContainerStyle}>
+            <ul css={gridStyle}>
+              {Array(10)
+                .fill(null)
+                .map((_, i) => (
+                  <ProductCardSkeleton key={i} />
+                ))}
+            </ul>
+          </div>
+          <div css={spinnerOverlayStyle}>
+            <Spinner />
+          </div>
+        </>
       ) : (
         <>
           {state && <div css={stateStyle}>{state}</div>}
@@ -391,9 +370,10 @@ const containerStyle = css`
   align-items: center;
   max-width: 100%;
   width: 100%;
-  margin: -4px 0;
   overflow: hidden;
   padding: 0 10px;
+  position: relative;
+  flex: 1;
 `
 
 const stateStyle = css`
@@ -412,17 +392,14 @@ const styleTagsContainerStyle = css`
 `
 
 const styleTagStyle = css`
-  background: #f1f3f5;
-  color: #495057;
-  padding: 8px 16px;
+  background: #93c5fd;
+  color: #1e3a8a;
+  padding: 6px 16px;
   border-radius: 20px;
   font-size: 14px;
   font-weight: 600;
-  transition: all 0.2s ease-in-out;
-
-  &:hover {
-    background: #e9ecef;
-  }
+  user-select: none;
+  cursor: default;
 `
 
 const sliderContainerStyle = css`
@@ -492,77 +469,26 @@ const gridStyle = css`
   }
 `
 
-const loadingContainerStyle = css`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 80px 20px;
-  min-height: 300px;
-`
-
-const loadingTextStyle = css`
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 30px;
-  text-align: center;
-`
-
-const progressBarContainerStyle = css`
-  width: 100%;
-  max-width: 300px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-`
-
-const progressBarStyle = css`
-  width: 100%;
-  height: 8px;
-  background: #e9ecef;
-  border-radius: 4px;
-  overflow: hidden;
-  position: relative;
-`
-
-const progressFillStyle = css`
-  height: 100%;
-  background: linear-gradient(135deg, #274bc9 0%, #3b82f6 50%, #93c5fd 100%);
-  border-radius: 4px;
-  transition: width 0.3s ease-in-out;
-  position: relative;
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.4),
-      transparent
-    );
-    animation: shimmer 1.5s infinite;
+const shimmer = keyframes`
+  0% {
+    background-position: -200% 0;
   }
-
-  @keyframes shimmer {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(100%);
-    }
+  100% {
+    background-position: 200% 0;
   }
 `
 
-const progressTextStyle = css`
-  font-size: 14px;
-  font-weight: 500;
-  color: #666;
-  text-align: center;
+const spinnerOverlayStyle = css`
+  position: absolute;
+  top: 50vh;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  margin-top: -100px; /* 상단 여백을 고려한 오프셋 */
+`
+
+const skeletonStyle = css`
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: ${shimmer} 1.5s infinite;
 `
