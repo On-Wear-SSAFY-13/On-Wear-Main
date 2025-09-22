@@ -34,8 +34,8 @@ public class JwtProvider {
 	private final String secret;
 	private final long accessExpireTime;
 	private final long refreshExpireTime;
-	private SecretKey secretKey;
 	private final MemberService memberService;
+	private SecretKey secretKey;
 
 	public JwtProvider(
 		@Value("${jwt.secret}") String secret,
@@ -63,6 +63,7 @@ public class JwtProvider {
 
 		return Jwts.builder()
 			.subject(member.getEmail())
+			.claim("memberId", member.getId())
 			.claim("role", "ROLE_USER")
 			.issuedAt(now)
 			.expiration(expiryDate)
