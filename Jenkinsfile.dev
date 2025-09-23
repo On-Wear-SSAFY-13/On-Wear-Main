@@ -126,16 +126,8 @@ pipeline {
                                                 usernameVariable: 'MAIN_USER',
                                                 passwordVariable: 'MAIN_PASS')]) {
                     sh """
-                        # 로컬 브랜치를 원격 기준으로 체크아웃/갱신
-                        git checkout -B ${params.BRANCH_NAME} origin/${params.BRANCH_NAME}
-
-                        # 원격 최신 상태 가져오기 (인증 포함)
-                        git fetch https://$MAIN_USER:$MAIN_PASS@lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git ${params.BRANCH_NAME}
-
-                        # 현재 브랜치에 rebase (충돌 발생 시 실패 처리)
-                        git rebase FETCH_HEAD
-
-                        # rebase 성공 시 push
+                        git checkout ${params.BRANCH_NAME} || git checkout -b ${params.BRANCH_NAME}
+                        git pull --rebase https://$MAIN_USER:$MAIN_PASS@lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git ${params.BRANCH_NAME}
                         git push https://$MAIN_USER:$MAIN_PASS@lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git ${params.BRANCH_NAME}
                     """
                 }
