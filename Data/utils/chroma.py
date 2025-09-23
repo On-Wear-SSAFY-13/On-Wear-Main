@@ -12,7 +12,7 @@ client = chromadb.HttpClient(
     host=CHROMADB_HOST,
     port=CHROMADB_PORT,
 )
-collection = client.get_or_create_collection("new_products_vector")
+collection = client.get_or_create_collection("products")
 
 
 def get_results_from_chromadb(user_vec):
