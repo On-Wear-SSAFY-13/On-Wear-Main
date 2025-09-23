@@ -7,9 +7,8 @@ type CodiDetailProps = {
   price?: number
   productUrl?: string
   tags?: string[]
-  liked: boolean
-  onToggleLike: () => void
-  onTryOn: () => void
+  viewMode: 'upper' | 'lower'
+  onChangeViewMode: (mode: 'upper' | 'lower') => void
 }
 
 function formatPrice(num: number) {
@@ -22,24 +21,52 @@ export default function CodiDetail({
   price = 0,
   productUrl = '#',
   tags = [],
-  liked,
-  onToggleLike,
-  onTryOn,
+  viewMode,
+  onChangeViewMode,
 }: CodiDetailProps) {
+  const displayName = name.replace(/([A-Za-z0-9])-([A-Za-z0-9])/g, '$1\u2011$2')
   return (
     <div css={codiInfoStyle}>
       <hr css={firstDividerStyle} />
+      <div css={sliderContainerStyle}>
+        <div css={sliderTrackStyle}>
+          <div
+            css={[
+              sliderThumbStyle,
+              viewMode === 'lower' && sliderThumbActiveStyle,
+            ]}
+          />
+        </div>
+        <button
+          css={[
+            sliderButtonStyle,
+            viewMode === 'upper' && sliderButtonActiveStyle,
+          ]}
+          onClick={() => onChangeViewMode('upper')}
+        >
+          {viewMode === 'upper' ? <span>UPPER</span> : <span>UPPER</span>}
+        </button>
+        <button
+          css={[
+            sliderButtonStyle,
+            viewMode === 'lower' && sliderButtonActiveStyle,
+          ]}
+          onClick={() => onChangeViewMode('lower')}
+        >
+          {viewMode === 'lower' ? <span>LOWER</span> : <span>LOWER</span>}
+        </button>
+      </div>
       <div css={metaStyle}>
         <div css={rowStyle}>
-          <span css={labelStyle}>브랜드명</span>
+          <span css={labelStyle}>BRAND</span>
           <span css={textStyle}>{brand}</span>
         </div>
         <div css={rowStyle}>
-          <span css={labelStyle}>제품명</span>
-          <span css={textStyle}>{name}</span>
+          <span css={labelStyle}>NAME</span>
+          <span css={textStyle}>{displayName}</span>
         </div>
         <div css={rowStyle}>
-          <span css={labelStyle}>가격</span>
+          <span css={labelStyle}>PRICE</span>
           <span css={priceStyle}>₩ {formatPrice(price)}</span>
         </div>
         <div css={rowStyle}>
@@ -50,14 +77,12 @@ export default function CodiDetail({
         </div>
       </div>
 
-      <hr css={dividerStyle} />
-
-      {/* 하단 영역 - 태그와 액션 버튼을 함께 배치 */}
+      {/* 하단 영역 - 태그 */}
       <div css={bottomSectionStyle}>
         {/* 태그 섹션 */}
         {tags && tags.length > 0 && (
           <div css={tagsSectionStyle}>
-            <span css={labelStyle}>태그</span>
+            <span css={labelStyle}>TAGS</span>
             <div css={tagsContainerStyle}>
               {tags.map((tag, index) => (
                 <span key={index} css={tagStyle}>
@@ -69,23 +94,6 @@ export default function CodiDetail({
         )}
 
         <hr css={dividerStyle} />
-
-        {/* 액션 버튼들 */}
-        <div css={actionsStyle}>
-          <button
-            css={[
-              actionButtonStyle,
-              likeButtonStyle,
-              liked && likedButtonStyle,
-            ]}
-            onClick={onToggleLike}
-          >
-            {liked ? '❤️' : '🩶'} {liked ? '찜하기 취소' : '찜하기'}
-          </button>
-          <button css={[actionButtonStyle, tryOnButtonStyle]} onClick={onTryOn}>
-            시착해보기
-          </button>
-        </div>
       </div>
     </div>
   )
@@ -97,19 +105,91 @@ const codiInfoStyle = css`
   gap: 16px;
   height: 100%;
   justify-content: space-between;
+  color: #e6e8eb;
+`
+
+const sliderContainerStyle = css`
+  display: flex;
+  align-items: center;
+  background: #111111;
+  border: 1px solid #2a2a2a;
+  border-radius: 4px;
+  padding: 4px;
+  position: relative;
+  justify-content: flex-start;
+  width: fit-content;
+  height: 34px;
+  margin-bottom: 8px;
+`
+
+const sliderTrackStyle = css`
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  background: transparent;
+  border-radius: 4px;
+  pointer-events: none;
+`
+
+const sliderThumbStyle = css`
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  background: #1a1a1a;
+  border-radius: 4px;
+  transition: transform 0.25s ease;
+  box-shadow:
+    inset 0 0 0 1px #2a2a2a,
+    0 0 0 rgba(168, 232, 64, 0);
+  z-index: 0; /* 버튼 텍스트가 위에 오도록 */
+  pointer-events: none;
+`
+
+const sliderThumbActiveStyle = css`
+  transform: translateX(100%);
+`
+
+const sliderButtonStyle = css`
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 12px;
+  color: #adb5bd;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition: color 0.3s ease;
+  position: relative;
+  z-index: 1;
+  border-radius: 4px;
+  min-width: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+`
+
+const sliderButtonActiveStyle = css`
+  color: #a8e840;
+  text-shadow: 0 0 8px rgba(168, 232, 64, 0.35);
 `
 
 const firstDividerStyle = css`
   border: none;
   height: 1px;
-  background: #e9ecef;
+  background: #2a2a2a;
   margin-right: 20px;
 `
 
 const dividerStyle = css`
   border: none;
   height: 1px;
-  background: #e9ecef;
+  background: #2a2a2a;
   margin: 0;
 `
 
@@ -121,39 +201,51 @@ const metaStyle = css`
 
 const rowStyle = css`
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   padding: 8px 0;
+  gap: 50px;
 `
 
 const labelStyle = css`
-  font-weight: 600;
-  color: #495057;
-  min-width: 80px;
+  font-weight: 800;
+  color: #a8e840;
+  min-width: 60px;
+  border-bottom: 1px solid #2a2a2a;
+  width: 10%;
+  letter-spacing: 0.02em;
 `
 
 const textStyle = css`
-  color: #212529;
+  color: #e6e8eb;
   text-align: right;
   font-weight: 700;
   flex: 1;
+  white-space: normal; /* 여러 줄 허용 */
+  word-break: keep-all; /* 한국어 단어 단위로 줄바꿈 */
+  overflow-wrap: anywhere; /* 너무 긴 토큰은 적절히 분할 */
 `
 
 const priceStyle = css`
-  color: #000000ff;
-  font-weight: 700;
+  color: #ffffff;
+  font-weight: 800;
   font-size: 1.1em;
+  text-align: right;
+  flex: 1;
 `
 
 const linkStyle = css`
-  color: #2f74beff;
+  color: #60a5fa;
   text-decoration: none;
-  word-break: break-all;
   text-align: right;
   flex: 1;
+  white-space: normal;
+  word-break: break-all; /* URL은 중간 분할 허용 */
+  overflow-wrap: anywhere;
 
   &:hover {
+    color: #3b82f6;
     text-decoration: underline;
+    text-shadow: 0 0 8px rgba(96, 165, 250, 0.6);
   }
 `
 
@@ -171,18 +263,28 @@ const tagsContainerStyle = css`
 `
 
 const tagStyle = css`
-  background: #e3f2fd;
-  color: #1976d2;
+  background: #111111;
+  color: #a8e840;
   padding: 6px 12px;
-  border-radius: 16px;
+  border-radius: 4px;
+  border: 1px solid #2a2a2a;
   font-size: 0.85em;
-  font-weight: 500;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   white-space: nowrap;
   min-height: 28px;
   line-height: 1;
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.1s ease;
+
+  &:hover {
+    box-shadow: 0 0 12px rgba(168, 232, 64, 0.25);
+    transform: translateY(-1px);
+  }
 `
 
 const bottomSectionStyle = css`
@@ -191,45 +293,4 @@ const bottomSectionStyle = css`
   display: flex;
   flex-direction: column;
   gap: 16px;
-`
-
-const actionsStyle = css`
-  display: flex;
-  gap: 12px;
-`
-
-const actionButtonStyle = css`
-  flex: 1;
-  padding: 12px 16px;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 0.95em;
-`
-
-const likeButtonStyle = css`
-  background: #f8f9fa;
-  color: #6c757d;
-  border: 2px solid #e9ecef;
-
-  &:hover {
-    background: #e9ecef;
-  }
-`
-
-const likedButtonStyle = css`
-  background: #ffe6e6;
-  color: #dc3545;
-  border-color: #ffb3b3;
-`
-
-const tryOnButtonStyle = css`
-  background: #1b7de7d0;
-  color: white;
-
-  &:hover {
-    background: #0052aaff;
-  }
 `

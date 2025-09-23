@@ -139,6 +139,9 @@ export default function FilterSection({
 
 const FilterSectionContainer = styled.div`
   margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 `
 
 const FilterTabs = styled.div`
@@ -146,6 +149,7 @@ const FilterTabs = styled.div`
   gap: 8px;
   margin-bottom: 16px;
   flex-wrap: wrap;
+  justify-content: center;
 `
 
 const FilterTab = styled.button<{ isActive: boolean }>`

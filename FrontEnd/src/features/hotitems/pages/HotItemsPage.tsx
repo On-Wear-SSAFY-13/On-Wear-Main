@@ -67,6 +67,7 @@ export default function HotItemsPage() {
   )
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [likedProductIds, setLikedProductIds] = useState<Set<string>>(new Set())
+  const [likedProductsLoaded, setLikedProductsLoaded] = useState(false)
   const [activeSection, setActiveSection] = useState<string>('upper/hoodie')
   const [showLoginToast, setShowLoginToast] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -80,6 +81,7 @@ export default function HotItemsPage() {
       // 로그인 상태가 아닐 때는 찜 목록을 빈 상태로 초기화
       if (!isLoggedIn) {
         setLikedProductIds(new Set())
+        setLikedProductsLoaded(true)
         return
       }
 
@@ -87,11 +89,13 @@ export default function HotItemsPage() {
         const likedProducts = await getLikedProducts()
         const likedIds = new Set(likedProducts.map((item) => item.productId))
         setLikedProductIds(likedIds)
+        setLikedProductsLoaded(true)
 
         // 메인페이지와 동일하게 초기 로드 시에는 세션스토리지에 저장하지 않음
         // 찜하기 액션 시에만 세션스토리지에 로그 저장
       } catch (err) {
         console.error('Error fetching liked products:', err)
+        setLikedProductsLoaded(true)
       }
     }
 
@@ -111,15 +115,17 @@ export default function HotItemsPage() {
       // 무한 스크롤을 위한 페이지 정규화 (0-9 범위)
       const normalizedPage = ((page % 10) + 10) % 10
 
-      // 로딩 상태 설정
-      setCategoryProducts((prev) => ({
-        ...prev,
-        [categoryKey]: {
-          ...prev[categoryKey],
-          loading: true,
-          error: null,
-        },
-      }))
+      // 로딩 상태 설정 (첫 로드가 아닌 경우에만)
+      if (!append) {
+        setCategoryProducts((prev) => ({
+          ...prev,
+          [categoryKey]: {
+            ...prev[categoryKey],
+            loading: true,
+            error: null,
+          },
+        }))
+      }
 
       try {
         const response = await getPopularProducts(
@@ -177,43 +183,54 @@ export default function HotItemsPage() {
   // 선택된 카테고리의 상품 초기 로드 - 모든 하위 카테고리를 병렬로 로드
   useEffect(() => {
     const loadSelectedCategory = async () => {
-      // 첫 로드 시에만 로딩 화면 표시
-      if (Object.keys(categoryProducts).length === 0) {
-        setIsLoading(true)
+      // 찜 목록이 로드되지 않았으면 대기
+      if (!likedProductsLoaded) {
+        return
       }
 
       const categories =
         selectedCategory === 'upper' ? UPPER_CATEGORIES : LOWER_CATEGORIES
 
-      // 이미 로드된 카테고리는 건너뛰고, 로드되지 않은 카테고리만 로드
-      const loadPromises = categories
-        .filter((category) => {
-          const categoryKey = `${selectedCategory}/${category.key}`
-          return (
-            !categoryProducts[categoryKey]?.products ||
-            categoryProducts[categoryKey].products.length === 0
-          )
-        })
-        .map((category) =>
-          fetchCategoryProducts(selectedCategory, category.key, 0, false),
+      // 로드되지 않은 카테고리만 필터링
+      const categoriesToLoad = categories.filter((category) => {
+        const categoryKey = `${selectedCategory}/${category.key}`
+        return (
+          !categoryProducts[categoryKey]?.products ||
+          categoryProducts[categoryKey].products.length === 0
         )
+      })
 
-      if (loadPromises.length > 0) {
-        await Promise.all(loadPromises)
+      // 로드할 카테고리가 있고, 첫 로드인 경우에만 로딩 화면 표시
+      if (
+        categoriesToLoad.length > 0 &&
+        Object.keys(categoryProducts).length === 0
+      ) {
+        setIsLoading(true)
       }
 
-      // 첫 로드 완료 시 로딩 화면 숨김
-      if (Object.keys(categoryProducts).length === 0) {
-        setTimeout(() => {
-          setIsLoading(false)
-        }, 1000)
+      if (categoriesToLoad.length > 0) {
+        try {
+          await Promise.all(
+            categoriesToLoad.map((category) =>
+              fetchCategoryProducts(selectedCategory, category.key, 0, false),
+            ),
+          )
+        } finally {
+          // 첫 로드 완료 시 로딩 화면 즉시 숨김
+          if (Object.keys(categoryProducts).length === 0) {
+            setIsLoading(false)
+          }
+        }
+      } else {
+        // 로드할 데이터가 없으면 즉시 로딩 해제
+        setIsLoading(false)
       }
     }
 
-    // likedProductIds가 비어있어도 로드하도록 수정
+    // 찜 목록이 로드된 후에만 상품 데이터 로드
     loadSelectedCategory()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCategory, fetchCategoryProducts])
+  }, [selectedCategory, fetchCategoryProducts, likedProductsLoaded])
 
   // Intersection Observer 설정
   useEffect(() => {
@@ -496,9 +513,6 @@ export default function HotItemsPage() {
               </div>
             ))}
           </div>
-          {/* <div css={spinnerOverlayStyle}>
-            <Spinner />
-          </div> */}
         </>
       ) : (
         <>
@@ -608,15 +622,15 @@ const productGridStyle = css`
 `
 
 const sectionStyle = css`
-  margin-bottom: 80px;
-  padding: 30px 0;
+  margin-bottom: 60px; /* 카테고리 섹션 간 간격 증가 */
+  padding: 10px 0; /* 상하 패딩 증가 */
 `
 
 const categoryNameStyle = css`
   font-size: 20px;
   font-weight: 600;
   color: #333;
-  margin: 50px 0 20px 0;
+  margin: 0px 0 20px 0;
   text-align: center;
   position: relative;
 

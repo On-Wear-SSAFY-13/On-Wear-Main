@@ -22,6 +22,7 @@ const SearchHeaderContainer = styled.div`
   padding: 20px 0;
   border-bottom: 1px solid #e9ecef;
   margin-bottom: 20px;
+  text-align: center;
 `
 
 const SearchTitle = styled.h1`

@@ -21,12 +21,12 @@ export default function ClothesImage({ src, alt }: ClothesImageProps) {
 
 const imageContainerStyle = css`
   width: 100%;
-  height: 400px;
+  height: 100%; /* 부모 영역을 꽉 채우도록 */
+  min-height: 0; /* grid/flex 컨테이너 수축 허용 */
   display: flex;
   align-items: center;
   justify-content: center;
   background: #f8f9fa;
-  border-radius: 12px;
   overflow: hidden;
 `
 

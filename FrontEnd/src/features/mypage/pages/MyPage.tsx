@@ -13,7 +13,7 @@ import {
   UploadModal,
   TryOnLoadingModal,
 } from '@/features/mypage/components'
-import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
+import FittingClothesDetailModal from '@/common/clothes_detail/pages/FittingClothesDetailModal'
 import CodiDetailModal from '@/common/clothes_detail/pages/CodiDetailModal'
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 import {
@@ -1323,7 +1323,7 @@ const MyPage = () => {
       />
 
       {selectedClothesData && (
-        <ClothesDetailModal
+        <FittingClothesDetailModal
           open={uiState.modals.clothesDetail}
           onClose={handleDetailModalClose}
           data={selectedClothesData}
