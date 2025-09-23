@@ -1,16 +1,26 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
 import { useState } from 'react'
-import {
-  postImageSearch,
-  postImageSearchByUrl,
-} from '@/features/imagesearch/apis/imageSearchApi'
+import { postImageSearch } from '@/features/imagesearch/apis/imageSearchApi'
 import { useToastStore } from '@/common/stores/toastStore'
 import type { Product } from '@/common/components/ProductCard'
+import type { ImageSearchItem } from '@/features/imagesearch/apis/imageSearchApi'
 import MannequinDisplay from '@/features/imagesearch/components/MannequinDisplay'
 import ProductSections from '@/features/imagesearch/components/ProductSections'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
+
+// API 응답을 공통 Product 타입으로 매핑하는 유틸리티 함수
+const mapImageSearchItemToProduct = (item: ImageSearchItem): Product => ({
+  productId: item.id,
+  productName: item.name,
+  productBrand: item.brand,
+  productPrice: item.price,
+  productImageUrl: item.thumbnail,
+  productUrl: '',
+  styleList: null,
+  liked: false,
+})
 
 export default function ImageSearchPage() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null)
@@ -44,6 +54,10 @@ export default function ImageSearchPage() {
         console.log('[Upload] URL 드롭 수신:', url)
         // 프리뷰 우선 적용
         setUploadedImage(url)
+        // 다음 페인트가 완료될 때까지 대기하여 프리뷰가 먼저 보이도록 보장
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve()),
+        )
 
         // 개발환경: Vite 프록시(/api/s3)로 S3 CORS 우회 후 blob→File 업로드 시도
         let proxiedUrl = url
@@ -70,63 +84,18 @@ export default function ImageSearchPage() {
             ' lower:',
             res.lower?.length,
           )
-          const mappedTops: Product[] = res.upper.map((item) => ({
-            productId: item.id,
-            productName: item.name,
-            productBrand: item.brand,
-            productPrice: item.price,
-            productImageUrl: item.thumbnail,
-            productUrl: '',
-            styleList: null,
-            liked: false,
-          }))
-          const mappedBottoms: Product[] = res.lower.map((item) => ({
-            productId: item.id,
-            productName: item.name,
-            productBrand: item.brand,
-            productPrice: item.price,
-            productImageUrl: item.thumbnail,
-            productUrl: '',
-            styleList: null,
-            liked: false,
-          }))
+          const mappedTops: Product[] = res.upper.map(
+            mapImageSearchItemToProduct,
+          )
+          const mappedBottoms: Product[] = res.lower.map(
+            mapImageSearchItemToProduct,
+          )
           setTops(mappedTops)
           setBottoms(mappedBottoms)
           return
         } catch (proxyErr) {
           console.warn('[API] URL→File 변환 실패, 서버 URL 처리 시도', proxyErr)
         }
-
-        // 백엔드가 imageUrl 바디를 지원할 경우에만 다음 라인 유지
-        const res = await postImageSearchByUrl(url)
-        console.log(
-          '[API] 응답 수신, upper:',
-          res.upper?.length,
-          ' lower:',
-          res.lower?.length,
-        )
-        const mappedTops: Product[] = res.upper.map((item) => ({
-          productId: item.id,
-          productName: item.name,
-          productBrand: item.brand,
-          productPrice: item.price,
-          productImageUrl: item.thumbnail,
-          productUrl: '',
-          styleList: null,
-          liked: false,
-        }))
-        const mappedBottoms: Product[] = res.lower.map((item) => ({
-          productId: item.id,
-          productName: item.name,
-          productBrand: item.brand,
-          productPrice: item.price,
-          productImageUrl: item.thumbnail,
-          productUrl: '',
-          styleList: null,
-          liked: false,
-        }))
-        setTops(mappedTops)
-        setBottoms(mappedBottoms)
       } catch (err) {
         console.error('[Upload] URL 처리 실패', err)
         showToast(
@@ -144,14 +113,23 @@ export default function ImageSearchPage() {
       console.log('[Upload] 파일 선택됨:', file.name, file.type, file.size)
       setIsSearching(true)
       try {
-        // 즉시 프리뷰
-        const previewReader = new FileReader()
-        previewReader.onload = (e) => {
-          console.log('[Preview] onload 완료, 프리뷰 적용')
-          setUploadedImage(e.target?.result as string)
-        }
-        previewReader.readAsDataURL(file)
+        // 파일 프리뷰 먼저 완료
+        const previewPromise = new Promise<string>((resolve) => {
+          const previewReader = new FileReader()
+          previewReader.onload = (e) => {
+            console.log('[Preview] onload 완료, 프리뷰 적용')
+            const result = e.target?.result as string
+            setUploadedImage(result)
+            resolve(result)
+          }
+          previewReader.readAsDataURL(file)
+        })
 
+        // 프리뷰 완료 후 다음 페인트까지 대기 → 프레임 렌더를 보장
+        await previewPromise
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve()),
+        )
         console.log('[API] 이미지 검색 요청 시작')
         const res = await postImageSearch({ file })
         console.log(
@@ -160,26 +138,10 @@ export default function ImageSearchPage() {
           ' lower:',
           res.lower?.length,
         )
-        const mappedTops: Product[] = res.upper.map((item) => ({
-          productId: item.id,
-          productName: item.name,
-          productBrand: item.brand,
-          productPrice: item.price,
-          productImageUrl: item.thumbnail,
-          productUrl: '',
-          styleList: null,
-          liked: false,
-        }))
-        const mappedBottoms: Product[] = res.lower.map((item) => ({
-          productId: item.id,
-          productName: item.name,
-          productBrand: item.brand,
-          productPrice: item.price,
-          productImageUrl: item.thumbnail,
-          productUrl: '',
-          styleList: null,
-          liked: false,
-        }))
+        const mappedTops: Product[] = res.upper.map(mapImageSearchItemToProduct)
+        const mappedBottoms: Product[] = res.lower.map(
+          mapImageSearchItemToProduct,
+        )
         setTops(mappedTops)
         setBottoms(mappedBottoms)
       } catch (e) {
@@ -301,9 +263,19 @@ export default function ImageSearchPage() {
 }
 
 const containerStyle = css`
-  max-width: 1200px;
-  margin: 0 auto;
+  position: absolute;
+  left: 80px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  max-width: none;
+  margin: 0;
   padding: 0;
+  transition: left 0.3s ease;
+
+  nav:hover ~ & {
+    left: 200px;
+  }
 `
 
 const headerStyle = css`

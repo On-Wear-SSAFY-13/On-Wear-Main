@@ -35,10 +35,20 @@ export default function RecommendPage() {
 }
 
 const containerStyle = css`
+  position: absolute;
+  left: 80px;
+  right: 0;
+  top: 0;
+  bottom: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  transition: left 0.3s ease;
+
+  nav:hover ~ & {
+    left: 200px;
+  }
 `
 
 const headStyle = css`

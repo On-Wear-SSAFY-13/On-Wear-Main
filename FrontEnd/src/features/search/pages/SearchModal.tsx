@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from '@emotion/styled'
 import PopularSearchList from '@/features/search/components/PopularSearchList'
@@ -29,7 +29,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // 검색 기록 조회
-  const fetchSearchHistory = async () => {
+  const fetchSearchHistory = useCallback(async () => {
     if (isLoggedIn) {
       // 회원: API에서 검색 기록 조회
       try {
@@ -56,7 +56,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
         setRecentSearches([])
       }
     }
-  }
+  }, [isLoggedIn])
 
   useEffect(() => {
     if (isOpen) {
@@ -65,7 +65,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
       setSearchQuery('')
       setSearchResults([])
     }
-  }, [isOpen])
+  }, [isOpen, fetchSearchHistory])
 
   // 컴포넌트 언마운트 시 타이머 정리
   useEffect(() => {

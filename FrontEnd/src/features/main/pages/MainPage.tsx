@@ -1,6 +1,6 @@
 /** @jsxImportSource @emotion/react */
-// import MainMenu from '@/features/main/components/MainMenu'
-import MainBanner from '@/features/main/components/MainBanner'
+import { css } from '@emotion/react'
+import MainContent from '../components/MainContent'
 import NeedLoginToast from '@/common/components/NeedLoginToast'
 import { useAuthStore } from '@/common/auth'
 import { useLocation } from 'react-router-dom'
@@ -41,12 +41,9 @@ export default function MainPage() {
 
   return (
     <>
-      <MainBanner />
-      {/* <section css={contentSectionStyle}>
-        <ProductList category="upper" />
-      </section>
-
-      {/* 로그인 필요 토스트 */}
+      <div css={mainContainerStyle}>
+        <MainContent />
+      </div>
       <NeedLoginToast
         show={showLoginToast}
         onClose={() => setShowLoginToast(false)}
@@ -56,6 +53,16 @@ export default function MainPage() {
   )
 }
 
-// const contentSectionStyle = css`
-//   padding: 0 24px 24px;
-// `
+const mainContainerStyle = css`
+  position: absolute;
+  left: 80px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: #fff;
+  transition: left 0.3s ease;
+
+  nav:hover ~ & {
+    left: 200px;
+  }
+`

@@ -29,7 +29,6 @@ export const postImageSearch = async (
       '/products/image-search',
       form,
       {
-        headers: { 'Content-Type': 'multipart/form-data' },
         timeout: 10000,
       },
     )
@@ -39,16 +38,4 @@ export const postImageSearch = async (
   // 브라우저 CORS 제약으로 외부 이미지 fetch 불가 → 서버에 URL을 전달하여 서버 측에서 다운로드하도록 요청
   // URL 업로드는 지원하지 않음
   throw new Error('Only file upload is supported')
-}
-
-// URL을 서버로 전달하여 서버 측에서 다운로드 후 처리
-export const postImageSearchByUrl = async (
-  imageUrl: string,
-): Promise<ImageSearchResponse> => {
-  const { data } = await runpodApi.post<ImageSearchResponse>(
-    '/products/image-search',
-    { imageUrl },
-    { timeout: 10000 },
-  )
-  return data
 }

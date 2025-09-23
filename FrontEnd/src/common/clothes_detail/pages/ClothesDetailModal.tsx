@@ -132,15 +132,7 @@ export default function ClothesDetailModal({
         fetchLikedStatus()
       }
     }
-  }, [
-    open,
-    data.productId,
-    data.productName,
-    data.productBrand,
-    data.liked,
-    fetchProductDetail,
-    fetchLikedStatus,
-  ])
+  }, [open, data, fetchProductDetail, fetchLikedStatus])
 
   const handleToggleLike = async () => {
     // 로그인 상태가 아닐 때는 찜하기 기능 비활성화

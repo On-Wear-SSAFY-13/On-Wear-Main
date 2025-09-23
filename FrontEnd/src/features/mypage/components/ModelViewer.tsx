@@ -53,17 +53,13 @@ const ModelViewer = ({
 const ModelFrame = styled.div`
   position: relative;
   width: 100%;
-  height: calc(
-    100vh - 200px
-  ); /* 버튼을 위한 공간 확보 (헤더는 GlobalStyles에서 처리) */
-  max-height: calc(100vh - 200px);
+  height: 100%; /* 부모 컨테이너 높이에 맞춤 */
   background-color: #f8f8f8;
-  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  margin-bottom: 16px;
+  /* margin-top 제거하여 완전한 높이 일치 */
 
   @media (max-width: 768px) {
     width: 280px;
@@ -80,7 +76,7 @@ const ModelImage = styled.div<{ $imageUrl: string }>`
   width: 100%;
   height: 100%;
   background-image: url(${(props) => props.$imageUrl});
-  background-size: contain;
+  background-size: contain; /* contain으로 설정하여 이미지 전체가 보이도록 함 */
   background-position: center;
   background-repeat: no-repeat;
   border-radius: 8px;
@@ -147,7 +143,7 @@ const PhotoThumbnail = styled.div<{
       : props.$imageUrl
         ? `url(${props.$imageUrl})`
         : `url(${defaultMannequinImage})`};
-  background-size: cover;
+  background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
   border: 2px solid

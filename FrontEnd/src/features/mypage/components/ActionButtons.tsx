@@ -202,13 +202,12 @@ const ActionButtonsContainer = styled.div`
   flex-direction: column;
   gap: 8px;
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 0px; /* ModelFrame 상단에 정확히 맞춤 */
+  left: 0px; /* ModelViewer 왼쪽 모서리에 완전히 붙임 */
   z-index: 12;
   padding: 8px;
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(8px);
-  border-radius: 14px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.5);
 
@@ -226,33 +225,22 @@ const ActionButtonsContainer = styled.div`
       rgba(147, 197, 253, 0.04) 50%,
       rgba(219, 234, 254, 0.06) 100%
     );
-    border-radius: 15px;
     z-index: -1;
   }
 
   @media (max-width: 768px) {
     padding: 6px;
     gap: 6px;
-    border-radius: 12px;
     background: rgba(255, 255, 255, 0.9);
     backdrop-filter: blur(6px);
-
-    &::before {
-      border-radius: 13px;
-    }
   }
 
   @media (max-width: 480px) {
     padding: 4px;
     gap: 4px;
-    border-radius: 10px;
     background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(4px);
     box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
-
-    &::before {
-      border-radius: 11px;
-    }
   }
 `
 

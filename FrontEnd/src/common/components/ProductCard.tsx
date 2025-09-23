@@ -74,7 +74,6 @@ function ProductCard({ product, onToggleLike, onClick }: ProductCardProps) {
 
 const cardStyle = css`
   background: #fff;
-  border-radius: 4px;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   display: flex;
@@ -101,7 +100,6 @@ const imageStyle = css`
   height: 100%;
   object-fit: cover;
   object-position: center;
-  border-radius: 8px 8px 0 0;
 `
 
 const likeBtnStyle = css`

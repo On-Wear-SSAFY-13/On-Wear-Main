@@ -129,7 +129,10 @@ export default function MannequinDisplay({
             <input
               type="file"
               accept="image/*"
-              onChange={onImageUpload}
+              onChange={(e) => {
+                const event: UploadEvent = { target: { files: e.target.files } }
+                onImageUpload?.(event)
+              }}
               css={fileInputStyle}
               id="mannequin-upload"
             />

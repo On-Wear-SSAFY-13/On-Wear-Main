@@ -7,9 +7,6 @@ const apiRunpodInstance = axios.create({
     import.meta.env.VITE_RUNPOD_URL ||
     'https://576c0gyddmq1yh-8000.proxy.runpod.net',
   timeout: 50000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 })
 
 // 요청 인터셉터: 액세스 토큰 주입 (apiInstance와 동일 정책)

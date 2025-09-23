@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useReducer, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from '@emotion/styled'
 import { AxiosError } from 'axios'
@@ -36,18 +36,19 @@ import {
 } from '@/features/mypage/apis/mannequinApi'
 import { tryOnClothes, type TryOnRequest } from '@/features/mypage/apis/tryOn'
 import { useAuthStore } from '@/common/auth/stores/authStore'
+import SplitText from '@/common/components/SplitText'
 
 const MyPage = () => {
   const navigate = useNavigate()
 
-  // 디폴트 마네킹 이미지 체크 헬퍼 함수
-  const isDefaultMannequinImage = (imageUrl: string) => {
+  // 디폴트 마네킹 이미지 체크 헬퍼 함수 - 최적화
+  const isDefaultMannequinImage = useCallback((imageUrl: string) => {
     return (
       imageUrl === defaultMannequinImage ||
       imageUrl ===
         'https://myssafy.s3.us-east-1.amazonaws.com/mannequin/default_mannequin.png'
     )
-  }
+  }, [])
 
   // Auth store 연동
   const { isLoggedIn, member } = useAuthStore()
@@ -74,16 +75,131 @@ const MyPage = () => {
     clearError: clearCoordinationError,
   } = useCoordinationStore()
 
+  // UI 상태 타입 정의
+  interface UIState {
+    modals: {
+      upload: boolean
+      clothesDetail: boolean
+      codiDetail: boolean
+    }
+    loading: {
+      tryOn: boolean
+      upload: boolean
+      delete: boolean
+      download: boolean
+      save: boolean
+    }
+    selection: {
+      isMode: boolean
+      items: { upperId?: string; lowerId?: string }
+      dragOver: boolean
+    }
+    tryOn: {
+      currentItems: { upperId?: string; lowerId?: string }
+      isFirstTryOn: boolean
+    }
+  }
+
+  type UIAction =
+    | { type: 'TOGGLE_MODAL'; modal: keyof UIState['modals']; value?: boolean }
+    | { type: 'SET_LOADING'; key: keyof UIState['loading']; value: boolean }
+    | { type: 'SET_SELECTION_MODE'; value: boolean }
+    | {
+        type: 'SET_SELECTED_ITEMS'
+        items: { upperId?: string; lowerId?: string }
+      }
+    | { type: 'SET_DRAG_OVER'; value: boolean }
+    | {
+        type: 'SET_CURRENT_TRY_ON'
+        items: { upperId?: string; lowerId?: string }
+      }
+    | { type: 'SET_FIRST_TRY_ON'; value: boolean }
+    | { type: 'RESET_SELECTION' }
+
+  const uiReducer = (state: UIState, action: UIAction): UIState => {
+    switch (action.type) {
+      case 'TOGGLE_MODAL':
+        return {
+          ...state,
+          modals: {
+            ...state.modals,
+            [action.modal]: action.value ?? !state.modals[action.modal],
+          },
+        }
+      case 'SET_LOADING':
+        return {
+          ...state,
+          loading: { ...state.loading, [action.key]: action.value },
+        }
+      case 'SET_SELECTION_MODE':
+        return {
+          ...state,
+          selection: { ...state.selection, isMode: action.value },
+        }
+      case 'SET_SELECTED_ITEMS':
+        return {
+          ...state,
+          selection: { ...state.selection, items: action.items },
+        }
+      case 'SET_DRAG_OVER':
+        return {
+          ...state,
+          selection: { ...state.selection, dragOver: action.value },
+        }
+      case 'SET_CURRENT_TRY_ON':
+        return {
+          ...state,
+          tryOn: { ...state.tryOn, currentItems: action.items },
+        }
+      case 'SET_FIRST_TRY_ON':
+        return {
+          ...state,
+          tryOn: { ...state.tryOn, isFirstTryOn: action.value },
+        }
+      case 'RESET_SELECTION':
+        return {
+          ...state,
+          selection: { ...state.selection, items: {}, isMode: false },
+        }
+      default:
+        return state
+    }
+  }
+
+  // UI 상태 통합 관리
+  const [uiState, uiDispatch] = useReducer(uiReducer, {
+    modals: {
+      upload: false,
+      clothesDetail: false,
+      codiDetail: false,
+    },
+    loading: {
+      tryOn: false,
+      upload: false,
+      delete: false,
+      download: false,
+      save: false,
+    },
+    selection: {
+      isMode: false,
+      items: {},
+      dragOver: false,
+    },
+    tryOn: {
+      currentItems: {},
+      isFirstTryOn: true,
+    },
+  })
+
+  // 기존 상태들 - 통합되지 않은 것들
   const [activeTab, setActiveTab] = useState<TabType>('wishlist')
   const [activeCategory, setActiveCategory] = useState<CategoryType>('전체')
-  const [showUploadModal, setShowUploadModal] = useState(false)
   const [mannequinImage, setMannequinImage] = useState<string>(
     defaultMannequinImage,
   )
   const [originalMannequinImage, setOriginalMannequinImage] = useState<string>(
     defaultMannequinImage,
   )
-  // 원본 마네킹 이미지들을 저장하는 상태 (썸네일용)
   const [originalMannequinImages, setOriginalMannequinImages] = useState<
     string[]
   >([
@@ -92,38 +208,10 @@ const MyPage = () => {
     defaultMannequinImage,
     defaultMannequinImage,
   ])
-  // 첫 시착 여부를 추적하는 상태
-  const [isFirstTryOn, setIsFirstTryOn] = useState(true)
-  const [isDragOver, setIsDragOver] = useState(false)
-
-  // 코디 선택 관련 상태
-  const [isSelectionMode, setIsSelectionMode] = useState(false)
-  const [selectedItems, setSelectedItems] = useState<{
-    upperId?: string
-    lowerId?: string
-  }>({})
-  const [isSaving, setIsSaving] = useState(false)
-
-  // 시착하기 관련 상태
-  const [isTryingOn, setIsTryingOn] = useState(false)
-  // 현재 시착된 상의/하의 추적
-  const [currentTryOnItems, setCurrentTryOnItems] = useState<{
-    upperId?: string
-    lowerId?: string
-  }>({})
-
-  // 마네킹 업로드/삭제 관련 상태
-  const [isUploading, setIsUploading] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
-  const [isDownloading, setIsDownloading] = useState(false)
-
-  // ClothesDetailModal 상태
-  const [showClothesDetailModal, setShowClothesDetailModal] = useState(false)
   const [selectedClothesData, setSelectedClothesData] =
     useState<ClothesData | null>(null)
 
-  // CodiDetailModal 상태
-  const [showCodiDetailModal, setShowCodiDetailModal] = useState(false)
+  // CodiDetailModal 상태 (now managed by uiState)
   const [selectedCodiData, setSelectedCodiData] = useState<{
     id: string
     upper?: {
@@ -152,21 +240,16 @@ const MyPage = () => {
   const [mannequins, setMannequins] = useState<Mannequin[]>([])
   const [selectedMannequinIndex, setSelectedMannequinIndex] = useState(0)
 
-  // 마네킹 이미지 표시용 배열 (4개 고정)
-  const getMannequinImages = () => {
-    const images = []
-    for (let i = 0; i < 4; i++) {
-      if (
-        mannequins[i] &&
-        mannequins[i].mannequinImageUrl !== 'default_mannequin_image'
-      ) {
-        images.push(mannequins[i].mannequinImageUrl)
-      } else {
-        images.push(defaultMannequinImage)
-      }
-    }
-    return images
-  }
+  // 마네킹 이미지 표시용 배열 (4개 고정) - useMemo로 최적화
+  const mannequinImages = useMemo(() => {
+    return Array.from({ length: 4 }, (_, i) => {
+      const mannequin = mannequins[i]
+      return mannequin &&
+        mannequin.mannequinImageUrl !== 'default_mannequin_image'
+        ? mannequin.mannequinImageUrl
+        : defaultMannequinImage
+    })
+  }, [mannequins])
 
   // 마네킹 목록 가져오기 함수 (실제 API 스펙에 맞게 수정)
   const fetchMannequins = useCallback(async () => {
@@ -178,22 +261,17 @@ const MyPage = () => {
       if (result.success) {
         setMannequins(result.data)
 
-        // 초기 원본 마네킹 이미지들 설정
-        const initialImages = []
-        for (let i = 0; i < 4; i++) {
-          if (
-            result.data[i] &&
-            result.data[i].mannequinImageUrl !== 'default_mannequin_image'
-          ) {
-            initialImages.push(result.data[i].mannequinImageUrl)
-          } else {
-            initialImages.push(defaultMannequinImage)
-          }
-        }
+        // 초기 원본 마네킹 이미지들 설정 - fetchMannequins 내에서 직접 계산
+        const initialImages = Array.from({ length: 4 }, (_, i) => {
+          const mannequin = result.data[i]
+          return mannequin?.mannequinImageUrl !== 'default_mannequin_image'
+            ? mannequin.mannequinImageUrl
+            : defaultMannequinImage
+        })
         setOriginalMannequinImages(initialImages)
 
         // 첫 번째 마네킹을 기본 선택 및 이미지 설정
-        if (result.data.length > 0) {
+        if (result.data.length > 0 && result.data[0]) {
           setSelectedMannequinIndex(0)
           if (result.data[0].mannequinImageUrl !== 'default_mannequin_image') {
             setMannequinImage(result.data[0].mannequinImageUrl)
@@ -230,9 +308,9 @@ const MyPage = () => {
     setActiveTab(tab)
 
     // 탭 변경 시 선택 모드 종료
-    if (isSelectionMode) {
-      setIsSelectionMode(false)
-      setSelectedItems({})
+    if (uiState.selection.isMode) {
+      uiDispatch({ type: 'SET_SELECTION_MODE', value: false })
+      uiDispatch({ type: 'RESET_SELECTION' })
     }
 
     if (tab === 'wishlist') {
@@ -261,7 +339,7 @@ const MyPage = () => {
   }
 
   const handleUploadClick = () => {
-    setShowUploadModal(true)
+    uiDispatch({ type: 'TOGGLE_MODAL', modal: 'upload', value: true })
   }
 
   const handleDeleteClick = async () => {
@@ -270,7 +348,7 @@ const MyPage = () => {
       return
     }
 
-    if (isDeleting || isUploading) return
+    if (uiState.loading.delete || uiState.loading.upload) return
 
     // 현재 선택된 마네킹이 기본 이미지인지 확인
     const selectedMannequin = mannequins[selectedMannequinIndex]
@@ -286,7 +364,7 @@ const MyPage = () => {
     if (!confirmed) return
 
     try {
-      setIsDeleting(true)
+      uiDispatch({ type: 'SET_LOADING', key: 'delete', value: true })
 
       // 삭제 API 호출
       await deleteMannequin(selectedMannequin.mannequinId)
@@ -313,12 +391,12 @@ const MyPage = () => {
         alert('마네킹 이미지 삭제에 실패했습니다.')
       }
     } finally {
-      setIsDeleting(false)
+      uiDispatch({ type: 'SET_LOADING', key: 'delete', value: false })
     }
   }
 
   const handleUploadModalClose = () => {
-    setShowUploadModal(false)
+    uiDispatch({ type: 'TOGGLE_MODAL', modal: 'upload', value: false })
   }
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -372,10 +450,10 @@ const MyPage = () => {
       return
     }
 
-    if (isUploading) return
+    if (uiState.loading.upload) return
 
     try {
-      setIsUploading(true)
+      uiDispatch({ type: 'SET_LOADING', key: 'upload', value: true })
 
       // 현재 선택된 마네킹 ID 확인
       if (mannequins.length === 0) {
@@ -404,7 +482,7 @@ const MyPage = () => {
         setMannequins(updatedMannequins)
 
         alert('마네킹 이미지가 성공적으로 변경되었습니다!')
-        setShowUploadModal(false)
+        uiDispatch({ type: 'TOGGLE_MODAL', modal: 'upload', value: false })
       }
     } catch (error: unknown) {
       console.error('마네킹 이미지 변경 실패:', error)
@@ -442,23 +520,23 @@ const MyPage = () => {
 
       alert(errorMessage)
     } finally {
-      setIsUploading(false)
+      uiDispatch({ type: 'SET_LOADING', key: 'upload', value: false })
     }
   }
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault()
-    setIsDragOver(true)
+    uiDispatch({ type: 'SET_DRAG_OVER', value: true })
   }
 
   const handleDragLeave = (e: React.DragEvent) => {
     e.preventDefault()
-    setIsDragOver(false)
+    uiDispatch({ type: 'SET_DRAG_OVER', value: false })
   }
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
-    setIsDragOver(false)
+    uiDispatch({ type: 'SET_DRAG_OVER', value: false })
 
     const files = Array.from(e.dataTransfer.files)
     if (files.length > 0) {
@@ -466,99 +544,88 @@ const MyPage = () => {
     }
   }
 
-  // 시착하기 함수
-  const handleTryOn = async (itemId: string, itemType: string) => {
-    if (isTryingOn) return
+  // 첫 시착 처리 헬퍼 함수
+  const handleFirstTryOn = useCallback(() => {
+    if (uiState.tryOn.isFirstTryOn) {
+      setOriginalMannequinImage(mannequinImage)
+      setOriginalMannequinImages(mannequinImages)
+      uiDispatch({ type: 'SET_FIRST_TRY_ON', value: false })
+    }
+  }, [uiState.tryOn.isFirstTryOn, mannequinImage, mannequinImages])
 
-    try {
-      setIsTryingOn(true)
+  // 코디 데이터 조회 헬퍼 함수
+  const findCoordinationData = useCallback(
+    (coordinationId: number) => {
+      const rawData = apiCoordinationItems.find(
+        (item) =>
+          item.coordinationId === coordinationId && item.isFullCoordination,
+      )
+      const originalData = rawCoordinationData.find(
+        (data) => data.coordinationId === coordinationId,
+      )
+      return { rawData, originalData }
+    },
+    [apiCoordinationItems, rawCoordinationData],
+  )
 
-      // 첫 번째 시착 시에만 원본 이미지 저장
-      if (isFirstTryOn) {
-        setOriginalMannequinImage(mannequinImage)
+  // 시착 데이터 준비 헬퍼 함수
+  const prepareTryOnData = useCallback(
+    (itemId: string, itemType: string, selectedMannequin: Mannequin) => {
+      if (itemType === 'full') {
+        const coordinationId = parseInt(itemId.replace('-full', ''))
+        const { rawData, originalData } = findCoordinationData(coordinationId)
 
-        // 시착 전 모든 마네킹 이미지들을 원본으로 저장 (썸네일용)
-        const currentImages = []
-        for (let i = 0; i < 4; i++) {
-          if (
-            mannequins[i] &&
-            mannequins[i].mannequinImageUrl !== 'default_mannequin_image'
-          ) {
-            currentImages.push(mannequins[i].mannequinImageUrl)
-          } else {
-            currentImages.push(defaultMannequinImage)
+        if (!rawData || !originalData?.upperId || !originalData?.lowerId) {
+          throw new Error('코디 정보를 찾을 수 없습니다.')
+        }
+
+        return {
+          mannequinId: selectedMannequin.mannequinId,
+          upperId: originalData.upperId,
+          lowerId: originalData.lowerId,
+        }
+      } else {
+        const actualItemId = itemId.includes('-')
+          ? itemId.split('-')[0]
+          : itemId
+        const newTryOnData: TryOnRequest = {
+          mannequinId: selectedMannequin.mannequinId,
+        }
+
+        if (itemType === 'top') {
+          newTryOnData.upperId = actualItemId
+          if (uiState.tryOn.currentItems.lowerId) {
+            newTryOnData.lowerId = uiState.tryOn.currentItems.lowerId
+          }
+        } else if (itemType === 'bottom') {
+          newTryOnData.lowerId = actualItemId
+          if (uiState.tryOn.currentItems.upperId) {
+            newTryOnData.upperId = uiState.tryOn.currentItems.upperId
           }
         }
-        setOriginalMannequinImages(currentImages)
-        setIsFirstTryOn(false)
-      }
 
-      // 현재 선택된 마네킹 정보 가져오기
+        return newTryOnData
+      }
+    },
+    [findCoordinationData, uiState.tryOn.currentItems],
+  )
+
+  // 시착하기 함수 - 분할된 버전
+  const handleTryOn = async (itemId: string, itemType: string) => {
+    if (uiState.loading.tryOn) return
+
+    try {
+      uiDispatch({ type: 'SET_LOADING', key: 'tryOn', value: true })
+
+      handleFirstTryOn()
+
       const selectedMannequin = mannequins[selectedMannequinIndex]
       if (!selectedMannequin) {
         alert('마네킹을 선택해주세요.')
         return
       }
 
-      // 시착하기 요청 데이터 준비
-      let tryOnData: TryOnRequest
-
-      if (itemType === 'full') {
-        // 전체 코디인 경우: coordinationId에서 실제 upperId, lowerId 찾기
-        const coordinationId = parseInt(itemId.replace('-full', ''))
-        const rawData = apiCoordinationItems.find(
-          (item) =>
-            item.coordinationId === coordinationId && item.isFullCoordination,
-        )
-
-        if (!rawData) {
-          alert('코디 정보를 찾을 수 없습니다.')
-          return
-        }
-
-        // rawCoordinationData에서 실제 ID 정보 가져오기
-        const originalData = rawCoordinationData.find(
-          (data) => data.coordinationId === coordinationId,
-        )
-
-        if (!originalData?.upperId || !originalData?.lowerId) {
-          alert('전체 코디 정보가 불완전합니다.')
-          return
-        }
-
-        tryOnData = {
-          mannequinId: selectedMannequin.mannequinId,
-          upperId: originalData.upperId,
-          lowerId: originalData.lowerId,
-        }
-      } else {
-        // 단일 아이템인 경우: 누적 시착 로직
-        const actualItemId = itemId.includes('-')
-          ? itemId.split('-')[0]
-          : itemId
-
-        // 현재 시착된 아이템들과 새로운 아이템 조합
-        const newTryOnData: TryOnRequest = {
-          mannequinId: selectedMannequin.mannequinId,
-        }
-
-        // 새로 선택한 아이템 추가
-        if (itemType === 'top') {
-          newTryOnData.upperId = actualItemId
-          // 기존 하의가 있으면 유지
-          if (currentTryOnItems.lowerId) {
-            newTryOnData.lowerId = currentTryOnItems.lowerId
-          }
-        } else if (itemType === 'bottom') {
-          newTryOnData.lowerId = actualItemId
-          // 기존 상의가 있으면 유지
-          if (currentTryOnItems.upperId) {
-            newTryOnData.upperId = currentTryOnItems.upperId
-          }
-        }
-
-        tryOnData = newTryOnData
-      }
+      const tryOnData = prepareTryOnData(itemId, itemType, selectedMannequin)
 
       // 시착하기 API 호출
       const response = await tryOnClothes(tryOnData)
@@ -582,41 +649,36 @@ const MyPage = () => {
 
       // 현재 시착된 아이템 상태 업데이트
       if (itemType === 'full') {
-        // 전체 코디인 경우
-        const originalData = rawCoordinationData.find(
-          (data) =>
-            data.coordinationId === parseInt(itemId.replace('-full', '')),
-        )
+        const coordinationId = parseInt(itemId.replace('-full', ''))
+        const { originalData } = findCoordinationData(coordinationId)
         if (originalData) {
-          setCurrentTryOnItems({
-            upperId: originalData.upperId || undefined,
-            lowerId: originalData.lowerId || undefined,
+          uiDispatch({
+            type: 'SET_CURRENT_TRY_ON',
+            items: {
+              upperId: originalData.upperId || undefined,
+              lowerId: originalData.lowerId || undefined,
+            },
           })
         }
       } else {
-        // 단일 아이템인 경우 - tryOnData와 일치하게 상태 업데이트
         const actualItemId = itemId.includes('-')
           ? itemId.split('-')[0]
           : itemId
-
-        // API 요청에서 사용한 것과 동일한 로직으로 상태 업데이트
         const newItemState: { upperId?: string; lowerId?: string } = {}
 
         if (itemType === 'top') {
           newItemState.upperId = actualItemId
-          // 기존 하의가 있으면 유지
-          if (currentTryOnItems.lowerId) {
-            newItemState.lowerId = currentTryOnItems.lowerId
+          if (uiState.tryOn.currentItems.lowerId) {
+            newItemState.lowerId = uiState.tryOn.currentItems.lowerId
           }
         } else if (itemType === 'bottom') {
           newItemState.lowerId = actualItemId
-          // 기존 상의가 있으면 유지
-          if (currentTryOnItems.upperId) {
-            newItemState.upperId = currentTryOnItems.upperId
+          if (uiState.tryOn.currentItems.upperId) {
+            newItemState.upperId = uiState.tryOn.currentItems.upperId
           }
         }
 
-        setCurrentTryOnItems(newItemState)
+        uiDispatch({ type: 'SET_CURRENT_TRY_ON', items: newItemState })
       }
 
       // 캐시 방지를 위한 타임스탬프 추가
@@ -632,15 +694,10 @@ const MyPage = () => {
       }
       setMannequins(updatedMannequins)
 
-      // 이미지 업데이트 확실히 반영
+      // 이미지 업데이트 확실히 반영 (중복 제거)
       setTimeout(() => {
         setMannequinImage(cacheBustingUrl)
-      }, 50)
-
-      // 상태 업데이트 확실히 보장
-      setTimeout(() => {
-        setMannequinImage(`${imageUrl}?t=${Date.now() + 1}`)
-      }, 200)
+      }, 100)
     } catch (error) {
       console.error('시착하기 실패:', error)
 
@@ -664,7 +721,7 @@ const MyPage = () => {
 
       alert(errorMessage)
     } finally {
-      setIsTryingOn(false)
+      uiDispatch({ type: 'SET_LOADING', key: 'tryOn', value: false })
     }
   }
 
@@ -674,53 +731,53 @@ const MyPage = () => {
     if (activeTab !== 'wishlist') {
       setActiveTab('wishlist')
     }
-    setIsSelectionMode(true)
-    setSelectedItems({}) // 선택 초기화
+    uiDispatch({ type: 'SET_SELECTION_MODE', value: true })
+    uiDispatch({ type: 'RESET_SELECTION' }) // 선택 초기화
   }
 
   // 아이템 선택 처리 (상의/하의 각각 1개씩만 선택 가능)
   const handleItemSelect = (itemId: string, itemType: string) => {
-    setSelectedItems((prev) => {
-      if (itemType === 'top') {
-        // 상의 선택: 이미 선택된 상의라면 해제, 아니면 선택
-        return {
-          ...prev,
-          upperId: prev.upperId === itemId ? undefined : itemId,
-        }
-      } else if (itemType === 'bottom') {
-        // 하의 선택: 이미 선택된 하의라면 해제, 아니면 선택
-        return {
-          ...prev,
-          lowerId: prev.lowerId === itemId ? undefined : itemId,
-        }
+    const currentItems = uiState.selection.items
+    if (itemType === 'top') {
+      // 상의 선택: 이미 선택된 상의라면 해제, 아니면 선택
+      const newItems = {
+        ...currentItems,
+        upperId: currentItems.upperId === itemId ? undefined : itemId,
       }
-      return prev
-    })
+      uiDispatch({ type: 'SET_SELECTED_ITEMS', items: newItems })
+    } else if (itemType === 'bottom') {
+      // 하의 선택: 이미 선택된 하의라면 해제, 아니면 선택
+      const newItems = {
+        ...currentItems,
+        lowerId: currentItems.lowerId === itemId ? undefined : itemId,
+      }
+      uiDispatch({ type: 'SET_SELECTED_ITEMS', items: newItems })
+    }
   }
 
   // 코디 저장 처리
   const handleSaveClick = async () => {
-    if (isSaving) return
+    if (uiState.loading.save) return
 
     // 유효성 검사
-    const validation = validateCoordinationData(selectedItems)
+    const validation = validateCoordinationData(uiState.selection.items)
     if (!validation.isValid) {
       alert(validation.message)
       return
     }
 
     try {
-      setIsSaving(true)
+      uiDispatch({ type: 'SET_LOADING', key: 'save', value: true })
 
       // API 호출
-      const result = await saveCoordination(selectedItems)
+      const result = await saveCoordination(uiState.selection.items)
 
       if (result.success) {
         alert(result.message || '코디가 저장되었습니다!')
 
         // 저장 후 처리
-        setIsSelectionMode(false) // 선택 모드 종료
-        setSelectedItems({}) // 선택 초기화
+        uiDispatch({ type: 'SET_SELECTION_MODE', value: false }) // 선택 모드 종료
+        uiDispatch({ type: 'RESET_SELECTION' }) // 선택 초기화
         setActiveTab('mycodi') // 내코디 탭으로 전환
 
         // 내코디 목록 새로고침
@@ -732,18 +789,20 @@ const MyPage = () => {
         error instanceof Error ? error.message : '코디 저장에 실패했습니다'
       alert(errorMessage)
     } finally {
-      setIsSaving(false)
+      uiDispatch({ type: 'SET_LOADING', key: 'save', value: false })
     }
   }
 
   // 저장 가능 여부 확인
   const canSave =
-    Boolean(selectedItems.upperId || selectedItems.lowerId) && !isSaving
+    Boolean(
+      uiState.selection.items.upperId || uiState.selection.items.lowerId,
+    ) && !uiState.loading.save
 
   // 코디 선택 취소 처리
   const handleCancelClick = () => {
-    setIsSelectionMode(false)
-    setSelectedItems({})
+    uiDispatch({ type: 'SET_SELECTION_MODE', value: false })
+    uiDispatch({ type: 'RESET_SELECTION' })
   }
 
   // 마네킹 선택 핸들러들
@@ -768,53 +827,44 @@ const MyPage = () => {
 
   // 마네킹 전환 시 이미지 업데이트
   const updateMannequinImage = (index: number) => {
+    const mannequin = mannequins[index]
     const imageUrl =
-      mannequins[index]?.mannequinImageUrl !== 'default_mannequin_image'
-        ? mannequins[index].mannequinImageUrl
+      mannequin && mannequin.mannequinImageUrl !== 'default_mannequin_image'
+        ? mannequin.mannequinImageUrl
         : defaultMannequinImage
 
     setMannequinImage(imageUrl)
     setOriginalMannequinImage(imageUrl)
 
     // 시착 상태 초기화
-    setCurrentTryOnItems({})
-    setIsFirstTryOn(true)
+    uiDispatch({ type: 'SET_CURRENT_TRY_ON', items: {} })
+    uiDispatch({ type: 'SET_FIRST_TRY_ON', value: true })
 
-    // 원본 이미지들 업데이트
-    const currentImages = []
-    for (let i = 0; i < 4; i++) {
-      if (
-        mannequins[i] &&
-        mannequins[i].mannequinImageUrl !== 'default_mannequin_image'
-      ) {
-        currentImages.push(mannequins[i].mannequinImageUrl)
-      } else {
-        currentImages.push(defaultMannequinImage)
-      }
-    }
-    setOriginalMannequinImages(currentImages)
+    // 원본 이미지들 업데이트 - 최적화
+    setOriginalMannequinImages(mannequinImages)
   }
 
   // 마네킹 이미지 초기화
   const handleResetMannequin = () => {
     setMannequinImage(originalMannequinImage)
 
-    // 썸네일 이미지 원본 복원
-    const updatedMannequins = [...mannequins]
-    for (let i = 0; i < 4; i++) {
-      if (updatedMannequins[i]) {
-        const originalImageUrl = originalMannequinImages[i]
-        updatedMannequins[i].mannequinImageUrl =
+    // 썸네일 이미지 원본 복원 - 최적화
+    const updatedMannequins = mannequins.map((mannequin, i) => {
+      if (!mannequin) return mannequin
+      const originalImageUrl = originalMannequinImages[i]
+      return {
+        ...mannequin,
+        mannequinImageUrl:
           originalImageUrl === defaultMannequinImage
             ? 'default_mannequin_image'
-            : originalImageUrl
+            : originalImageUrl,
       }
-    }
+    })
     setMannequins(updatedMannequins)
 
     // 시착 상태 초기화
-    setCurrentTryOnItems({})
-    setIsFirstTryOn(true)
+    uiDispatch({ type: 'SET_CURRENT_TRY_ON', items: {} })
+    uiDispatch({ type: 'SET_FIRST_TRY_ON', value: true })
   }
 
   // 상세페이지 모달 열기
@@ -822,7 +872,7 @@ const MyPage = () => {
     if (activeTab === 'wishlist') {
       // 찜목록 탭: ClothesDetailModal 사용
       setSelectedClothesData(itemData)
-      setShowClothesDetailModal(true)
+      uiDispatch({ type: 'TOGGLE_MODAL', modal: 'clothesDetail', value: true })
     } else if (activeTab === 'mycodi') {
       // 내 코디 탭: 단일 상품인지 전체 코디인지 구분하여 처리
       const coordinationId = parseInt(itemData.productId)
@@ -868,7 +918,11 @@ const MyPage = () => {
               liked: response.data.isLiked,
             }
             setSelectedClothesData(singleProductData)
-            setShowClothesDetailModal(true)
+            uiDispatch({
+              type: 'TOGGLE_MODAL',
+              modal: 'clothesDetail',
+              value: true,
+            })
           } else {
             alert('상품 정보를 불러오는데 실패했습니다.')
           }
@@ -963,7 +1017,7 @@ const MyPage = () => {
           setSelectedCodiData(codiData)
           setUpperLiked(likedStatus.upperLiked)
           setLowerLiked(likedStatus.lowerLiked)
-          setShowCodiDetailModal(true)
+          uiDispatch({ type: 'TOGGLE_MODAL', modal: 'codiDetail', value: true })
         } catch (error) {
           console.error('전체 코디 정보 조회 실패:', error)
           alert('코디 정보를 불러오는데 실패했습니다.')
@@ -974,13 +1028,13 @@ const MyPage = () => {
 
   // 상세페이지 모달 닫기
   const handleDetailModalClose = () => {
-    setShowClothesDetailModal(false)
+    uiDispatch({ type: 'TOGGLE_MODAL', modal: 'clothesDetail', value: false })
     setSelectedClothesData(null)
   }
 
   // 코디 상세페이지 모달 닫기
   const handleCodiDetailModalClose = () => {
-    setShowCodiDetailModal(false)
+    uiDispatch({ type: 'TOGGLE_MODAL', modal: 'codiDetail', value: false })
     setSelectedCodiData(null)
   }
 
@@ -1037,7 +1091,7 @@ const MyPage = () => {
     if (!selectedCodiData) return
 
     // 모달 닫기
-    setShowCodiDetailModal(false)
+    uiDispatch({ type: 'TOGGLE_MODAL', modal: 'codiDetail', value: false })
     setSelectedCodiData(null)
 
     // 전체 코디 시착하기
@@ -1055,7 +1109,7 @@ const MyPage = () => {
 
   // 마네킹 이미지 다운로드
   const handleDownloadClick = async () => {
-    if (isDownloading) return
+    if (uiState.loading.download) return
 
     try {
       // 현재 표시되고 있는 마네킹 이미지 URL 가져오기
@@ -1066,7 +1120,7 @@ const MyPage = () => {
         return
       }
 
-      setIsDownloading(true)
+      uiDispatch({ type: 'SET_LOADING', key: 'download', value: true })
 
       // 캐시 버스팅 파라미터 제거하여 깨끗한 URL 만들기
       if (imageUrl.includes('?t=')) {
@@ -1161,19 +1215,35 @@ const MyPage = () => {
 
       alert(errorMessage)
     } finally {
-      setIsDownloading(false)
+      uiDispatch({ type: 'SET_LOADING', key: 'download', value: false })
     }
   }
 
   return (
     <MyPageContainer>
+      {/* 헤더 텍스트 */}
+      <HeaderSection>
+        <SplitText
+          text={`${member?.memberName || '사용자'}님의 Fitting Room`}
+          tag="h1"
+          className="fitting-room-title"
+          delay={80}
+          duration={0.8}
+          ease="power3.out"
+          splitType="chars"
+          from={{ opacity: 0, y: 50, rotateX: -90 }}
+          to={{ opacity: 1, y: 0, rotateX: 0 }}
+          threshold={0.2}
+          textAlign="center"
+        />
+      </HeaderSection>
       <MainContent>
         <ModelSection>
           <ModelViewerContainer>
             <ModelViewer
               mannequinImage={mannequinImage}
               currentAvatarIndex={selectedMannequinIndex}
-              avatarImages={getMannequinImages()}
+              avatarImages={mannequinImages}
               onLeftArrow={handleLeftArrow}
               onRightArrow={handleRightArrow}
               onThumbnailClick={handleThumbnailClick}
@@ -1182,9 +1252,9 @@ const MyPage = () => {
               onUploadClick={handleUploadClick}
               onDeleteClick={handleDeleteClick}
               onDownloadClick={handleDownloadClick}
-              isUploading={isUploading}
-              isDeleting={isDeleting}
-              isDownloading={isDownloading}
+              isUploading={uiState.loading.upload}
+              isDeleting={uiState.loading.delete}
+              isDownloading={uiState.loading.download}
               isDefaultMannequin={isDefaultMannequinImage(mannequinImage)}
             />
             <ResetButton
@@ -1203,7 +1273,7 @@ const MyPage = () => {
             <CategoryTabs
               activeCategory={activeCategory}
               onCategoryClick={handleCategoryClick}
-              isSelectionMode={isSelectionMode}
+              isSelectionMode={uiState.selection.isMode}
               onSelectClick={handleSelectClick}
               onSaveClick={handleSaveClick}
               onCancelClick={handleCancelClick}
@@ -1229,11 +1299,11 @@ const MyPage = () => {
               onRetry={
                 activeTab === 'wishlist' ? fetchWishlist : fetchCoordination
               }
-              isSelectionMode={isSelectionMode}
-              selectedItems={selectedItems}
+              isSelectionMode={uiState.selection.isMode}
+              selectedItems={uiState.selection.items}
               onItemSelect={handleItemSelect}
               onTryOn={handleTryOn}
-              isTryingOn={isTryingOn}
+              isTryingOn={uiState.loading.tryOn}
               onDetailClick={handleDetailClick}
               rawWishlistData={rawWishlistData}
               rawCoordinationData={rawCoordinationData}
@@ -1243,8 +1313,8 @@ const MyPage = () => {
       </MainContent>
 
       <UploadModal
-        showUploadModal={showUploadModal}
-        isDragOver={isDragOver}
+        showUploadModal={uiState.modals.upload}
+        isDragOver={uiState.selection.dragOver}
         onClose={handleUploadModalClose}
         onFileUpload={handleFileUpload}
         onDragOver={handleDragOver}
@@ -1254,7 +1324,7 @@ const MyPage = () => {
 
       {selectedClothesData && (
         <ClothesDetailModal
-          open={showClothesDetailModal}
+          open={uiState.modals.clothesDetail}
           onClose={handleDetailModalClose}
           data={selectedClothesData}
         />
@@ -1262,7 +1332,7 @@ const MyPage = () => {
 
       {selectedCodiData && (
         <CodiDetailModal
-          open={showCodiDetailModal}
+          open={uiState.modals.codiDetail}
           onClose={handleCodiDetailModalClose}
           data={selectedCodiData}
           upperLiked={upperLiked}
@@ -1273,13 +1343,18 @@ const MyPage = () => {
         />
       )}
 
-      <TryOnLoadingModal isVisible={isTryingOn} />
+      <TryOnLoadingModal isVisible={uiState.loading.tryOn} />
     </MyPageContainer>
   )
 }
 
 const MyPageContainer = styled.div`
-  width: 100%;
+  position: absolute;
+  left: 80px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: auto;
   min-height: 100vh;
   margin: 0;
   padding: 24px;
@@ -1287,7 +1362,11 @@ const MyPageContainer = styled.div`
   border: none;
   border-radius: 0;
   overflow: hidden;
-  position: relative;
+  transition: left 0.3s ease;
+
+  nav:hover ~ & {
+    left: 200px;
+  }
 
   /* 미묘한 색상 힌트 추가 */
   &::before {
@@ -1322,30 +1401,68 @@ const MyPageContainer = styled.div`
 const MainContent = styled.div`
   display: flex;
   width: 100%;
-  gap: 24px;
+  height: calc(100vh - 100px); /* 뷰포트에서 헤더와 여백 제외 */
+  min-height: 400px; /* 최소 높이 대폭 줄임 */
+  padding-bottom: 20px;
+  gap: 16px; /* 간격도 줄임 */
+  overflow: hidden; /* 넘치는 부분 숨김 */
+
+  /* 반응형 최대 높이 설정 - 모든 화면에서 컴팩트하게 */
+  /* 매우 큰 화면 (1600px 이상) */
+  @media (min-width: 1600px) {
+    max-height: 1200px; /* 큰 화면에서도 제한 */
+  }
+
+  /* 큰 화면 (1440px-1599px) */
+  @media (min-width: 1440px) and (max-width: 1599px) {
+    max-height: 1050px;
+  }
+
+  /* 중간 큰 화면 (1200px-1439px) */
+  @media (min-width: 1200px) and (max-width: 1439px) {
+    max-height: 950px;
+  }
+
+  /* 표준 화면 (1024px-1199px) */
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    max-height: 850px;
+  }
+
+  /* 기본 화면 (1024px 미만) */
+  @media (max-width: 1023px) {
+    max-height: 750px;
+    flex-direction: column;
+    height: auto; /* 모바일에서는 자동 높이 */
+  }
 
   @media (max-width: 1024px) {
     flex-direction: column;
+    height: auto; /* 모바일에서는 자동 높이 */
   }
 `
 
 const ModelSection = styled.div`
   flex: 1;
+  height: 100%; /* SidePanel과 동일한 높이 보장 */
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 0px; /* 여분 공간 제거 */
   position: relative;
   min-width: 0;
 
   @media (max-width: 1024px) {
     width: 100%;
     align-items: center;
+    height: auto; /* 모바일에서는 자동 높이 */
   }
 `
 
 const ModelViewerContainer = styled.div`
   position: relative;
   width: 100%;
+  flex: 1; /* 전체 ModelSection 공간을 차지 */
+  display: flex;
+  flex-direction: column;
 `
 
 const ResetButton = styled.button`
@@ -1392,28 +1509,26 @@ const ResetButton = styled.button`
 
 const SidePanel = styled.div`
   flex: 1;
+  height: 100%; /* ModelSection과 동일한 높이 보장 */
   display: flex;
   flex-direction: column;
   background: rgba(255, 255, 255, 0.7);
   backdrop-filter: blur(12px);
-  border-radius: 20px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.4);
   position: relative;
   min-width: 0;
-  padding: 24px;
-  margin-left: 24px;
 
   @media (max-width: 1024px) {
     width: 100%;
     margin-left: 0;
-    margin-top: 24px;
-    padding: 20px;
+    margin-top: 24px; /* 간격 줄임 */
+    padding: 10px;
+    height: auto; /* 모바일에서는 자동 높이 */
   }
 
   @media (max-width: 768px) {
-    border-radius: 16px;
-    padding: 16px;
+    padding: 10px;
   }
 `
 
@@ -1453,13 +1568,48 @@ const TabsContainer = styled.div`
   }
 `
 
+const HeaderSection = styled.div`
+  width: 100%;
+  padding: 10px 0 20px 0;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+
+  .fitting-room-title {
+    font-family: 'NanumSquare', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: #1a1a1a;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  /* 반응형 조정 */
+  @media (max-width: 768px) {
+    padding: 8px 0 15px 0;
+
+    .fitting-room-title {
+      font-size: 1.75rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    padding: 5px 0 12px 0;
+
+    .fitting-room-title {
+      font-size: 1.5rem;
+    }
+  }
+`
+
 const GridContainer = styled.div`
   flex: 1; /* 남은 공간을 모두 차지 */
   position: relative;
   overflow: visible; /* PageInfo 표시를 위해 visible로 변경 */
   min-height: 0; /* flexbox에서 필요한 설정 */
   padding: 0; /* 패딩 제거 */
-  padding-bottom: 100px; /* PageInfo를 위한 하단 공간 확보 */
   background-color: transparent; /* 배경색 제거 */
   margin-top: 8px; /* 기본 상단 간격 */
 
