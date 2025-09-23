@@ -40,6 +40,7 @@ const containerStyle = css`
   right: 0;
   top: 0;
   bottom: 0;
+  background: #a8e840; /* 카드 외 영역 형광 배경 */
   min-height: 100vh;
   display: flex;
   flex-direction: column;

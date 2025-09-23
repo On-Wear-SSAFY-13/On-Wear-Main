@@ -186,8 +186,8 @@ const smallArticleStyle = css`
   overflow: hidden;
   cursor: pointer;
   transition: transform 0.3s ease;
-  background: #a8e840; /* 쨍한 형광색 */
-  width: 520px; /* 이미지 제거 후에도 영역 유지 */
+  background: #a8e840;
+  width: 520px;
   height: 100vh;
 
   &:hover {
@@ -216,19 +216,19 @@ const subArticleStyle = css`
   transition: transform 0.3s ease;
 
   &.featured-card {
-    background: url('/src/common/assets/kanye1.avif') center/cover;
+    background: url('/img/kanye1.avif') center/cover;
   }
 
   &.second-card {
-    background: url('/src/common/assets/girl.png') center/cover;
+    background: url('/img/girl.png') center/cover;
   }
 
   &.third-card {
-    background: url('/src/common/assets/izy.avif') center/cover;
+    background: url('/img/izy.avif') center/cover;
   }
 
   &.fourth-card {
-    background: url('/src/common/assets/tyler.avif') center/cover;
+    background: url('/img/tyler.avif') center/cover;
   }
 
   &:hover {

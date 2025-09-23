@@ -2,7 +2,6 @@
 import { css } from '@emotion/react'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import CategoryTabs from '@/features/hotitems/components/CategoryTabs'
-import Spinner from '@/common/components/Spinner'
 import ProductCardSkeleton from '@/common/components/ProductCardSkeleton'
 import CategorySection from '@/features/hotitems/components/CategorySection'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
@@ -497,9 +496,9 @@ export default function HotItemsPage() {
               </div>
             ))}
           </div>
-          <div css={spinnerOverlayStyle}>
+          {/* <div css={spinnerOverlayStyle}>
             <Spinner />
-          </div>
+          </div> */}
         </>
       ) : (
         <>
@@ -585,15 +584,6 @@ const containerStyle = css`
 
 const categorySectionStyle = css`
   margin-bottom: 60px;
-`
-
-const spinnerOverlayStyle = css`
-  position: absolute;
-  top: 50vh;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1000;
-  margin-top: -100px;
 `
 
 const productGridStyle = css`
