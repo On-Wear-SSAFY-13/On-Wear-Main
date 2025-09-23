@@ -60,9 +60,11 @@ public class TryOnserviceImpl implements TryOnService {
 			throw new BaseException(BaseResponseStatus.CATEGORY_DUPLICATE);
 		}
 
+		String mannequinImageUrl = mannequin.getMannequinImageUrl();
+
 		String cacheKey = CacheKeyUtil.makeKey(
 			aiModelClient.getVersion(),
-			mannequin.getId().toString(),
+			mannequinImageUrl,
 			upperId,
 			lowerId
 		);
@@ -72,7 +74,6 @@ public class TryOnserviceImpl implements TryOnService {
 			return new TryOnResponseDto(cached.get());
 		}
 
-		String mannequinImageUrl = mannequin.getMannequinImageUrl();
 		String upperImageUrl = (upper != null) ? upper.getThumbnail() : null;
 		String lowerImageUrl = (lower != null) ? lower.getThumbnail() : null;
 
