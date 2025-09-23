@@ -83,4 +83,23 @@ public class CoordinationServiceImpl implements CoordinationService {
 			.map(CoordinationResponseDto::from)
 			.toList();
 	}
+
+	// 코디 삭제
+	@Override
+	public void deleteCoordination(CustomUserDetails userDetails, Long coordinationId) {
+
+		if (userDetails == null) {
+			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
+		}
+		Member member = userDetails.getMember();
+
+		Coordination coordination = coordinationRepository.findById(coordinationId)
+			.orElseThrow(() -> new BaseException(BaseResponseStatus.COORDINATION_NOT_FOUND));
+
+		if (!coordination.getMember().getId().equals(member.getId())) {
+			throw new BaseException(BaseResponseStatus.NOT_OWNER_COORDINATION);
+		}
+
+		coordinationRepository.delete(coordination);
+	}
 }
