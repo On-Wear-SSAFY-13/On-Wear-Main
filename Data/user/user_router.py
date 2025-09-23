@@ -1,6 +1,6 @@
 import os
 
-from fastapi import APIRouter, HTTPException, Header
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
@@ -26,13 +26,14 @@ class UserAction(BaseModel):
 
 @router.post("/save")
 def save_user_profile_vector(
-    authorization: str = Header(..., description="Bearer 토큰"),
     actions: List[UserAction] = [],
+    member_id: int = Depends(verify_access_token),
 ):
     try:
-        member_id = verify_access_token(authorization)
         result = create_user_session(member_id, actions)
         return {"status": status.HTTP_200_OK, "result": result}
+    except HTTPException as http_exc:
+        raise HTTPException(status_code=http_exc.status_code, detail=http_exc.detail)
     except Exception as e:
         # 예외 처리
         raise HTTPException(status_code=500, detail=str(e))

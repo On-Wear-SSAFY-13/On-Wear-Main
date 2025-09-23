@@ -8,6 +8,7 @@ from utils.redis import (
 )
 from datetime import datetime
 from pydantic import BaseModel
+from fastapi import HTTPException, status
 
 
 # DB에서 상품 벡터를 가져오는 함수
@@ -27,6 +28,10 @@ class UserAction(BaseModel):
 
 
 def create_user_session(userId: int, actions: List[UserAction]):
+    if userId is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized"
+        )
     if not actions:
         return {
             "message": "전달된 사용자 행동 데이터가 없습니다.",
