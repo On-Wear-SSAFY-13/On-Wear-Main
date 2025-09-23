@@ -127,7 +127,7 @@ pipeline {
                                                 passwordVariable: 'MAIN_PASS')]) {
                     sh """
                         git checkout ${params.BRANCH_NAME} || git checkout -b ${params.BRANCH_NAME}
-                        git pull --rebase https://$MAIN_USER:$MAIN_PASS@lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git ${params.BRANCH_NAME}
+                        git pull https://$MAIN_USER:$MAIN_PASS@lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git ${params.BRANCH_NAME}
                         git push https://$MAIN_USER:$MAIN_PASS@lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git ${params.BRANCH_NAME}
                     """
                 }
