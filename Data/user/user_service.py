@@ -21,13 +21,12 @@ def get_item_vector_from_db(item_id: str):
 
 
 class UserAction(BaseModel):
-    userId: int
     timestamp: datetime
     actionType: str
     productId: Optional[str] = None
 
 
-def create_user_session(actions: List[UserAction]):
+def create_user_session(userId: int, actions: List[UserAction]):
     if not actions:
         return {
             "message": "전달된 사용자 행동 데이터가 없습니다.",
@@ -41,7 +40,7 @@ def create_user_session(actions: List[UserAction]):
             save_click_product_rank(action.productId)
 
         save_user_history(
-            member_id=action.userId,
+            member_id=userId,
             product_id=action.productId,
             timestamp=action.timestamp.timestamp(),
             actionType=action.actionType,

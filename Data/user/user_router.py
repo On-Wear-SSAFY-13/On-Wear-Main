@@ -1,12 +1,13 @@
 import os
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Header
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
 from dotenv import load_dotenv
 from starlette import status
 
+from auth.security import verify_access_token
 from user.user_service import create_user_session
 
 load_dotenv()
@@ -18,16 +19,19 @@ router = APIRouter(
 
 
 class UserAction(BaseModel):
-    userId: int
     timestamp: datetime
     actionType: str
     productId: Optional[str] = None
 
 
 @router.post("/save")
-def save_user_profile_vector(actions: List[UserAction]):
+def save_user_profile_vector(
+    authorization: str = Header(..., description="Bearer 토큰"),
+    actions: List[UserAction] = [],
+):
     try:
-        result = create_user_session(actions)
+        member_id = verify_access_token(authorization)
+        result = create_user_session(member_id, actions)
         return {"status": status.HTTP_200_OK, "result": result}
     except Exception as e:
         # 예외 처리
