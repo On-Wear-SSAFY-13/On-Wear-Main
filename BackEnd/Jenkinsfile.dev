@@ -1,6 +1,110 @@
 pipeline {
     agent any
     stages {
+        stage('Test') {
+            when {
+                expression {
+                (env.gitlabMergeRequestState == "opened" &&
+                env.gitlabTargetBranch == "develop" &&
+                (env.gitlabSourceBranch?.startsWith("feature/") || env.gitlabSourceBranch?.startsWith("hotfix/"))) ||
+
+                (env.gitlabActionType == "PUSH" &&
+                env.gitlabTargetBranch == "develop" &&
+                (env.gitlabBranch?.startsWith("feature/") || env.gitlabBranch?.startsWith("hotfix/")))
+                }
+            }
+            steps {
+                echo "Gradle 테스트 실행 (소스 브랜치: ${env.gitlabSourceBranch ?: env.gitlabBranch})"
+                checkout([$class: 'GitSCM',
+                branches: [[name: "*/${env.gitlabSourceBranch ?: env.gitlabBranch}"]],
+                userRemoteConfigs: [[
+                    url: 'https://lab.ssafy.com/specialized-pjt-e202/backend.git',
+                    credentialsId: 'back-repo-auth'
+                ]]
+                ])
+                script {
+                try {
+                    sh './gradlew clean test --no-daemon'
+                } catch (Exception e) {
+                    env.ERROR_LOG = e.getMessage()
+                    throw e
+                } finally {
+                    // JUnit 결과 수집 (Gradle: build/test-results/test/*.xml)
+                    junit allowEmptyResults: true, testResults: 'build/test-results/test/*.xml'
+                }
+                }
+            }
+            post {
+                success {
+                script {
+                    def Author_Email = sh(script: "git show -s --pretty=%ae", returnStdout: true).trim()
+                    def Author_Name = Author_Email.split('@')[0]
+                    def MR_URL = "${env.gitlabSourceRepoHomepage}/-/merge_requests/${env.gitlabMergeRequestIid}"
+
+                    withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                    mattermostSend(
+                        color: 'good',
+                        message: ":white_check_mark: 테스트 통과\n" +
+                                "*Job*: `${env.JOB_NAME}`\n" +
+                                "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n" +
+                                "*MR*: [Merge Request](${MR_URL})\n" +
+                                ":rocket: @${Author_Name} 확인해주세요.",
+                        endpoint: MM_WEBHOOK
+                    )
+                    }
+                }
+                }
+                unstable {
+                script {
+                    // 실패는 아니지만 테스트 실패 시 UNSTABLE → 알림
+                    def Author_Email = sh(script: "git show -s --pretty=%ae", returnStdout: true).trim()
+                    def Author_Name = Author_Email.split('@')[0]
+                    def logLink = "${env.BUILD_URL}testReport"
+                    withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                    mattermostSend(
+                        color: '#FFA500',
+                        message: ":warning: 테스트 실패(UNSTABLE)\n" +
+                                "*Job*: `${env.JOB_NAME}`\n" +
+                                "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n" +
+                                ":page_facing_up: [테스트 리포트](${logLink})\n" +
+                                "@${Author_Name} 확인 바랍니다.",
+                        endpoint: MM_WEBHOOK
+                    )
+                    }
+                }
+                }
+                failure {
+                script {
+                    def Author_Email = sh(script: "git show -s --pretty=%ae", returnStdout: true).trim()
+                    def Author_Name = Author_Email.split('@')[0]
+                    def errorMsg = env.ERROR_LOG ?: "로그 캡처 실패"
+                    def logLink = "${env.BUILD_URL}consoleFull"
+
+                    withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                    mattermostSend(
+                        color: 'danger',
+                        message: ":x: 테스트 실패\n" +
+                                "*Job*: `${env.JOB_NAME}`\n" +
+                                "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n" +
+                                "``````\n" +
+                                ":page_facing_up: [전체 로그 보기](${logLink})\n" +
+                                ":warning: @${Author_Name} 확인 필요",
+                        endpoint: MM_WEBHOOK
+                    )
+                    }
+
+                    addGitLabMRComment(comment:
+                    ":x: **Jenkins 테스트 실패**\n" +
+                    "*Job*: `${env.JOB_NAME}`\n" +
+                    "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n\n" +
+                    "``````\n" +
+                    ":page_facing_up: [전체 로그 보기](${logLink})"
+                    )
+                }
+                }
+            }
+        }
+            
         stage('Build') {
             when {
                 expression {
