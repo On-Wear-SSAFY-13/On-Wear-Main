@@ -13,4 +13,7 @@ public interface CoordinationService {
 
 	// 코디 정보 조회
 	List<CoordinationResponseDto> getCoordinations(CustomUserDetails userDetails);
+
+	// 코디 삭제
+	void deleteCoordination(CustomUserDetails userDetails, Long coordinationId);
 }

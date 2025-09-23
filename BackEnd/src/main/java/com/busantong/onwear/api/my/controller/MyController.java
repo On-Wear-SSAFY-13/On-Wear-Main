@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -71,6 +72,16 @@ public class MyController {
 	) {
 		List<CoordinationResponseDto> responseDto = coordinationService.getCoordinations(userDetails);
 		return new BaseResponse<>(responseDto);
+	}
+
+	@Operation(summary = "저장한 코디 삭제", description = "유저가 저장한 코디를 삭제합니다.")
+	@DeleteMapping("/coordination/{coordinationId}")
+	public BaseResponse<Void> deleteCoordination(
+		@AuthenticationPrincipal CustomUserDetails userDetails,
+		@PathVariable Long coordinationId
+	) {
+		coordinationService.deleteCoordination(userDetails, coordinationId);
+		return new BaseResponse<>(BaseResponseStatus.SUCCESS);
 	}
 
 	@Operation(summary = "보유 마네킹 목록 조회", description = "로그인한 유저가 보유한 마네킹 목록을 조회합니다.")
