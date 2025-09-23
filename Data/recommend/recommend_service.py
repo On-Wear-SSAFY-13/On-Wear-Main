@@ -10,8 +10,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-CHROMADB_URL = os.getenv("CHROMADB_URL")
-
 products_col = connect_collection("products")
 vectors_col = connect_collection("new_products_vector")
 
