@@ -1,6 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useToastStore } from '@/common/stores/toastStore'
 
 type UploadEvent = {
@@ -13,14 +13,21 @@ type UploadEvent = {
 type MannequinDisplayProps = {
   uploadedImage?: string | null
   onImageUpload?: (event: UploadEvent) => void
+  onReset?: () => void
+  historyImages?: string[]
+  onSelectHistory?: (url: string) => void
 }
 
 export default function MannequinDisplay({
   uploadedImage,
   onImageUpload,
+  onReset,
+  historyImages = [],
+  onSelectHistory,
 }: MannequinDisplayProps) {
   const [isDragOver, setIsDragOver] = useState(false)
   const { showToast } = useToastStore()
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault()
@@ -105,26 +112,55 @@ export default function MannequinDisplay({
     }
   }
 
+  const handlePaste = (e: React.ClipboardEvent) => {
+    try {
+      const items = e.clipboardData?.items
+      if (!items || items.length === 0) return
+
+      // 이미지 파일 붙여넣기만 처리 (텍스트 URL 붙여넣기는 비활성화)
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i]
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const file = item.getAsFile()
+          if (file) {
+            const event: UploadEvent = { target: { files: [file] } }
+            onImageUpload?.(event)
+            return
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[Paste] 처리 실패', err)
+    }
+  }
+
   return (
     <div
       css={containerStyle}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
+      onPaste={handlePaste}
     >
       <div css={mannequinContainerStyle}>
         {uploadedImage ? (
-          <img
-            src={uploadedImage}
-            alt="Uploaded Image"
-            css={uploadedImageStyle}
-          />
+          <div css={previewWrapperStyle}>
+            <img
+              src={uploadedImage}
+              alt="Uploaded Image"
+              css={uploadedImageStyle}
+            />
+            <button type="button" css={resetBtnStyle} onClick={onReset} aria-label="reset image">
+              ✕
+            </button>
+          </div>
         ) : (
           <div
             css={[uploadPlaceholderStyle, isDragOver && dragOverStyle]}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
+            onDoubleClick={() => fileInputRef.current?.click()}
           >
             <input
               type="file"
@@ -135,23 +171,37 @@ export default function MannequinDisplay({
               }}
               css={fileInputStyle}
               id="mannequin-upload"
+              ref={fileInputRef}
             />
             <label htmlFor="mannequin-upload" css={uploadLabelStyle}>
               <div css={uploadTextStyle}>
                 <span css={uploadIconStyle}>📷</span>
-                <p>
-                  {isDragOver
-                    ? '이미지를 놓으세요'
-                    : '이미지 파일을 업로드하세요'}
-                </p>
-                <p css={uploadHintStyle}>
-                  웹 이미지 URL 드롭 불가 • 파일만 지원
-                </p>
+                <p>{isDragOver ? '이미지를 놓으세요' : '이미지를 드래그하거나 클릭해서 업로드'}</p>
+                <p css={uploadHintStyle}>이미지 붙여넣기(Ctrl+V)와 드래그 지원</p>
               </div>
             </label>
           </div>
         )}
       </div>
+
+      {historyImages && historyImages.length > 0 && (
+        <div css={historyBarStyle}>
+          <div css={historyListStyle}>
+            {historyImages.map((url, idx) => (
+              <button
+                key={idx}
+                type="button"
+                css={historyItemStyle}
+                onClick={() => onSelectHistory?.(url)}
+                aria-label="select previous image"
+                title="이전 업로드 사용"
+              >
+                <img src={url} alt="history" css={historyThumbStyle} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -160,20 +210,27 @@ const containerStyle = css`
   width: 100%;
   height: 100%;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 16px;
+  padding: 12px 16px 0 16px;
 `
 
 const mannequinContainerStyle = css`
   position: relative;
   width: 100%;
-  height: 100%;
-  max-width: 200px;
-  max-height: 250px;
+  height: calc(100% - 70px);
+  max-width: 260px;
+  max-height: 320px;
   display: flex;
   justify-content: center;
   align-items: center;
+`
+
+const previewWrapperStyle = css`
+  position: relative;
+  width: 100%;
+  height: 100%;
 `
 
 const uploadedImageStyle = css`
@@ -181,31 +238,85 @@ const uploadedImageStyle = css`
   height: 100%;
   object-fit: contain;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  border: 2px solid #e9ecef;
-  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgb(17, 17, 17);
+`
+
+const resetBtnStyle = css`
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.6);
+    transform: scale(1.05);
+  }
+`
+
+const historyBarStyle = css`
+  width: 100%;
+  max-width: 260px;
+  margin-top: 8px;
+`
+
+const historyListStyle = css`
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-auto-rows: 44px;
+  gap: 8px;
+  padding-bottom: 8px;
+`
+
+const historyItemStyle = css`
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  flex: 0 0 auto;
+  overflow: hidden;
+`
+
+const historyThumbStyle = css`
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 `
 
 const uploadPlaceholderStyle = css`
   width: 100%;
   height: 100%;
-  border: 2px dashed #ddd;
+  border: 2px dashed rgba(255, 255, 255, 0.15);
   border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f8f9fa;
+  background: rgba(255, 255, 255, 0.04);
   transition: all 0.2s ease-in-out;
 
   &:hover {
-    border-color: #333;
-    background: #f5f5f5;
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.08);
   }
 `
 
 const uploadTextStyle = css`
   text-align: center;
-  color: #6c757d;
+  color: rgba(255, 255, 255, 0.7);
 
   p {
     margin: 8px 0 0 0;
@@ -218,14 +329,14 @@ const uploadTextStyle = css`
 const uploadHintStyle = css`
   margin: 4px 0 0 0 !important;
   font-size: 12px !important;
-  color: #999 !important;
+  color: rgba(255, 255, 255, 0.5) !important;
   font-weight: 400 !important;
 `
 
 const uploadIconStyle = css`
   font-size: 32px;
   display: block;
-  opacity: 0.7;
+  opacity: 0.9;
 `
 
 const fileInputStyle = css`
@@ -239,11 +350,17 @@ const uploadLabelStyle = css`
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  user-select: none;
+
+  /* 더블클릭 시 파일 선택 */
+  &:active {
+    transform: scale(0.995);
+  }
 `
 
 const dragOverStyle = css`
-  border-color: #007bff !important;
-  background: #e3f2fd !important;
+  border-color: #4dabf7 !important;
+  background: rgba(77, 171, 247, 0.08) !important;
   transform: scale(1.02);
-  box-shadow: 0 0 20px rgba(0, 123, 255, 0.3);
+  box-shadow: 0 0 20px rgba(77, 171, 247, 0.25);
 `

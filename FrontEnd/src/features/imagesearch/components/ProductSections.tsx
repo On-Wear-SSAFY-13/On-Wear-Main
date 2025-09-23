@@ -19,7 +19,7 @@ export default function ProductSections({
     <div css={containerStyle}>
       <div css={sectionContainerStyle}>
         <div css={sectionHeaderStyle}>
-          <h2 css={sectionTitleStyle}>상의</h2>
+          <h2 css={sectionTitleStyle}>Upper</h2>
         </div>
         <div css={sectionBodyStyle}>
           <div css={productsGridStyle}>
@@ -37,7 +37,7 @@ export default function ProductSections({
 
       <div css={sectionContainerStyle}>
         <div css={sectionHeaderStyle}>
-          <h2 css={sectionTitleStyle}>하의</h2>
+          <h2 css={sectionTitleStyle}>Lower</h2>
         </div>
         <div css={sectionBodyStyle}>
           <div css={productsGridStyle}>
@@ -71,8 +71,8 @@ const sectionContainerStyle = css`
   min-height: 0;
   height: 100%;
   max-width: 50%;
-  background: #fff;
-  border-right: 1px solid #e9ecef;
+  background: rgb(17, 17, 17);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 
   &:last-of-type {
     border-right: none;
@@ -80,9 +80,9 @@ const sectionContainerStyle = css`
 `
 
 const sectionTitleStyle = css`
-  font-size: 18px;
+  font-size: 40px;
   font-weight: 700;
-  color: #212529;
+  color: #ffffff;
   margin: 0;
   letter-spacing: -0.3px;
 `
@@ -92,8 +92,8 @@ const sectionHeaderStyle = css`
   top: 0;
   z-index: 1;
   padding: 16px 20px;
-  background: #f8f9fa;
-  border-bottom: 1px solid #e9ecef;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 `
 
 const sectionBodyStyle = css`
@@ -102,6 +102,26 @@ const sectionBodyStyle = css`
   overflow-y: auto;
   padding: 20px;
   height: 100%;
+
+  &::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
 `
 
 const productsGridStyle = css`
@@ -113,4 +133,24 @@ const productsGridStyle = css`
   min-height: 400px;
   max-width: 100%;
   overflow-y: auto;
+
+  &::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
 `

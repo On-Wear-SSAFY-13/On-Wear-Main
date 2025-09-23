@@ -148,23 +148,43 @@ export default function RecommendBody() {
   const handleProductClick = async (productId: string) => {
     try {
       const response = await getProductDetail(productId)
-
       if (response.success && response.data) {
+        const d = response.data
         const clothesData: ClothesData = {
-          productId: response.data.productId,
-          productBrand: response.data.productBrand,
-          productName: response.data.productName,
-          productPrice: response.data.productPrice,
-          productImageUrl: response.data.productImageUrl,
-          productUrl: response.data.productUrl,
-          styleList: response.data.styleList,
-          liked: response.data.isLiked,
+          productId: d.productId,
+          productBrand: d.productBrand,
+          productName: d.productName,
+          productPrice: d.productPrice,
+          productImageUrl: d.productImageUrl,
+          productUrl: d.productUrl,
+          styleList: d.styleList,
+          liked: d.isLiked,
         }
         setSelectedProduct(clothesData)
         setIsModalOpen(true)
+        return
       }
     } catch (err) {
-      console.error('Error fetching product detail:', err)
+      console.warn('상품 상세 API 실패, 목록 데이터로 대체합니다.', err)
+    }
+
+    // 폴백: 현재 목록에서 동일 상품을 찾아 모달 표시
+    const found = products.find((p) => p.productId === productId)
+    if (found) {
+      const fallback: ClothesData = {
+        productId: found.productId,
+        productBrand: found.productBrand,
+        productName: found.productName,
+        productPrice: found.productPrice,
+        productImageUrl: found.productImageUrl,
+        productUrl: found.productUrl,
+        styleList: found.styleList,
+        liked: found.liked,
+      }
+      setSelectedProduct(fallback)
+      setIsModalOpen(true)
+    } else {
+      console.warn('상품 정보를 불러오지 못했어요')
     }
   }
 
