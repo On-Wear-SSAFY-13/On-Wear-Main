@@ -47,8 +47,7 @@ public enum BaseResponseStatus {
 	CATEGORY_INVALID(false, HttpStatus.BAD_REQUEST, -10600, "존재하지 않거나 잘못된 카테고리입니다."),
 	CATEGORY_DUPLICATE(false, HttpStatus.CONFLICT, -10603, "중복된 카테고리입니다."),
 	PRODUCT_NOT_FOUND(false, HttpStatus.NOT_FOUND, -10604, "존재하지 않는 상품입니다."),
-	WISHLIST_PRODUCT_NOT_FOUND(false, HttpStatus.NOT_FOUND, -10605, "찜 목록에 존재하지 않는 상품입니다."),
-	CANT_SEARCH_PRODUCT(false, HttpStatus.NOT_FOUND, -10606, "검색어에 일치하는 상품이 없습니다."),
+	CANT_SEARCH_PRODUCT(false, HttpStatus.NOT_FOUND, -10605, "검색어에 일치하는 상품이 없습니다."),
 
 	/**
 	 * -10700 : 코디 에러
