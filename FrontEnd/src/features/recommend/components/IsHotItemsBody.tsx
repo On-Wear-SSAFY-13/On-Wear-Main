@@ -45,20 +45,19 @@ type LikeActionLog = {
 export default function IsHotItemsBody() {
   const { member } = useAuthStore()
   const [products, setProducts] = useState<RecommendedProduct[]>([])
-  const [visibleProducts, setVisibleProducts] = useState<RecommendedProduct[]>(
-    [],
-  )
   const [selectedProduct, setSelectedProduct] = useState<ClothesData | null>(
     null,
   )
   const [, setWishlist] = useState<LikedProduct[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [currentIndex, setCurrentIndex] = useState(0)
   const [showLoginToast, setShowLoginToast] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-  const [, setLoadingProgress] = useState(0)
-  const productsToShow = 10 // 한 번에 보여줄 상품 수
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [page, setPage] = useState(0)
+  const [hasMore, setHasMore] = useState(true)
+  const productsPerPage = 20 // 한 번에 불러올 상품 수
+  const maxProducts = 100 // 최대 상품 수
 
   // 찜 목록 조회
   const fetchWishlist = useCallback(async () => {
@@ -71,47 +70,63 @@ export default function IsHotItemsBody() {
     }
   }, [])
 
-  const fetchProducts = useCallback(async () => {
-    setError(null)
-    setIsLoading(true)
-    setLoadingProgress(0)
+  const fetchProducts = useCallback(
+    async (pageNum: number, isInitial = false) => {
+      if (isInitial) {
+        setError(null)
+        setIsLoading(true)
+      } else {
+        setIsLoadingMore(true)
+      }
 
-    try {
-      // 프로그레스 바 시뮬레이션
-      const progressInterval = setInterval(() => {
-        setLoadingProgress((prev) => {
-          if (prev >= 90) {
-            clearInterval(progressInterval)
-            return 90
-          }
-          return prev + Math.random() * 15
-        })
-      }, 100)
+      try {
+        const response = await getRecommendedProducts(pageNum, productsPerPage)
+        const { recommended_products } = response.data.result
 
-      const response = await getRecommendedProducts(0, 20) // 더 많은 상품을 가져옴
-      const { recommended_products } = response.data.result
+        // 중복 제거 방어 코드
+        const uniqueMap = new Map<string, RecommendedProduct>()
+        recommended_products.forEach((p: RecommendedProduct) =>
+          uniqueMap.set(p.productId, p),
+        )
+        const uniqueProducts = Array.from(uniqueMap.values())
 
-      // 중복 제거 방어 코드
-      const uniqueProducts = Array.from(
-        new Map(
-          recommended_products.map((p: RecommendedProduct) => [p.productId, p]),
-        ).values(),
-      )
+        if (isInitial) {
+          setProducts(uniqueProducts)
+        } else {
+          setProducts((prev) => {
+            // 전체 배열에서 중복 제거
+            const allProducts = [...prev, ...uniqueProducts]
+            const uniqueMap = new Map<string, RecommendedProduct>()
+            allProducts.forEach((p: RecommendedProduct) =>
+              uniqueMap.set(p.productId, p),
+            )
+            return Array.from(uniqueMap.values())
+          })
+        }
 
-      setProducts(uniqueProducts as RecommendedProduct[])
+        // 더 불러올 상품이 있는지 확인
+        setHasMore(
+          uniqueProducts.length === productsPerPage &&
+            (pageNum + 1) * productsPerPage < maxProducts,
+        )
 
-      // 로딩 완료
-      clearInterval(progressInterval)
-      setLoadingProgress(100)
-      setTimeout(() => {
-        setIsLoading(false)
-      }, 300)
-    } catch (err) {
-      setError('추천 상품을 불러오지 못했어요.')
-      console.error('Error fetching recommended products:', err)
-      setIsLoading(false)
-    }
-  }, [])
+        if (isInitial) {
+          setIsLoading(false)
+        } else {
+          setIsLoadingMore(false)
+        }
+      } catch (err) {
+        setError('추천 상품을 불러오지 못했어요.')
+        console.error('Error fetching recommended products:', err)
+        if (isInitial) {
+          setIsLoading(false)
+        } else {
+          setIsLoadingMore(false)
+        }
+      }
+    },
+    [productsPerPage],
+  )
 
   useEffect(() => {
     // 로그인 상태일 때만 찜 목록 조회
@@ -121,28 +136,24 @@ export default function IsHotItemsBody() {
   }, [fetchWishlist, member])
 
   useEffect(() => {
-    fetchProducts()
+    fetchProducts(0, true)
   }, [fetchProducts])
 
-  // 현재 보여줄 상품들을 업데이트하는 함수
-  const updateVisibleProducts = useCallback(() => {
-    const start = currentIndex
-    const end = currentIndex + productsToShow
-    let visibleItems = products.slice(start, end)
-
-    // 배열 끝에 도달했을 때 처음부터 다시 채우기
-    if (visibleItems.length < productsToShow) {
-      const remaining = productsToShow - visibleItems.length
-      visibleItems = [...visibleItems, ...products.slice(0, remaining)]
-    }
-
-    setVisibleProducts(visibleItems)
-  }, [currentIndex, products, productsToShow])
-
-  // 상품 목록이 변경될 때마다 보여줄 상품 업데이트
-  useEffect(() => {
-    updateVisibleProducts()
-  }, [products, updateVisibleProducts])
+  // 스크롤 이벤트 핸들러
+  const handleScroll = useCallback(
+    (e: React.UIEvent<HTMLDivElement>) => {
+      const { scrollTop, clientHeight, scrollHeight } = e.currentTarget
+      if (scrollHeight - scrollTop <= clientHeight * 1.5) {
+        // 스크롤이 하단에 가까워지면
+        if (!isLoadingMore && hasMore) {
+          const nextPage = page + 1
+          setPage(nextPage)
+          fetchProducts(nextPage, false)
+        }
+      }
+    },
+    [fetchProducts, isLoadingMore, hasMore, page],
+  )
 
   const handleCloseModal = () => {
     setIsModalOpen(false)
@@ -204,20 +215,6 @@ export default function IsHotItemsBody() {
     }
   }
 
-  const handlePrevClick = () => {
-    setCurrentIndex((prevIndex) => {
-      const nextIndex = prevIndex - 1
-      return nextIndex < 0 ? Math.max(products.length - 1, 0) : nextIndex
-    })
-  }
-
-  const handleNextClick = () => {
-    setCurrentIndex((prevIndex) => {
-      const nextIndex = prevIndex + 1
-      return nextIndex >= products.length ? 0 : nextIndex
-    })
-  }
-
   const handleProductClick = async (productId: string) => {
     try {
       const response = await getProductDetail(productId)
@@ -270,27 +267,9 @@ export default function IsHotItemsBody() {
         ) : (
           <>
             {error && <div css={errorStyle}>{error}</div>}
-            <div css={sliderContainerStyle}>
-              <button
-                css={sliderButtonStyle('left')}
-                onClick={handlePrevClick}
-                aria-label="이전 상품"
-              >
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M15 18l-6-6 6-6" />
-                </svg>
-              </button>
+            <div css={sliderContainerStyle} onScroll={handleScroll}>
               <ul css={gridStyle}>
-                {visibleProducts.map((p) => (
+                {products.map((p) => (
                   <ProductCard
                     key={p.productId}
                     product={p}
@@ -298,25 +277,30 @@ export default function IsHotItemsBody() {
                     onToggleLike={onToggleLike}
                   />
                 ))}
+                {isLoadingMore && (
+                  <div css={loadingMoreStyle}>
+                    <Spinner />
+                  </div>
+                )}
               </ul>
-              <button
-                css={sliderButtonStyle('right')}
-                onClick={handleNextClick}
-                aria-label="다음 상품"
-              >
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M9 18l6-6-6-6" />
-                </svg>
-              </button>
+            </div>
+            <div css={rightContentStyle}>
+              <div css={rightContentBoxStyle}>
+                <div css={titleContainerStyle}>
+                  <span css={highlightStyle}>HOT</span>
+                  <span css={titleStyle}>ITEMS</span>
+                </div>
+                <p css={descStyle}>
+                  로그인하고
+                  <br />
+                  <span css={gradientTextStyle}>나만의 스타일</span>로<br />
+                  추천받아보세요
+                </p>
+                <div css={decorStyle}>
+                  <span css={circleStyle} />
+                  <span css={lineStyle} />
+                </div>
+              </div>
             </div>
           </>
         )}
@@ -344,11 +328,10 @@ export default function IsHotItemsBody() {
 
 const containerStyle = css`
   display: flex;
-  flex-direction: column;
-  padding: 0 10px;
-  max-width: 100%;
-  margin: 0 auto;
-  overflow: hidden;
+  padding: 20px;
+  width: 100%;
+  height: 100vh;
+  gap: 20px;
 `
 
 const errorStyle = css`
@@ -360,48 +343,115 @@ const errorStyle = css`
 
 const sliderContainerStyle = css`
   position: relative;
-  width: 100%;
-  max-width: 1400px;
-  padding: 0 60px;
+  width: 80%; /* 3:1 비율로 변경 */
+  height: calc(100vh - 40px);
+  padding: 0 20px;
+  overflow-y: scroll;
+
+  /* 스크롤바 스타일링 */
+  &::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
 `
 
-const sliderButtonStyle = (position: 'left' | 'right') => css`
-  position: absolute;
-  ${position}: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 1;
-  background: #ffffff;
-  border: 2px solid #e9ecef;
-  border-radius: 50%;
-  width: 48px;
-  height: 48px;
+const rightContentStyle = css`
+  width: 20%;
+  height: calc(100vh - 40px);
+  background: #072bed;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
-  color: #333;
-  cursor: pointer;
-  transition: all 0.2s ease-in-out;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  font-family: montserrat;
+`
 
-  &:hover {
-    background: #f8f9fa;
-    border-color: #dee2e6;
-    color: #000;
-    transform: translateY(-50%) scale(1.05);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
-  }
+const rightContentBoxStyle = css`
+  padding: 40px;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+`
 
-  &:focus {
-    outline: none;
-    border-color: #4dabf7;
-    box-shadow: 0 0 0 3px rgba(77, 171, 247, 0.2);
-  }
+const titleContainerStyle = css`
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 24px;
+`
 
-  &:active {
-    transform: translateY(-50%) scale(0.95);
-  }
+const highlightStyle = css`
+  font-size: 48px;
+  font-weight: 800;
+  color: #a8e840;
+  letter-spacing: -1px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+`
+
+const titleStyle = css`
+  font-size: 48px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -1px;
+`
+
+const descStyle = css`
+  font-size: 24px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.5;
+  margin: 0;
+`
+
+const gradientTextStyle = css`
+  color: #a8e840;
+  font-weight: 800;
+  position: relative;
+  z-index: 1;
+`
+
+const decorStyle = css`
+  position: absolute;
+  bottom: 40px;
+  left: 40px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+`
+
+const circleStyle = css`
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #a8e840;
+  box-shadow: 0 0 10px rgba(168, 232, 64, 0.5);
+`
+
+const lineStyle = css`
+  width: 40px;
+  height: 2px;
+  background: linear-gradient(90deg, #a8e840, rgba(168, 232, 64, 0.3));
 `
 
 const gridStyle = css`
@@ -410,18 +460,16 @@ const gridStyle = css`
   padding: 0;
   display: grid;
   width: 100%;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
   transition: transform 0.5s ease-in-out;
 
   @media (max-width: 992px) {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+    grid-template-columns: repeat(2, 1fr);
   }
 
   @media (max-width: 768px) {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    grid-template-columns: 1fr;
   }
 `
 
@@ -432,4 +480,11 @@ const spinnerOverlayStyle = css`
   transform: translate(-50%, -50%);
   z-index: 1000;
   margin-top: -100px;
+`
+
+const loadingMoreStyle = css`
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  padding: 20px;
 `

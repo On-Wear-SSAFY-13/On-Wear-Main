@@ -1,7 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
 // import { useState } from 'react'
-import RecommendHead from '@/features/recommend/components/RecommendHead'
 import RecommendBody from '@/features/recommend/components/RecommendBody'
 import IsHotItemsBody from '@/features/recommend/components/IsHotItemsBody'
 import { useAuthStore } from '@/common/auth'
@@ -24,9 +23,9 @@ export default function RecommendPage() {
 
   return (
     <div css={containerStyle}>
-      <div css={headStyle}>
+      {/* <div css={headStyle}>
         <RecommendHead member={member} />
-      </div>
+      </div> */}
       <div css={bodyStyle}>
         {isLoggedIn && member ? <RecommendBody /> : <IsHotItemsBody />}
       </div>
@@ -40,7 +39,7 @@ const containerStyle = css`
   right: 0;
   top: 0;
   bottom: 0;
-  background: #a8e840; /* 카드 외 영역 형광 배경 */
+  background: #0f1115;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -51,16 +50,8 @@ const containerStyle = css`
     left: 200px;
   }
 `
-
-const headStyle = css`
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  padding: 24px 0;
-`
 const bodyStyle = css`
   display: flex;
-  flex-direction: column;
-  gap: 32px;
-  padding: 24px 0;
+  gap: 20px;
+  padding: 20px;
 `

@@ -190,10 +190,6 @@ const smallArticleStyle = css`
   width: 520px;
   height: 100vh;
 
-  &:hover {
-    transform: scale(1.02);
-  }
-
   &::before {
     content: '';
     position: absolute;

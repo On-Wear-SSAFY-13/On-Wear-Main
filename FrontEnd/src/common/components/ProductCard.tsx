@@ -73,16 +73,16 @@ function ProductCard({ product, onToggleLike, onClick }: ProductCardProps) {
 }
 
 const cardStyle = css`
-  background: #fff;
+  background: rgb(17, 17, 17);
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
-  margin: 8px;
-  transition: transform 0.2s ease-in-out;
+  transition: all 0.2s ease-in-out;
+  position: relative;
 
   &:hover {
     transform: translateY(-4px);
+    z-index: 1;
   }
 `
 
@@ -90,7 +90,8 @@ const thumbnailStyle = css`
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  background: #f8f9fa;
+  background: rgb(17, 17, 17);
+  overflow: hidden;
 `
 
 const imageStyle = css`
@@ -115,7 +116,6 @@ const likeBtnStyle = css`
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease-in-out;
   overflow: hidden;
 
@@ -128,7 +128,6 @@ const likeBtnStyle = css`
     right: 0;
     bottom: 0;
     background: linear-gradient(45deg, #ff4444, #ff4444);
-    border-radius: 50%;
     transition: transform 0.3s ease-in-out;
   }
 
@@ -142,7 +141,6 @@ const likeBtnStyle = css`
 
   &:hover {
     transform: scale(1.3);
-    box-shadow: 0 4px 16px rgba(255, 68, 68, 0.5);
     border: 2px solid #ff4444;
 
     &:before {
@@ -165,7 +163,6 @@ const likeIconStyle = (liked: boolean) => css`
   button:hover & {
     color: white;
     transform: scale(1.2);
-    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.8));
   }
 `
 
@@ -173,31 +170,41 @@ const cardBodyStyle = css`
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 10px 10px;
+  padding: 16px;
+  background: rgb(17, 17, 17);
+  text-align: left;
 `
 
 const brandStyle = css`
-  font-size: 10px;
-  color: #868e96;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  margin: 0;
+  max-width: 90%;
 `
 
 const nameStyle = css`
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
-  color: #212529;
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+  margin: 4px 0;
+  max-width: 90%;
 `
 
 const priceStyle = css`
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: bold;
-  color: #212529;
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: #ffffff;
+  max-width: 90%;
 `
 
 export default memo(ProductCard)
