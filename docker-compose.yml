@@ -87,7 +87,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - /home/ubuntu/data/chroma_data:/chroma/.chromadb
+      - /home/ubuntu/data/chroma_data:/data
     restart: always
 
 volumes:
