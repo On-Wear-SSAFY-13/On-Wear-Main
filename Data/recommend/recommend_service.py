@@ -33,8 +33,7 @@ def get_pid_to_vec(ordered_docs):
         {"image_vector": 1},
     )
 
-    pid_to_vec = {str(doc["_id"]): np.array(doc["image_vector"])
-                  for doc in vector_docs}
+    pid_to_vec = {str(doc["_id"]): np.array(doc["image_vector"]) for doc in vector_docs}
     return pid_to_vec
 
 
@@ -49,7 +48,7 @@ def calculate_time_weighted_score(user_history):
 
 
 def calculate_user_vector(user_history, pid_to_vec, recency_scores):
-    action_weights = {"like": 5, "view": 2}
+    action_weights = {"like": 5, "goDetail": 2}
     vec_length = next(iter(pid_to_vec.values())).shape[0]
     num = np.zeros(vec_length, dtype=float)
     weight_sum = 0.0
@@ -172,10 +171,8 @@ def get_popular_products(page=0, size=10):
     # 각 컬렉션에서 100개 가져오기
     collection1 = connect_collection("upper")
     collection2 = connect_collection("lower")
-    upper_products = list(collection1.find(
-        {}, find_args).limit(limit_per_collection))
-    lower_products = list(collection2.find(
-        {}, find_args).limit(limit_per_collection))
+    upper_products = list(collection1.find({}, find_args).limit(limit_per_collection))
+    lower_products = list(collection2.find({}, find_args).limit(limit_per_collection))
 
     all_products = upper_products + lower_products  # 두 컬렉션의 상품을 합치기
     random.shuffle(all_products)  # 랜덤으로 섞기
