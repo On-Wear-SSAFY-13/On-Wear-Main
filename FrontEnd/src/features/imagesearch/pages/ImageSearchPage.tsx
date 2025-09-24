@@ -8,12 +8,16 @@ import type { ImageSearchItem } from '@/features/imagesearch/apis/imageSearchApi
 import MannequinDisplay from '@/features/imagesearch/components/MannequinDisplay'
 import ProductSections from '@/features/imagesearch/components/ProductSections'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
-import { getProductDetail, getLikedProducts } from '@/common/clothes_detail/apis/clothesDetailApi'
+import {
+  getProductDetail,
+  getLikedProducts,
+} from '@/common/clothes_detail/apis/clothesDetailApi'
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 import { addToWishlist } from '@/features/recommend/apis/RecommendApis'
 import { useAuthStore } from '@/common/auth'
 
 const mapImageSearchItemToProduct = (item: ImageSearchItem): Product => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anyItem = item as unknown as Record<string, any>
   const id = anyItem.product_id
   const name = anyItem.name
@@ -72,7 +76,9 @@ export default function ImageSearchPage() {
         const arr = JSON.parse(saved)
         if (Array.isArray(arr)) setHistoryImages(arr)
       }
-    } catch {}
+    } catch {
+      // 무시
+    }
   }, [])
 
   const addToHistory = (src: string) => {
@@ -81,7 +87,9 @@ export default function ImageSearchPage() {
       const next = [src, ...prev.filter((u) => u !== src)].slice(0, max)
       try {
         localStorage.setItem('imageSearchHistory', JSON.stringify(next))
-      } catch {}
+      } catch {
+        // 무시
+      }
       return next
     })
   }
@@ -108,11 +116,9 @@ export default function ImageSearchPage() {
 
         // 개발환경: Vite 프록시(/api/s3)로 S3 CORS 우회 후 blob→File 업로드 시도
         let proxiedUrl = url
-        if (import.meta.env.DEV) {
-          const s3Prefix = 'https://myssafy.s3.us-east-1.amazonaws.com/'
-          if (url.startsWith(s3Prefix)) {
-            proxiedUrl = '/api/s3/' + url.substring(s3Prefix.length)
-          }
+        const s3Prefix = 'https://myssafy.s3.us-east-1.amazonaws.com/'
+        if (url.startsWith(s3Prefix)) {
+          proxiedUrl = '/api/s3/' + url.substring(s3Prefix.length)
         }
 
         setIsSearching(true)
@@ -131,8 +137,12 @@ export default function ImageSearchPage() {
             ' lower:',
             res.lower?.length,
           )
-          const mappedTops: Product[] = res.upper.map(mapImageSearchItemToProduct)
-          const mappedBottoms: Product[] = res.lower.map(mapImageSearchItemToProduct)
+          const mappedTops: Product[] = res.upper.map(
+            mapImageSearchItemToProduct,
+          )
+          const mappedBottoms: Product[] = res.lower.map(
+            mapImageSearchItemToProduct,
+          )
           await applyLikedStateAndSet(mappedTops, mappedBottoms)
           return
         } catch (proxyErr) {
@@ -182,7 +192,9 @@ export default function ImageSearchPage() {
           res.lower?.length,
         )
         const mappedTops: Product[] = res.upper.map(mapImageSearchItemToProduct)
-        const mappedBottoms: Product[] = res.lower.map(mapImageSearchItemToProduct)
+        const mappedBottoms: Product[] = res.lower.map(
+          mapImageSearchItemToProduct,
+        )
         await applyLikedStateAndSet(mappedTops, mappedBottoms)
       } catch (e) {
         console.error('[API] 오류', e)
@@ -224,7 +236,9 @@ export default function ImageSearchPage() {
 
       const res = await postImageSearch({ file: useFile })
       const mappedTops: Product[] = res.upper.map(mapImageSearchItemToProduct)
-      const mappedBottoms: Product[] = res.lower.map(mapImageSearchItemToProduct)
+      const mappedBottoms: Product[] = res.lower.map(
+        mapImageSearchItemToProduct,
+      )
       await applyLikedStateAndSet(mappedTops, mappedBottoms)
     } catch (e) {
       console.warn('히스토리 이미지 처리 실패', e)
@@ -313,10 +327,7 @@ export default function ImageSearchPage() {
     console.log(`Product ${productId} liked: ${isLiked}`)
   }
 
-  const handleToggleLike = async (
-    id: string,
-    section: 'tops' | 'bottoms',
-  ) => {
+  const handleToggleLike = async (id: string, section: 'tops' | 'bottoms') => {
     if (!id || id === 'undefined') {
       console.warn('[Like] invalid id, abort')
       showToast('상품 ID를 확인할 수 없습니다')
@@ -370,8 +381,14 @@ export default function ImageSearchPage() {
             </div>
 
             {isSearching && (
-              <div css={[loadingStyle, loadingBelowHeaderStyle]} role="status" aria-live="polite">
-                <span>검색 중<span className="dots">...</span></span>
+              <div
+                css={[loadingStyle, loadingBelowHeaderStyle]}
+                role="status"
+                aria-live="polite"
+              >
+                <span>
+                  검색 중<span className="dots">...</span>
+                </span>
               </div>
             )}
 
@@ -419,8 +436,16 @@ const containerStyle = css`
   top: 0;
   bottom: 0;
   background:
-    radial-gradient(1200px 400px at 20% -10%, rgba(79, 142, 252, 0.08), transparent 60%),
-    radial-gradient(1000px 350px at 85% 0%, rgba(34, 211, 238, 0.06), transparent 55%),
+    radial-gradient(
+      1200px 400px at 20% -10%,
+      rgba(79, 142, 252, 0.08),
+      transparent 60%
+    ),
+    radial-gradient(
+      1000px 350px at 85% 0%,
+      rgba(34, 211, 238, 0.06),
+      transparent 55%
+    ),
     #0f1115;
   min-height: 100vh;
   display: flex;
@@ -595,10 +620,20 @@ const loadingStyle = css`
     animation: dots 1.2s steps(4, end) infinite;
   }
   @keyframes dots {
-    0%, 20% { content: ''; }
-    40% { content: '.'; }
-    60% { content: '..'; }
-    80%, 100% { content: '...'; }
+    0%,
+    20% {
+      content: '';
+    }
+    40% {
+      content: '.';
+    }
+    60% {
+      content: '..';
+    }
+    80%,
+    100% {
+      content: '...';
+    }
   }
 `
 
