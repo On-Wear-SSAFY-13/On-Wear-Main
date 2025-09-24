@@ -23,6 +23,17 @@ type LikeActionLog = {
   searchTerm: string | null
 }
 
+type ModalViewLog = {
+  userId: number
+  timestamp: string
+  actionType: 'goDetail'
+  productId: string
+  productName: string
+  productBrand: string
+  productPrice: number
+  searchTerm: string | null
+}
+
 type ClothesDetailModalProps = {
   open: boolean
   onClose: () => void
@@ -114,9 +125,56 @@ export default function ClothesDetailModal({
     }
   }, [isLoggedIn, data.productId])
 
+  // 모달 열기 로깅 함수
+  const logModalView = useCallback(() => {
+    if (!member || !data.productId) return
+
+    const modalViewLog: ModalViewLog = {
+      userId: member.memberId,
+      timestamp: new Date().toISOString(),
+      actionType: 'goDetail',
+      productId: data.productId,
+      productName: data.productName,
+      productBrand: data.productBrand,
+      productPrice: data.productPrice,
+      searchTerm: null, // 상세 모달에서는 검색어 정보 없음
+    }
+
+    // 기존 모달 열기 로그 가져오기
+    const existingModalLogs: ModalViewLog[] = JSON.parse(
+      sessionStorage.getItem('modal_view_logs') || '[]',
+    )
+
+    // 중복 방지: 같은 상품의 모달 열기 로그가 이미 있는지 확인
+    const isAlreadyLogged = existingModalLogs.some(
+      (log) => log.productId === data.productId,
+    )
+
+    if (!isAlreadyLogged) {
+      const updatedLogs = [...existingModalLogs, modalViewLog]
+      sessionStorage.setItem('modal_view_logs', JSON.stringify(updatedLogs))
+
+      // 모달 열기 로그가 5개 이상이면 서버에 전송
+      if (updatedLogs.length >= 5) {
+        try {
+          // 전송
+          sendUserMetrics(updatedLogs as ModalViewLog[]).then(() => {
+            console.log('모달 열기 로그가 5개가 되어 서버로 전송되었습니다.')
+            sessionStorage.removeItem('modal_view_logs')
+          })
+        } catch (error) {
+          console.error('모달 열기 로그 서버 저장 중 오류 발생:', error)
+        }
+      }
+    }
+  }, [member, data])
+
   // 모달이 열릴 때 상품 상세 정보와 찜 상태 가져오기
   useEffect(() => {
     if (open && data.productId) {
+      // 모달 열기 로깅
+      logModalView()
+
       // 이미 데이터가 있으면 API 호출하지 않음
       if (data.productId && data.productName && data.productBrand) {
         setProductDetail(data)
@@ -132,7 +190,7 @@ export default function ClothesDetailModal({
         fetchLikedStatus()
       }
     }
-  }, [open, data, fetchProductDetail, fetchLikedStatus])
+  }, [open, data, fetchProductDetail, fetchLikedStatus, logModalView])
 
   const handleToggleLike = async () => {
     // 로그인 상태가 아닐 때는 찜하기 기능 비활성화

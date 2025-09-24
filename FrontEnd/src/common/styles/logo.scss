@@ -38,7 +38,7 @@
   --stretch-y: 1.18; /* ✅ 세로를 강조 */
   --tracking: 0.03em; /* 자간(적절한 간격) */
 
-  font-size: clamp(0.8rem, 0.7rem + 0.3vw, 1.2rem); /* 헤더용 반응형 폰트 */
+  font-size: clamp(0.7rem, 0.6rem + 0.2vw, 1.1rem); /* 헤더용 반응형 폰트 */
 }
 
 /* 원형 박스 (클리핑) - 헤더 크기로 축소 */

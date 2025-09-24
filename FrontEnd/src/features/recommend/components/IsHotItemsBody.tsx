@@ -251,7 +251,7 @@ export default function IsHotItemsBody() {
       <div css={containerStyle}>
         {isLoading ? (
           <>
-            <div css={sliderContainerStyle}>
+            <div css={mainContentStyle}>
               <ul css={gridStyle}>
                 {Array(10)
                   .fill(null)
@@ -260,8 +260,23 @@ export default function IsHotItemsBody() {
                   ))}
               </ul>
             </div>
-            <div css={spinnerOverlayStyle}>
-              <Spinner />
+            <div css={rightContentStyle}>
+              <div css={rightContentBoxStyle}>
+                <div css={titleContainerStyle}>
+                  <span css={highlightStyle}>HOT</span>
+                  <span css={titleStyle}>ITEMS</span>
+                </div>
+                <p css={descStyle}>
+                  로그인하고
+                  <br />
+                  <span css={gradientTextStyle}>나만의 스타일</span>로<br />
+                  추천받아보세요
+                </p>
+                <div css={decorStyle}>
+                  <span css={circleStyle} />
+                  <span css={lineStyle} />
+                </div>
+              </div>
             </div>
           </>
         ) : (
@@ -334,6 +349,33 @@ const containerStyle = css`
   gap: 20px;
 `
 
+const mainContentStyle = css`
+  width: 80%;
+  height: calc(100vh - 40px);
+  overflow-y: scroll;
+  padding: 0 20px;
+
+  &::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+`
+
 const errorStyle = css`
   text-align: center;
   padding: 20px;
@@ -402,7 +444,7 @@ const titleContainerStyle = css`
 `
 
 const highlightStyle = css`
-  font-size: 48px;
+  font-size: 36px;
   font-weight: 800;
   color: #a8e840;
   letter-spacing: -1px;
@@ -410,17 +452,17 @@ const highlightStyle = css`
 `
 
 const titleStyle = css`
-  font-size: 48px;
+  font-size: 36px;
   font-weight: 800;
   color: #ffffff;
   letter-spacing: -1px;
 `
 
 const descStyle = css`
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.9);
-  line-height: 1.5;
+  line-height: 1.4;
   margin: 0;
 `
 
@@ -471,15 +513,6 @@ const gridStyle = css`
   @media (max-width: 768px) {
     grid-template-columns: 1fr;
   }
-`
-
-const spinnerOverlayStyle = css`
-  position: absolute;
-  top: 50vh;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1000;
-  margin-top: -100px;
 `
 
 const loadingMoreStyle = css`

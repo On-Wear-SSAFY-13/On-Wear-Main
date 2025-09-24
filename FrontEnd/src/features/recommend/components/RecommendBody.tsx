@@ -4,7 +4,6 @@ import '@emotion/react'
 import { useState, useCallback, useEffect } from 'react'
 import ProductCard from '@/common/components/ProductCard'
 import ProductCardSkeleton from '@/common/components/ProductCardSkeleton'
-import Spinner from '@/common/components/Spinner'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
 import {
   addToWishlist,
@@ -213,9 +212,6 @@ export default function RecommendBody() {
                   <ProductCardSkeleton key={i} />
                 ))}
             </ul>
-            <div css={spinnerOverlayStyle}>
-              <Spinner />
-            </div>
           </>
         ) : (
           <ul css={gridStyle}>
@@ -326,24 +322,24 @@ const titleContainerStyle = css`
 `
 
 const highlightStyle = css`
-  font-size: 48px;
-  font-weight: 800;
+  font-size: 36px;
+  font-weight: 600;
   color: #a8e840;
   letter-spacing: -1px;
 `
 
 const titleStyle = css`
-  font-size: 48px;
-  font-weight: 800;
+  font-size: 36px;
+  font-weight: 600;
   color: #ffffff;
   letter-spacing: -1px;
 `
 
 const descStyle = css`
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.9);
-  line-height: 1.5;
+  line-height: 1.4;
   margin: 0;
 `
 
@@ -394,13 +390,4 @@ const gridStyle = css`
   @media (max-width: 768px) {
     grid-template-columns: 1fr;
   }
-`
-
-const spinnerOverlayStyle = css`
-  position: absolute;
-  top: 50vh;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1000;
-  margin-top: -100px;
 `
