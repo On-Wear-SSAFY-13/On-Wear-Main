@@ -8,6 +8,7 @@ interface CategoryData {
   products: PopularProduct[]
   page: number
   totalPages: number
+  last: boolean
   loading: boolean
   error: string | null
 }
@@ -41,7 +42,7 @@ export default function CategorySection({
           products={categoryData.products}
           loading={categoryData.loading}
           page={categoryData.page}
-          totalPages={categoryData.totalPages}
+          last={categoryData.last}
           onProductClick={onProductClick}
           onToggleLike={onToggleLike}
           onPageChange={onPageChange}
@@ -61,27 +62,30 @@ export default function CategorySection({
 }
 
 const sectionStyle = css`
-  margin-bottom: 60px; /* 카테고리 섹션 간 간격 증가 */
-  padding: 10px 0; /* 상하 패딩 증가 */
+  margin-bottom: 60px;
+  padding: 8px 8px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 0; /* 직각, 네모 느낌 */
 `
 
 const categoryNameStyle = css`
-  font-size: 20px;
-  font-weight: 600;
-  color: #333;
-  margin: 0px 0 20px 0;
-  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  color: #e5e7eb;
+  margin: 0 0 24px 0;
+  text-align: left; /* 좌측 정렬로 직선적인 헤더 느낌 */
   position: relative;
+  padding-bottom: 16px;
 
   &::after {
     content: '';
     position: absolute;
-    bottom: -8px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 30px;
+    bottom: 0;
+    left: 0;
+    width: 100%;
     height: 2px;
-    background: #333;
+    background: #1f232b; /* 전체 폭 구분선 */
   }
 `
 
@@ -94,21 +98,21 @@ const errorStyle = css`
 
 const productGridStyle = css`
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 20px;
   padding: 20px 0;
 
   @media (max-width: 1200px) {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 
   @media (max-width: 768px) {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 16px;
   }
 
   @media (max-width: 480px) {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(1, 1fr);
     gap: 12px;
   }
 `

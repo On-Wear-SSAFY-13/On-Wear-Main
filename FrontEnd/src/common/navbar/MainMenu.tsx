@@ -41,6 +41,7 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
           onClick={onSearchClick}
         >
           <Search />
+          <span className="menu-text">Search</span>
         </button>
         <button
           css={[menuItemStyle, isActive('/mypage') && activeMenuItemStyle]}

@@ -67,13 +67,13 @@ export interface LikedProductsResponse {
  * 인기 상품 조회
  * @param category 카테고리
  * @param page 페이지 번호 (기본값: 0)
- * @param size 상품 개수 (기본값: 10)
+ * @param size 상품 개수 (기본값: 30)
  * @returns 인기 상품 목록
  */
 export const getPopularProducts = async (
   category: string,
   page: number = 0,
-  size: number = 10,
+  size: number = 30,
 ): Promise<HotItemsApiResponse> => {
   const response = await apiInstance.get<HotItemsApiResponse>(
     `/products/rank?category=${category}&page=${page}&size=${size}`,
