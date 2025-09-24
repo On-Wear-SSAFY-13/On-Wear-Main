@@ -1267,7 +1267,7 @@ const MyPageContent = () => {
 
     try {
       // 현재 표시되고 있는 마네킹 이미지 URL 가져오기
-      let imageUrl = mannequinImage
+      const imageUrl = mannequinImage
 
       if (!imageUrl || isDefaultMannequinImage(imageUrl)) {
         warning('다운로드 불가', '다운로드할 마네킹 이미지가 없습니다.')
@@ -1276,98 +1276,27 @@ const MyPageContent = () => {
 
       uiDispatch({ type: 'SET_LOADING', key: 'download', value: true })
 
-      // 캐시 버스팅 파라미터 제거하여 깨끗한 URL 만들기
-      if (imageUrl.includes('?t=')) {
-        imageUrl = imageUrl.split('?t=')[0]
-      }
+      // 캐시 버스팅을 위한 DateTime 추가
+      const changedUrl = `${imageUrl}?${Date.now()}`
+      const res = await fetch(changedUrl)
+      if (!res.ok) throw new Error('fetch failed')
+      const blob = await res.blob()
+      const blobUrl = URL.createObjectURL(blob)
 
-      const fileName = `mannequin-image-${Date.now()}.png`
+      const a = document.createElement('a')
+      a.href = blobUrl
+      a.download = `mannequin-image-${Date.now()}.png`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(blobUrl)
 
-      try {
-        const isDevelopment = import.meta.env.DEV
-        let response: Response
-
-        if (isDevelopment) {
-          // 개발환경: Vite 프록시 사용
-          const proxyUrl = imageUrl.replace(
-            'https://myssafy.s3.us-east-1.amazonaws.com',
-            '/api/s3',
-          )
-
-          response = await fetch(proxyUrl, {
-            method: 'GET',
-            headers: {
-              Accept: 'image/*',
-            },
-            mode: 'cors',
-          })
-        } else {
-          // 배포환경: 직접 S3 URL 사용 (CORS 정책에 의존)
-
-          response = await fetch(imageUrl, {
-            method: 'GET',
-            headers: {
-              Accept: 'image/*',
-            },
-            mode: 'cors',
-          })
-        }
-
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`)
-        }
-
-        const blob = await response.blob()
-
-        // Blob을 사용하여 다운로드
-        const blobUrl = window.URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = blobUrl
-        link.download = fileName
-        link.style.display = 'none'
-
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-
-        // 메모리 정리
-        window.URL.revokeObjectURL(blobUrl)
-      } catch (fetchError) {
-        console.warn(
-          'Fetch 다운로드 실패, 직접 링크 방식으로 시도:',
-          fetchError,
-        )
-
-        // 두 번째 시도: 직접 링크 다운로드 (CORS 문제 시 fallback)
-        const link = document.createElement('a')
-        link.href = imageUrl
-        link.download = fileName
-        link.style.display = 'none'
-        link.setAttribute('target', '_blank')
-        link.setAttribute('rel', 'noopener noreferrer')
-
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-      }
-    } catch (error) {
-      console.error('이미지 다운로드 실패:', error)
-
-      // 사용자 친화적인 에러 메시지
-      let errorMessage = '이미지 다운로드에 실패했습니다.'
-
-      if (
-        error instanceof TypeError &&
-        error.message.includes('Failed to fetch')
-      ) {
-        errorMessage =
-          '네트워크 오류로 이미지 다운로드에 실패했습니다. 인터넷 연결을 확인해 주세요.'
-      } else if (error instanceof Error && error.message.includes('CORS')) {
-        errorMessage =
-          '이미지 서버 설정으로 인해 다운로드에 실패했습니다. 우클릭하여 "이미지를 다른 이름으로 저장"을 시도해 보세요.'
-      }
-
-      showError('다운로드 실패', errorMessage)
+      success(
+        '다운로드 완료!',
+        '마네킹 이미지가 성공적으로 다운로드되었습니다.',
+      )
+    } catch {
+      showError('다운로드 실패!', '이미지 다운로드에 실패했습니다.')
     } finally {
       uiDispatch({ type: 'SET_LOADING', key: 'download', value: false })
     }
