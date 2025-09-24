@@ -118,7 +118,7 @@ export default function ImageSearchPage() {
         let proxiedUrl = url
         const s3Prefix = 'https://myssafy.s3.us-east-1.amazonaws.com/'
         if (url.startsWith(s3Prefix)) {
-          proxiedUrl = '/api/s3/' + url.substring(s3Prefix.length)
+          proxiedUrl = `${url}?${Date.now()}`
         }
 
         setIsSearching(true)
