@@ -47,7 +47,7 @@ export interface CodiClothingItem {
 }
 
 // 카테고리 타입
-export type CategoryType = '전체' | '상의' | '하의'
+export type CategoryType = 'Total' | 'Upper' | 'Lower'
 
 // 탭 타입
 export type TabType = 'wishlist' | 'mycodi'

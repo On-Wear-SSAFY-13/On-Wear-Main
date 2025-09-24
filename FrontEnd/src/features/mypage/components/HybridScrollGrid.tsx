@@ -1,9 +1,51 @@
-import { useRef, useEffect, useState, useMemo, useCallback, memo } from 'react'
+import {
+  useRef,
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+  memo,
+  useId,
+} from 'react'
 import styled from '@emotion/styled'
 import { gsap } from 'gsap'
 import { Observer } from 'gsap/Observer'
 
 gsap.registerPlugin(Observer)
+
+// AnimatedCheckbox 컴포넌트 인터페이스
+interface AnimatedCheckboxProps {
+  checked: boolean
+  onChange: () => void
+}
+
+// AnimatedCheckbox 컴포넌트
+const AnimatedCheckbox: React.FC<AnimatedCheckboxProps> = ({
+  checked,
+  onChange,
+}) => {
+  const checkboxId = useId()
+
+  return (
+    <>
+      <HiddenCheckboxInput
+        type="checkbox"
+        id={checkboxId}
+        checked={checked}
+        onChange={onChange}
+      />
+      <CheckboxLabel htmlFor={checkboxId} $checked={checked}>
+        <CheckboxSvg width="18px" height="18px" viewBox="0 0 18 18">
+          <CheckboxPath
+            d="M1,9 L1,3.5 C1,2 2,1 3.5,1 L14.5,1 C16,1 17,2 17,3.5 L17,14.5 C17,16 16,17 14.5,17 L3.5,17 C2,17 1,16 1,14.5 L1,9 Z"
+            $checked={checked}
+          />
+          <CheckboxPolyline points="1 9 7 14 15 4" $checked={checked} />
+        </CheckboxSvg>
+      </CheckboxLabel>
+    </>
+  )
+}
 
 import {
   type ClothingItem,
@@ -17,7 +59,7 @@ import { getProductDetail } from '@/common/clothes_detail/apis/clothesDetailApi'
 interface HybridScrollGridProps {
   items: ClothingItem[] | CodiClothingItem[]
   activeTab: 'wishlist' | 'mycodi'
-  activeCategory: '전체' | '상의' | '하의'
+  activeCategory: 'Total' | 'Upper' | 'Lower'
   className?: string
   isLoading?: boolean
   error?: string | null
@@ -30,6 +72,19 @@ interface HybridScrollGridProps {
   onDetailClick?: (itemData: ClothesData) => void
   rawWishlistData?: WishlistItem[]
   rawCoordinationData?: CoordinationItem[]
+  // 코디 삭제 관련 props
+  isDeleteMode?: boolean
+  selectedCodiIds?: number[]
+  onCodiSelect?: (coordinationId: number) => void
+  // 코디 선택/삭제 버튼 관련 props
+  onSelectClick?: () => void
+  onSaveClick?: () => void
+  onCancelClick?: () => void
+  canSave?: boolean
+  onDeleteClick?: () => void
+  onDeleteSaveClick?: () => void
+  onDeleteCancelClick?: () => void
+  canDelete?: boolean
 }
 
 const HybridScrollGrid = ({
@@ -48,20 +103,85 @@ const HybridScrollGrid = ({
   onDetailClick,
   rawWishlistData = [],
   rawCoordinationData = [],
+  isDeleteMode = false,
+  selectedCodiIds = [],
+  onCodiSelect,
+  onSelectClick,
+  onSaveClick,
+  onCancelClick,
+  canSave = false,
+  onDeleteClick,
+  onDeleteSaveClick,
+  onDeleteCancelClick,
+  canDelete = false,
 }: HybridScrollGridProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const pageInfoRef = useRef<HTMLDivElement>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [isAnimating, setIsAnimating] = useState(false)
   const pageInfoTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const itemsPerPage = 8
+
+  // 반응형 페이지당 아이템 수 계산 (4개씩 한 줄로 유지)
+  const [itemsPerPage, setItemsPerPage] = useState(8)
+
+  // 화면 크기에 따른 페이지당 아이템 수 계산
+  useEffect(() => {
+    const calculateItemsPerPage = () => {
+      const width = window.innerWidth
+      const height = window.innerHeight
+
+      // 실제 사용 가능한 화면 높이 계산
+      // 헤더(약 60px) + 네비게이션(약 100px) + 여백(약 60px) = 220px 제외
+      const reservedHeight = 220
+      const availableHeight = height - reservedHeight
+
+      // 각 상품 카드의 예상 높이 (이미지 + 패딩 + 간격)
+      const cardHeight = width < 768 ? 200 : 220 // 모바일에서 더 컴팩트
+
+      // 최적 행 수 계산 (최소 1행)
+      let rowsPerPage = Math.max(1, Math.floor(availableHeight / cardHeight))
+
+      // 화면 크기별 최소/최대 제한 설정
+      if (width >= 1200) {
+        // 큰 모니터: 최소 3행, 최대 8행
+        rowsPerPage = Math.min(Math.max(rowsPerPage, 3), 8)
+      } else if (width >= 768) {
+        // 데스크톱/노트북: 최소 2행, 최대 6행
+        rowsPerPage = Math.min(Math.max(rowsPerPage, 2), 6)
+      } else {
+        // 모바일: 최소 2행, 최대 10행 (세로 스크롤 활용)
+        rowsPerPage = Math.min(Math.max(rowsPerPage, 2), 10)
+      }
+
+      // 매우 작은 화면에서는 최소 1행 보장
+      if (height < 400) {
+        rowsPerPage = Math.max(rowsPerPage, 1)
+      }
+
+      return rowsPerPage * 4 // 4개씩 한 줄
+    }
+
+    const updateItemsPerPage = () => {
+      setItemsPerPage(calculateItemsPerPage())
+    }
+
+    // 초기 설정
+    updateItemsPerPage()
+
+    // 리사이즈 이벤트 리스너
+    window.addEventListener('resize', updateItemsPerPage)
+
+    return () => {
+      window.removeEventListener('resize', updateItemsPerPage)
+    }
+  }, [])
 
   // 호버 상태 추적 (카드ID별로 어떤 영역이 호버되었는지 추적)
   const [hoveredAreaState, setHoveredAreaState] = useState<{
     [cardId: string]: 'try-on' | 'detail' | null
   }>({})
 
-  // 호버 이벤트 핸들러
+  // 호버 이벤트 핸들러 - 단순한 교차 호버 효과
   const handleAreaHover = useCallback(
     (cardId: string, area: 'try-on' | 'detail') => {
       setHoveredAreaState((prev) => ({ ...prev, [cardId]: area }))
@@ -75,13 +195,19 @@ const HybridScrollGrid = ({
 
   // 카테고리별 필터링
   const filteredItems = useMemo(() => {
-    if (activeCategory === '전체') {
+    if (activeCategory === 'Total') {
       return items
     }
 
     return items.filter((item) => {
-      if (activeCategory === '상의') return item.type === 'top'
-      if (activeCategory === '하의') return item.type === 'bottom'
+      if (activeCategory === 'Upper') {
+        // 상의: 상의 단일상품만 (전체 코디 제외)
+        return item.type === 'top'
+      }
+      if (activeCategory === 'Lower') {
+        // 하의: 하의 단일상품만 (전체 코디 제외)
+        return item.type === 'bottom'
+      }
       return false
     })
   }, [items, activeCategory])
@@ -213,12 +339,12 @@ const HybridScrollGrid = ({
     goToPage(prev)
   }, [currentPage, totalPages, goToPage])
 
-  // GSAP Observer로 스크롤 감지
+  // GSAP Observer로 스크롤 감지 (HybridScrollGrid 컨테이너 내에서만)
   useEffect(() => {
-    if (totalPages <= 1) return
+    if (totalPages <= 1 || !containerRef.current) return
 
     const observer = Observer.create({
-      target: window,
+      target: containerRef.current, // window 대신 컨테이너로 제한
       type: 'wheel,touch,pointer',
       wheelSpeed: -1,
       onDown: () => !isAnimating && prevPage(),
@@ -349,111 +475,201 @@ const HybridScrollGrid = ({
               // 이미지 URL들을 직접 계산 (최적화를 위해 상수로 추출)
               const upperImage = codiItem?.upperImage
               const lowerImage = codiItem?.lowerImage
-              const singleImage = item.image
+
+              // 체크박스 표시 조건 디버깅
+              const shouldShowCheckbox =
+                (activeTab === 'wishlist' && isSelectionMode) ||
+                (activeTab === 'mycodi' && isDeleteMode)
+
+              // 체크박스 모드에서 카드 클릭 핸들러
+              const handleCardClick = () => {
+                if (shouldShowCheckbox) {
+                  if (activeTab === 'wishlist') {
+                    onItemSelect?.(item.id, item.type)
+                  } else {
+                    // 내 코디에서 삭제 모드
+                    if (codiItem?.coordinationId !== undefined) {
+                      onCodiSelect?.(codiItem.coordinationId)
+                    }
+                  }
+                }
+              }
+
+              // 체크박스가 선택된 상태인지 확인
+              const isSelected =
+                shouldShowCheckbox &&
+                (activeTab === 'wishlist'
+                  ? // 찜목록: 상의/하의 선택 확인
+                    (item.type === 'top' &&
+                      selectedItems.upperId === item.id) ||
+                    (item.type === 'bottom' &&
+                      selectedItems.lowerId === item.id)
+                  : // 내 코디: 코디 ID 선택 확인
+                    codiItem?.coordinationId !== undefined &&
+                    selectedCodiIds.includes(codiItem.coordinationId))
 
               return (
-                <ClothingItemCard key={cardId} className="clothing-item-card">
-                  {/* 체크박스 (찜목록에서 선택 모드일 때만 표시) */}
-                  {activeTab === 'wishlist' && isSelectionMode && (
-                    <CheckboxContainer>
-                      <Checkbox
-                        type="checkbox"
+                <ClothingItemCard
+                  key={cardId}
+                  className="clothing-item-card"
+                  onClick={shouldShowCheckbox ? handleCardClick : undefined}
+                  $isCheckboxMode={shouldShowCheckbox}
+                >
+                  {/* 체크박스 (찜목록에서 선택 모드일 때 또는 내 코디에서 삭제 모드일 때 표시) */}
+                  {shouldShowCheckbox && (
+                    <CheckboxContainer
+                      onClick={(e) => {
+                        e.stopPropagation() // 이벤트 버블링 방지
+                      }}
+                    >
+                      <AnimatedCheckbox
                         checked={
-                          (item.type === 'top' &&
-                            selectedItems.upperId === item.id) ||
-                          (item.type === 'bottom' &&
-                            selectedItems.lowerId === item.id)
+                          activeTab === 'wishlist'
+                            ? // 찜목록: 상의/하의 선택 확인
+                              (item.type === 'top' &&
+                                selectedItems.upperId === item.id) ||
+                              (item.type === 'bottom' &&
+                                selectedItems.lowerId === item.id)
+                            : // 내 코디: 코디 ID 선택 확인
+                              codiItem?.coordinationId !== undefined &&
+                              selectedCodiIds.includes(codiItem.coordinationId)
                         }
-                        onChange={() => onItemSelect?.(item.id, item.type)}
+                        onChange={() => {
+                          // AnimatedCheckbox의 onChange - label 클릭 시 실행되는 실제 로직
+                          if (activeTab === 'wishlist') {
+                            onItemSelect?.(item.id, item.type)
+                          } else {
+                            // 내 코디에서 삭제 모드
+                            if (codiItem?.coordinationId !== undefined) {
+                              onCodiSelect?.(codiItem.coordinationId)
+                            }
+                          }
+                        }}
                       />
                     </CheckboxContainer>
                   )}
 
+                  {/* 단일 상품과 전체 코디에 따른 이미지 구조 분기 */}
                   {codiItem?.isFullCoordination ? (
-                    // 전체 코디 (상의 + 하의): 이미지를 절반씩 나눠서 표시
+                    // 전체 코디: 분할 이미지 구조 사용
                     <SplitCoordinationImage
                       className="clothing-image"
                       data-image-container="split"
+                      $isFullCoordination={true}
                     >
-                      <MemoizedUpperHalf $imageUrl={upperImage} />
-                      <MemoizedLowerHalf $imageUrl={lowerImage} />
+                      <MemoizedUpperHalf
+                        $imageUrl={upperImage}
+                        $isGrayscale={currentHoveredArea === 'try-on'}
+                        $isSelected={isSelected}
+                      />
+                      <MemoizedLowerHalf
+                        $imageUrl={lowerImage}
+                        $isGrayscale={currentHoveredArea === 'detail'}
+                        $isSelected={isSelected}
+                      />
                     </SplitCoordinationImage>
                   ) : (
-                    // 단일 상품 또는 찜목록: 기존과 동일한 방식
-                    <ClothingImage
+                    // 단일 상품: 전체 이미지 구조 사용 (호버 시 필터 오버레이 적용)
+                    <SingleProductImage
                       className="clothing-image"
                       data-image-container="single"
                       $imageUrl={item.image}
-                    />
+                      $isSelected={isSelected}
+                    >
+                      <SingleProductFilterOverlay
+                        $isVisible={currentHoveredArea === 'try-on'}
+                        $area="upper"
+                      />
+                      <SingleProductFilterOverlay
+                        $isVisible={currentHoveredArea === 'detail'}
+                        $area="lower"
+                      />
+                    </SingleProductImage>
                   )}
 
-                  {/* 호버 시 나타나는 버튼 오버레이 */}
-                  <HoverOverlay data-hover-overlay>
-                    <TryOnArea
-                      data-try-on-area
-                      className="try-on-area"
-                      $isHovered={currentHoveredArea === 'try-on'}
-                      $isOtherHovered={currentHoveredArea === 'detail'}
-                      onMouseEnter={() => handleAreaHover(cardId, 'try-on')}
-                      onMouseLeave={() => handleAreaLeave(cardId)}
-                    >
-                      <TryOnButton
-                        data-try-on-button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          if (onTryOn && !isTryingOn) {
-                            onTryOn(item.id, item.type)
-                          }
-                        }}
-                        disabled={isTryingOn}
+                  {/* 호버 시 나타나는 버튼 오버레이 (체크박스 모드가 아닐 때만 표시) */}
+                  {!shouldShowCheckbox && (
+                    <HoverOverlay data-hover-overlay>
+                      <TryOnArea
+                        onMouseEnter={() => handleAreaHover(cardId, 'try-on')}
+                        onMouseLeave={() => handleAreaLeave(cardId)}
                       >
-                        {isTryingOn ? 'AI 처리중... (최대 1분)' : '시착하기'}
-                      </TryOnButton>
-                    </TryOnArea>
-                    <DetailArea
-                      data-detail-area
-                      className="detail-area"
-                      $isHovered={currentHoveredArea === 'detail'}
-                      $isOtherHovered={currentHoveredArea === 'try-on'}
-                      onMouseEnter={() => handleAreaHover(cardId, 'detail')}
-                      onMouseLeave={() => handleAreaLeave(cardId)}
-                    >
-                      <DetailButton
-                        data-detail-button
-                        onClick={async (e) => {
-                          e.stopPropagation()
+                        <TryOnButton
+                          data-try-on-button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            if (onTryOn && !isTryingOn) {
+                              onTryOn(item.id, item.type)
+                            }
+                          }}
+                          disabled={isTryingOn}
+                        >
+                          {isTryingOn ? 'AI 처리중... (최대 1분)' : '시착하기'}
+                        </TryOnButton>
+                      </TryOnArea>
+                      <DetailArea
+                        onMouseEnter={() => handleAreaHover(cardId, 'detail')}
+                        onMouseLeave={() => handleAreaLeave(cardId)}
+                      >
+                        <DetailButton
+                          data-detail-button
+                          onClick={async (e) => {
+                            e.stopPropagation()
 
-                          let clothesData: ClothesData
+                            let clothesData: ClothesData
 
-                          if (activeTab === 'wishlist') {
-                            // 찜목록: API 호출을 통해 실제 상품 정보 가져오기
-                            try {
-                              const productDetailResponse =
-                                await getProductDetail(item.id)
+                            if (activeTab === 'wishlist') {
+                              // 찜목록: API 호출을 통해 실제 상품 정보 가져오기
+                              try {
+                                const productDetailResponse =
+                                  await getProductDetail(item.id)
 
-                              if (
-                                productDetailResponse.success &&
-                                productDetailResponse.data
-                              ) {
-                                clothesData = {
-                                  productId:
-                                    productDetailResponse.data.productId,
-                                  productBrand:
-                                    productDetailResponse.data.productBrand,
-                                  productName:
-                                    productDetailResponse.data.productName,
-                                  productPrice:
-                                    productDetailResponse.data.productPrice,
-                                  productUrl:
-                                    productDetailResponse.data.productUrl,
-                                  productImageUrl:
-                                    productDetailResponse.data.productImageUrl,
-                                  styleList:
-                                    productDetailResponse.data.styleList,
-                                  liked: productDetailResponse.data.isLiked,
+                                if (
+                                  productDetailResponse.success &&
+                                  productDetailResponse.data
+                                ) {
+                                  clothesData = {
+                                    productId:
+                                      productDetailResponse.data.productId,
+                                    productBrand:
+                                      productDetailResponse.data.productBrand,
+                                    productName:
+                                      productDetailResponse.data.productName,
+                                    productPrice:
+                                      productDetailResponse.data.productPrice,
+                                    productUrl:
+                                      productDetailResponse.data.productUrl,
+                                    productImageUrl:
+                                      productDetailResponse.data
+                                        .productImageUrl,
+                                    styleList:
+                                      productDetailResponse.data.styleList,
+                                    liked: productDetailResponse.data.isLiked,
+                                  }
+                                } else {
+                                  // API 호출 실패 시 기본값 사용
+                                  const wishlistItem = rawWishlistData.find(
+                                    (raw) => raw.productId === item.id,
+                                  )
+                                  clothesData = {
+                                    productId: item.id,
+                                    productBrand: 'Unknown Brand',
+                                    productName: 'Unknown Item',
+                                    productPrice: 0,
+                                    productUrl: '',
+                                    productImageUrl:
+                                      wishlistItem?.productImageUrl ||
+                                      item.image,
+                                    styleList: [],
+                                    liked: true,
+                                  }
                                 }
-                              } else {
-                                // API 호출 실패 시 기본값 사용
+                              } catch (error) {
+                                console.error(
+                                  '상품 상세 정보 조회 실패:',
+                                  error,
+                                )
+                                // 에러 발생 시 기본값 사용
                                 const wishlistItem = rawWishlistData.find(
                                   (raw) => raw.productId === item.id,
                                 )
@@ -469,90 +685,39 @@ const HybridScrollGrid = ({
                                   liked: true,
                                 }
                               }
-                            } catch (error) {
-                              console.error('상품 상세 정보 조회 실패:', error)
-                              // 에러 발생 시 기본값 사용
-                              const wishlistItem = rawWishlistData.find(
-                                (raw) => raw.productId === item.id,
+                            } else {
+                              // 코디목록: rawCoordinationData에서 실제 데이터 찾기
+                              const codiItem = item as CodiClothingItem
+                              const coordinationId = codiItem.coordinationId
+                              const coordinationData = rawCoordinationData.find(
+                                (raw) => raw.coordinationId === coordinationId,
                               )
+
                               clothesData = {
-                                productId: item.id,
-                                productBrand: 'Unknown Brand',
-                                productName: 'Unknown Item',
-                                productPrice: 0,
+                                productId:
+                                  coordinationId?.toString() || item.id,
+                                productBrand: 'Unknown Brand', // 코디 데이터에는 브랜드 정보 없음
+                                productName: codiItem.isFullCoordination
+                                  ? 'Full Coordination'
+                                  : 'Single Item',
+                                productPrice: 0, // 코디 데이터에는 가격 정보 없음
                                 productUrl: '',
                                 productImageUrl:
-                                  wishlistItem?.productImageUrl || item.image,
+                                  coordinationData?.upperImageUrl ||
+                                  coordinationData?.lowerImageUrl ||
+                                  item.image,
                                 styleList: [],
-                                liked: true,
+                                liked: false,
                               }
                             }
-                          } else {
-                            // 코디목록: rawCoordinationData에서 실제 데이터 찾기
-                            const codiItem = item as CodiClothingItem
-                            const coordinationId = codiItem.coordinationId
-                            const coordinationData = rawCoordinationData.find(
-                              (raw) => raw.coordinationId === coordinationId,
-                            )
 
-                            clothesData = {
-                              productId: coordinationId?.toString() || item.id,
-                              productBrand: 'Unknown Brand', // 코디 데이터에는 브랜드 정보 없음
-                              productName: codiItem.isFullCoordination
-                                ? 'Full Coordination'
-                                : 'Single Item',
-                              productPrice: 0, // 코디 데이터에는 가격 정보 없음
-                              productUrl: '',
-                              productImageUrl:
-                                coordinationData?.upperImageUrl ||
-                                coordinationData?.lowerImageUrl ||
-                                item.image,
-                              styleList: [],
-                              liked: false,
-                            }
-                          }
-
-                          onDetailClick?.(clothesData)
-                        }}
-                      >
-                        상세 페이지
-                      </DetailButton>
-                    </DetailArea>
-                  </HoverOverlay>
-
-                  {/* 흑백 필터 오버레이 레이어들 */}
-                  {codiItem?.isFullCoordination ? (
-                    // 전체 코디의 경우: 상/하의 분리된 흑백 오버레이
-                    <>
-                      {/* 상의 부분 흑백 오버레이 (시착하기 버튼에 대응) */}
-                      <MemoizedGrayscaleOverlay
-                        className="grayscale-overlay try-on-overlay"
-                        $imageUrl={upperImage}
-                        $clipPath="inset(0 0 50% 0)"
-                      />
-                      {/* 하의 부분 흑백 오버레이 (상세페이지 버튼에 대응) */}
-                      <MemoizedGrayscaleOverlay
-                        className="grayscale-overlay detail-overlay"
-                        $imageUrl={lowerImage}
-                        $clipPath="inset(50% 0 0 0)"
-                      />
-                    </>
-                  ) : (
-                    // 단일 상품의 경우: 전체 이미지를 반으로 나눈 흑백 오버레이
-                    <>
-                      {/* 상단 50% 흑백 오버레이 (시착하기 버튼에 대응) */}
-                      <MemoizedGrayscaleOverlay
-                        className="grayscale-overlay try-on-overlay"
-                        $imageUrl={singleImage}
-                        $clipPath="inset(0 0 50% 0)"
-                      />
-                      {/* 하단 50% 흑백 오버레이 (상세페이지 버튼에 대응) */}
-                      <MemoizedGrayscaleOverlay
-                        className="grayscale-overlay detail-overlay"
-                        $imageUrl={singleImage}
-                        $clipPath="inset(50% 0 0 0)"
-                      />
-                    </>
+                            onDetailClick?.(clothesData)
+                          }}
+                        >
+                          상세 페이지
+                        </DetailButton>
+                      </DetailArea>
+                    </HoverOverlay>
                   )}
                 </ClothingItemCard>
               )
@@ -582,6 +747,71 @@ const HybridScrollGrid = ({
         </PageText>
         <ItemsText>총 {filteredItems.length}개 상품</ItemsText>
       </PageInfo>
+
+      {/* 코디 선택/삭제 버튼들 - 중앙 하단에 위치 */}
+      <CoordinationActionsContainer>
+        {activeTab === 'wishlist' ? (
+          // 찜목록 탭: 코디 선택 버튼만 표시
+          isSelectionMode ? (
+            <ActionButtonGroup>
+              <CoordinationActionButton
+                onClick={onSaveClick}
+                disabled={!canSave}
+                colorIndex={1}
+                width="100px"
+              >
+                코디 저장
+              </CoordinationActionButton>
+              <CoordinationActionButton
+                onClick={onCancelClick}
+                disabled={false}
+                colorIndex={1}
+                width="80px"
+              >
+                취소
+              </CoordinationActionButton>
+            </ActionButtonGroup>
+          ) : (
+            <CoordinationActionButton
+              onClick={onSelectClick}
+              disabled={false}
+              colorIndex={1}
+              width="120px"
+            >
+              코디 선택
+            </CoordinationActionButton>
+          )
+        ) : // 내 코디 탭: 코디 삭제 버튼 표시
+        isDeleteMode ? (
+          <ActionButtonGroup>
+            <CoordinationActionButton
+              onClick={onDeleteSaveClick}
+              disabled={!canDelete}
+              colorIndex={2}
+              width="100px"
+            >
+              삭제
+            </CoordinationActionButton>
+            <CoordinationActionButton
+              onClick={onDeleteCancelClick}
+              disabled={false}
+              colorIndex={1}
+              width="80px"
+            >
+              취소
+            </CoordinationActionButton>
+          </ActionButtonGroup>
+        ) : (
+          <CoordinationActionButton
+            onClick={onDeleteClick}
+            disabled={false}
+            colorIndex={2}
+            width="120px"
+          >
+            코디 삭제
+          </CoordinationActionButton>
+        )}
+      </CoordinationActionsContainer>
     </HybridContainer>
   )
 }
@@ -591,32 +821,42 @@ const HybridContainer = styled.div`
   position: relative;
   width: 100%;
   height: 100%;
-  max-height: calc(100vh - 160px);
-  overflow-y: auto;
+  min-height: 300px;
+  max-height: none; /* 높이 제한 제거 */
+  overflow: visible; /* 스크롤 제거 */
   background: transparent;
   margin-top: 16px;
 
-  /* 반응형 높이 조정 */
+  /* 대형 디스플레이에서 적정 높이 확보 */
+  @media (min-width: 1440px) {
+    min-height: 400px;
+  }
+
+  @media (min-width: 1200px) and (max-width: 1439px) {
+    min-height: 350px;
+  }
+
+  /* 반응형 최소 높이 조정 */
   @media (max-width: 768px) {
-    max-height: calc(100vh - 140px);
+    min-height: 300px;
   }
 
   @media (max-width: 480px) {
-    max-height: calc(100vh - 120px);
+    min-height: 250px;
   }
 `
 
 const PageSection = styled.div`
-  position: relative; /* absolute → relative로 변경하여 컨테이너 내에 제대로 배치 */
+  position: relative;
   width: 100%;
-  height: fit-content;
-  max-height: 100%;
+  height: auto;
+  min-height: 200px; /* 상품 그리드에 맞는 최소 높이 */
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 0;
   visibility: hidden;
-  padding: 20px;
+  padding: 5px 10px 10px 10px; /* 패딩 최소화 */
 
   /* 페이지 간 전환 시 겹침 방지 */
   &:first-of-type {
@@ -629,59 +869,94 @@ const PageSection = styled.div`
     left: 0;
     right: 0;
   }
+
+  /* 대형 디스플레이에서 적정 높이 확보 */
+  @media (min-width: 1440px) {
+    min-height: 250px;
+    padding: 8px 12px 12px 12px;
+  }
+
+  @media (min-width: 1200px) and (max-width: 1439px) {
+    min-height: 225px;
+    padding: 6px 11px 11px 11px;
+  }
+
+  /* 반응형 최소 높이 조정 */
+  @media (max-width: 768px) {
+    min-height: 180px;
+    padding: 4px 8px 8px 8px;
+  }
+
+  @media (max-width: 480px) {
+    min-height: 150px;
+    padding: 3px 6px 6px 6px;
+  }
 `
 
 const ProductGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(2, 1fr);
   gap: 16px;
-  padding: 12px 16px 0px 0;
+  padding: 0px 16px 0px 0;
   max-width: 100%;
   width: 100%;
-  height: fit-content;
-  align-items: center;
+  align-items: stretch;
   justify-items: center;
   isolation: isolate;
 
-  /* 큰 화면에서 간격 조정 - 4열 레이아웃 최적화 */
-  @media (min-width: 1200px) {
-    gap: 14px;
-    padding: 10px 14px 0px 0;
+  /* 1300px 기준 정상 크기 유지 - 대형 화면에서도 그 이상 커지지 않도록 제한 */
+  @media (min-width: 1301px) {
+    grid-template-columns: repeat(
+      4,
+      minmax(auto, 160px)
+    ); /* 1300px에서의 상품 크기 기준 고정 */
+    justify-content: center;
+    gap: 12px;
+    padding: 0px 12px 0px 0;
+    max-width: 1300px; /* 그리드 전체 최대 너비 제한 */
+    margin: 0 auto; /* 중앙 정렬 */
   }
 
-  @media (min-width: 1440px) {
+  @media (min-width: 1200px) and (max-width: 1300px) {
     gap: 12px;
-    padding: 8px 12px 0px 0;
+    padding: 0px 12px 0px 0;
+  }
+
+  @media (max-width: 1024px) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    padding: 0px 8px 0px 0;
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    padding: 0px 4px 0px 0;
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 0px 2px 0px 0;
   }
 `
 
-const ClothingItemCard = styled.div`
-  position: relative; /* 체크박스 위치를 위해 필요 */
+const ClothingItemCard = styled.div<{ $isCheckboxMode?: boolean }>`
+  position: relative;
   width: 100%;
-  aspect-ratio: 90/110; /* 4열 레이아웃에서 세로가 긴 비율 */
-  overflow: visible; /* 체크박스가 잘리지 않도록 visible로 변경 */
-  cursor: pointer;
+  max-width: 160px; /* 1300px 화면에서의 정상 크기 기준 고정 */
+  max-height: 213px; /* 모든 카드 통일 (160px * 4/3 = 213px) */
+  aspect-ratio: 3/4; /* 모든 카드 3:4 비율 통일 (찜목록과 동일) */
+  overflow: hidden; /* visible에서 hidden으로 변경하여 이미지 잘림 방지 */
+  cursor: ${({ $isCheckboxMode }) => ($isCheckboxMode ? 'pointer' : 'default')};
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  background: #f8f8f8; /* 더 연한 배경색 */
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); /* 기본 그림자 추가 */
-
-  /* 큰 화면에서 카드 비율 조정 - 4열 레이아웃에서 세로가 긴 비율 유지 */
-  @media (min-width: 1200px) {
-    aspect-ratio: 85/115; /* 세로가 긴 비율 */
-  }
-
-  @media (min-width: 1440px) {
-    aspect-ratio: 80/120; /* 큰 화면에서 세로가 더 긴 비율 */
-  }
-
-  @media (min-width: 1600px) {
-    aspect-ratio: 75/125; /* 초대형 화면에서 세로가 매우 긴 비율 */
-  }
+  background: #f8f8f8;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  margin: 0 auto; /* 중앙 정렬 */
 
   &:hover {
-    transform: scale(1.03) translateY(-2px); /* 덜 강한 호버 효과 */
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12); /* 부드러운 그림자 */
+    transform: scale(1.03) translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
   }
 
   /* 카드 호버 시 버튼 오버레이 표시 */
@@ -690,83 +965,59 @@ const ClothingItemCard = styled.div`
     visibility: visible;
   }
 
-  /* 카드 호버 시에만 버튼 영역에 흑백 필터 표시 */
-  &:hover .grayscale-overlay {
-    opacity: 1;
+  @media (max-width: 1200px) {
+    max-width: 140px;
+    max-height: 187px;
   }
 
-  /* 시착하기 영역 호버 시 시착하기 오버레이 숨기기 - 복합 선택자 */
-  &:hover:has(.try-on-area:hover) .try-on-overlay {
-    opacity: 0 !important;
-    transition: opacity 0.1s ease !important;
+  @media (max-width: 1024px) {
+    max-width: 130px;
+    max-height: 173px;
   }
 
-  /* 상세페이지 영역 호버 시 상세페이지 오버레이 숨기기 - 복합 선택자 */
-  &:hover:has(.detail-area:hover) .detail-overlay {
-    opacity: 0 !important;
-    transition: opacity 0.1s ease !important;
+  @media (max-width: 768px) {
+    max-width: 120px;
+    max-height: 160px;
   }
 
-  /* 기존 방식 fallback - 브라우저 호환성 고려 */
-  &:hover .try-on-area:hover {
-    z-index: 30;
+  @media (max-width: 480px) {
+    max-width: 100px;
+    max-height: 133px;
   }
-
-  &:hover .try-on-area:hover ~ .try-on-overlay {
-    opacity: 0 !important;
-    transition: opacity 0.1s ease !important;
-  }
-
-  &:hover .detail-area:hover {
-    z-index: 30;
-  }
-
-  &:hover .detail-area:hover ~ .detail-overlay {
-    opacity: 0 !important;
-    transition: opacity 0.1s ease !important;
-  }
-`
-
-const ClothingImage = styled.div<{ $imageUrl?: string }>`
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #e8e8e8 0%, #d0d0d0 100%);
-  background-image: ${(props) =>
-    props.$imageUrl
-      ? `url(${props.$imageUrl})`
-      : `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="%23f0f0f0"/><path d="M20 15l5 5-5 5-5-5z" fill="%23ccc"/></svg>')`};
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: cover;
-  overflow: hidden;
-  transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: filter;
-  /* filter 속성 완전 제거 - 부모에서만 제어 */
 `
 
 // 전체 코디용 분할 이미지 컨테이너
-const SplitCoordinationImage = styled.div`
+const SplitCoordinationImage = styled.div<{ $isFullCoordination?: boolean }>`
   width: 100%;
   height: 100%;
+  max-height: 213px; /* 모든 카드 통일 높이 (160px * 4/3 = 213px) */
   display: flex;
   flex-direction: column;
   overflow: hidden;
   transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: filter;
-  /* filter 속성 완전 제거 - 부모에서만 제어 */
 `
 
-// 상의 이미지 (상단 절반)
-const UpperHalf = styled.div<{ $imageUrl?: string }>`
+// 상의 이미지 (상단 절반) - 상의 전체 이미지 표시
+const UpperHalf = styled.div<{
+  $imageUrl?: string
+  $isGrayscale?: boolean
+  $isSelected?: boolean
+}>`
   width: 100%;
   height: 50%;
   background: linear-gradient(135deg, #e8e8e8 0%, #d0d0d0 100%);
   background-image: ${(props) =>
     props.$imageUrl ? `url(${props.$imageUrl})` : 'none'};
   background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center bottom; // 상의 이미지의 하단 부분 표시
+  background-size: cover; /* 카드 전체를 덮도록 cover 사용 */
+  background-position: center; /* 중앙 정렬 */
   position: relative;
+  filter: ${(props) =>
+    props.$isGrayscale || props.$isSelected
+      ? 'grayscale(100%) brightness(0.15)'
+      : 'none'};
+  transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
   &::after {
     content: '';
@@ -779,16 +1030,81 @@ const UpperHalf = styled.div<{ $imageUrl?: string }>`
   }
 `
 
-// 하의 이미지 (하단 절반)
-const LowerHalf = styled.div<{ $imageUrl?: string }>`
+// 하의 이미지 (하단 절반) - 하의 전체 이미지 표시
+const LowerHalf = styled.div<{
+  $imageUrl?: string
+  $isGrayscale?: boolean
+  $isSelected?: boolean
+}>`
   width: 100%;
   height: 50%;
   background: linear-gradient(135deg, #e8e8e8 0%, #d0d0d0 100%);
   background-image: ${(props) =>
     props.$imageUrl ? `url(${props.$imageUrl})` : 'none'};
   background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center top; // 하의 이미지의 상단 부분 표시
+  background-size: cover; /* 카드 전체를 덮도록 cover 사용 */
+  background-position: center; /* 중앙 정렬 */
+  filter: ${(props) =>
+    props.$isGrayscale || props.$isSelected
+      ? 'grayscale(100%) brightness(0.15)'
+      : 'none'};
+  transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+`
+
+// 단일 상품용 전체 이미지 컨테이너
+const SingleProductImage = styled.div<{
+  $imageUrl?: string
+  $isSelected?: boolean
+}>`
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #e8e8e8 0%, #d0d0d0 100%);
+  background-image: ${(props) =>
+    props.$imageUrl ? `url(${props.$imageUrl})` : 'none'};
+  background-repeat: no-repeat;
+  background-size: cover; /* 카드 전체를 덮도록 cover 사용 */
+  background-position: center; /* 중앙 정렬 */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  filter: ${(props) =>
+    props.$isSelected ? 'grayscale(100%) brightness(0.15)' : 'none'};
+
+  &:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  }
+`
+
+// 단일 상품용 필터 오버레이 (영역별 호버 시 필터만 적용)
+const SingleProductFilterOverlay = styled.div<{
+  $isVisible?: boolean
+  $area?: 'upper' | 'lower'
+}>`
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 50%;
+  background: rgba(0, 0, 0, 0.7);
+  opacity: ${(props) => (props.$isVisible ? 1 : 0)};
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  z-index: 10;
+
+  ${(props) =>
+    props.$area === 'upper' &&
+    `
+    top: 0;
+  `}
+
+  ${(props) =>
+    props.$area === 'lower' &&
+    `
+    bottom: 0;
+  `}
 `
 
 const EmptyState = styled.div`
@@ -874,7 +1190,6 @@ const RetryButton = styled.button`
   background-color: #007bff;
   color: white;
   border: none;
-  border-radius: 6px;
   font-family: 'NanumSquare', sans-serif;
   font-size: 14px;
   font-weight: 500;
@@ -959,7 +1274,7 @@ const PageIndicatorBar = styled.button<{ $isActive: boolean }>`
 
 const PageInfo = styled.div`
   position: absolute;
-  bottom: 20px; /* 컨테이너 하단에서 20px 위 */
+  bottom: 50px; /* 축소된 코디 버튼 컨테이너 위쪽에 위치 */
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -978,13 +1293,12 @@ const PageInfo = styled.div`
   pointer-events: none; /* 클릭 이벤트 차단 */
 
   @media (max-width: 768px) {
-    bottom: 15px;
+    bottom: 45px;
     padding: 6px 12px;
-    /* border-radius: 14px; */
   }
 
   @media (max-width: 480px) {
-    bottom: 10px;
+    bottom: 40px;
     padding: 5px 10px;
     border-radius: 12px;
   }
@@ -1016,103 +1330,102 @@ const CheckboxContainer = styled.div`
   position: absolute;
   top: 8px;
   right: 8px;
-  z-index: 30; /* 더 높은 z-index로 확실히 위에 표시 */
-  background: rgba(255, 255, 255, 0.95); /* 더 불투명한 배경 */
-  border: 2px solid rgba(0, 123, 255, 0.3); /* 파란색 테두리 추가 */
-  border-radius: 50%;
-  width: 28px; /* 크기 증가 */
-  height: 28px; /* 크기 증가 */
+  z-index: 30;
+  width: 18px;
+  height: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2); /* 더 뚜렷한 그림자 */
-  transition: all 0.2s ease; /* 부드러운 전환 효과 */
-  pointer-events: auto; /* 클릭 이벤트 확실히 받도록 */
-
-  &:hover {
-    background: rgba(255, 255, 255, 1);
-    border-color: rgba(0, 123, 255, 0.6);
-    transform: scale(1.1);
-  }
-`
-
-const Checkbox = styled.input`
-  width: 18px; /* 크기 증가 */
-  height: 18px; /* 크기 증가 */
+  pointer-events: auto;
   cursor: pointer;
-  accent-color: #007bff;
-  border: 2px solid #007bff; /* 테두리 추가 */
-  border-radius: 3px; /* 약간 둥근 모서리 */
-  appearance: none; /* 기본 스타일 제거 */
-  position: relative;
-  background: white;
-  transition: all 0.2s ease;
-
-  /* 체크된 상태 스타일 */
-  &:checked {
-    background: #007bff;
-    border-color: #007bff;
-  }
-
-  /* 체크 표시 추가 */
-  &:checked::after {
-    content: '✓';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    color: white;
-    font-size: 12px;
-    font-weight: bold;
-  }
-
-  &:hover {
-    border-color: #0056b3;
-    box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
-  }
 `
 
-// 시착하기 영역 (상단 50%)
-const TryOnArea = styled.div<{
-  $isHovered?: boolean
-  $isOtherHovered?: boolean
-}>`
+// AnimatedCheckbox styled components
+const HiddenCheckboxInput = styled.input`
+  display: none;
+`
+
+const CheckboxLabel = styled.label<{ $checked: boolean }>`
+  cursor: pointer;
+  position: relative;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  -webkit-tap-highlight-color: transparent;
+  transform: translate3d(0, 0, 0);
+
+  &:hover svg {
+    stroke: #4285f4;
+  }
+
+  ${({ $checked }) =>
+    $checked &&
+    `
+    svg {
+      stroke: #4285f4;
+    }
+  `}
+`
+
+const CheckboxSvg = styled.svg`
+  position: relative;
+  z-index: 1;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: #c8ccd4;
+  stroke-width: 1.5;
+  transform: translate3d(0, 0, 0);
+  transition: all 0.2s ease;
+`
+
+const CheckboxPath = styled.path<{ $checked: boolean }>`
+  stroke-dasharray: 60;
+  stroke-dashoffset: 0;
+  transition: all 0.3s linear;
+
+  ${({ $checked }) =>
+    $checked &&
+    `
+    stroke: #4285f4;
+    stroke-dashoffset: 60;
+  `}
+`
+
+const CheckboxPolyline = styled.polyline<{ $checked: boolean }>`
+  stroke-dasharray: 22;
+  stroke-dashoffset: 66;
+  transition: all 0.2s linear;
+  transition-delay: ${({ $checked }) => ($checked ? '0.15s' : '0s')};
+
+  ${({ $checked }) =>
+    $checked &&
+    `
+    stroke: #4285f4;
+    stroke-dashoffset: 42;
+  `}
+`
+
+// 시착하기 영역 (상단 50%) - 단순화
+const TryOnArea = styled.div`
   flex: 1;
   display: flex;
+  width: 100%
   align-items: center;
   justify-content: center;
-  /* border-radius: 14px 14px 0 0; */
   position: relative;
-  background: ${(props: {
-    $isOtherHovered?: boolean
-    $isHovered?: boolean
-  }) => {
-    if (props.$isOtherHovered) return 'rgba(40, 40, 40, 0.9)' // 다른 영역 호버 시 어둡게
-    if (props.$isHovered) return 'rgba(187, 191, 202, 0.3)' // 자신 호버 시
-    return 'rgba(187, 191, 202, 0.5)' // 기본 상태
-  }};
+  background: transparent;
   transition: background 0.3s ease;
 `
 
-// 상세페이지 영역 (하단 50%)
-const DetailArea = styled.div<{
-  $isHovered?: boolean
-  $isOtherHovered?: boolean
-}>`
+// 상세페이지 영역 (하단 50%) - 단순화
+const DetailArea = styled.div`
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  /* border-radius: 0 0 14px 14px; */
   position: relative;
-  background: ${(props: {
-    $isOtherHovered?: boolean
-    $isHovered?: boolean
-  }) => {
-    if (props.$isOtherHovered) return 'rgba(40, 40, 40, 0.9)' // 다른 영역 호버 시 어둡게
-    if (props.$isHovered) return 'rgba(187, 191, 202, 0.3)' // 자신 호버 시
-    return 'rgba(187, 191, 202, 0.5)' // 기본 상태
-  }};
+  background: transparent;
   transition: background 0.3s ease;
 `
 
@@ -1128,7 +1441,6 @@ const HoverOverlay = styled.div`
   opacity: 0;
   visibility: hidden;
   transition: all 0.3s ease;
-  /* border-radius: 14px; */
   overflow: hidden;
   z-index: 20; /* 흑백 오버레이보다 위에 */
 `
@@ -1149,7 +1461,6 @@ const TryOnButton = styled.button<{ disabled?: boolean }>`
   justify-content: center;
   position: relative;
   z-index: 25; /* 흑백 오버레이보다 위에 */
-  /* border-radius: 14px 14px 0 0; */
   text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7); /* 텍스트 가독성 향상 */
 
   &:hover {
@@ -1185,7 +1496,6 @@ const DetailButton = styled.button`
   justify-content: center;
   position: relative;
   z-index: 25; /* 흑백 오버레이보다 위에 */
-  /* border-radius: 0 0 14px 14px; */
   text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7); /* 텍스트 가독성 향상 */
 
   &:hover {
@@ -1205,52 +1515,19 @@ const DetailButton = styled.button`
   }
 `
 
-// 흑백 필터 오버레이 레이어
-const GrayscaleOverlay = styled.div<{ $imageUrl?: string; $clipPath?: string }>`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image: ${(props) =>
-    props.$imageUrl ? `url(${props.$imageUrl})` : 'none'};
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  /* border-radius: 14px; */
-  opacity: 0; /* 기본적으로 숨김 - 카드 호버 시에만 표시 */
-  filter: grayscale(100%);
-  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 15; /* 이미지 위에, 버튼 아래 */
-  pointer-events: none;
-  will-change: opacity, filter; /* GPU 가속을 위한 최적화 */
-  clip-path: ${(props) => props.$clipPath || 'none'};
-  backface-visibility: hidden; /* 브라우저 최적화 */
-  transform: translateZ(0); /* 하드웨어 가속 강제 */
-`
-
-// React.memo로 최적화된 GrayscaleOverlay 컴포넌트
-const MemoizedGrayscaleOverlay = memo<{
-  className?: string
-  $imageUrl?: string
-  $clipPath?: string
-}>(({ className, $imageUrl, $clipPath }) => {
-  return (
-    <GrayscaleOverlay
-      className={className}
-      $imageUrl={$imageUrl}
-      $clipPath={$clipPath}
-    />
-  )
-})
-
-MemoizedGrayscaleOverlay.displayName = 'MemoizedGrayscaleOverlay'
-
 // React.memo로 최적화된 UpperHalf 컴포넌트
 const MemoizedUpperHalf = memo<{
   $imageUrl?: string
-}>(({ $imageUrl }) => {
-  return <UpperHalf $imageUrl={$imageUrl} />
+  $isGrayscale?: boolean
+  $isSelected?: boolean
+}>(({ $imageUrl, $isGrayscale, $isSelected }) => {
+  return (
+    <UpperHalf
+      $imageUrl={$imageUrl}
+      $isGrayscale={$isGrayscale}
+      $isSelected={$isSelected}
+    />
+  )
 })
 
 MemoizedUpperHalf.displayName = 'MemoizedUpperHalf'
@@ -1258,10 +1535,194 @@ MemoizedUpperHalf.displayName = 'MemoizedUpperHalf'
 // React.memo로 최적화된 LowerHalf 컴포넌트
 const MemoizedLowerHalf = memo<{
   $imageUrl?: string
-}>(({ $imageUrl }) => {
-  return <LowerHalf $imageUrl={$imageUrl} />
+  $isGrayscale?: boolean
+  $isSelected?: boolean
+}>(({ $imageUrl, $isGrayscale, $isSelected }) => {
+  return (
+    <LowerHalf
+      $imageUrl={$imageUrl}
+      $isGrayscale={$isGrayscale}
+      $isSelected={$isSelected}
+    />
+  )
 })
 
 MemoizedLowerHalf.displayName = 'MemoizedLowerHalf'
+
+// 코디 선택/삭제 버튼 컨테이너 - 최하단에 투명한 형태로 위치
+const CoordinationActionsContainer = styled.div`
+  position: absolute;
+  bottom: 0; /* 컨테이너 맨 아래에 완전히 붙임 */
+  left: 0;
+  right: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 20px; /* 상하 패딩 축소 */
+  padding-bottom: 20px;
+  background: transparent; /* 배경 투명화 */
+  z-index: 1001; /* PageInfo보다 위에 */
+  min-height: 40px; /* 높이 축소 */
+
+  @media (max-width: 768px) {
+    padding: 6px 18px; /* 상하 패딩 축소 */
+    gap: 10px;
+    min-height: 36px; /* 높이 축소 */
+  }
+
+  @media (max-width: 480px) {
+    padding: 4px 16px; /* 상하 패딩 축소 */
+    gap: 8px;
+    min-height: 32px; /* 높이 축소 */
+  }
+`
+
+// 액션 버튼 그룹
+const ActionButtonGroup = styled.div`
+  display: flex;
+  gap: 6px; /* 간격 축소 */
+  align-items: center;
+
+  @media (max-width: 767px) {
+    gap: 4px;
+  }
+
+  @media (max-width: 480px) {
+    gap: 2px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+`
+
+// 코디 액션 버튼 인터페이스
+interface CoordinationActionButtonProps {
+  children: React.ReactNode
+  onClick?: () => void
+  disabled?: boolean
+  colorIndex?: number
+  width?: string
+  className?: string
+  title?: string
+}
+
+// 코디 액션 버튼 컴포넌트
+const CoordinationActionButton = ({
+  children,
+  onClick,
+  disabled = false,
+  colorIndex = 0,
+  width = '140px',
+  className,
+  title,
+}: CoordinationActionButtonProps) => {
+  return (
+    <StyledCoordinationActionButton
+      onClick={onClick}
+      disabled={disabled}
+      colorIndex={colorIndex}
+      width={width}
+      className={className}
+      title={title}
+    >
+      {children}
+    </StyledCoordinationActionButton>
+  )
+}
+
+interface StyledCoordinationActionButtonProps {
+  colorIndex: number
+  width: string
+}
+
+const StyledCoordinationActionButton = styled.button<StyledCoordinationActionButtonProps>`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px; /* 상하 패딩 축소 */
+  margin: 0;
+  color: #ffffff;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  letter-spacing: 1.5px;
+  overflow: hidden;
+  background: ${(props) => getCleanButtonColor(props.colorIndex)};
+  border: none;
+  cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
+  width: ${(props) => props.width};
+  height: 36px; /* 높이 축소 */
+  font-size: 11px;
+  font-family: 'NanumSquare', sans-serif;
+  font-weight: 700;
+  opacity: ${(props) => (props.disabled ? 0.5 : 1)};
+  pointer-events: ${(props) => (props.disabled ? 'none' : 'auto')};
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+  min-width: 80px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  &:hover:not(:disabled) {
+    background: ${(props) => getCleanButtonHoverColor(props.colorIndex)};
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(-1px);
+    transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(108, 117, 125, 0.4);
+  }
+
+  @media (max-width: 768px) {
+    padding: 8px 16px; /* 상하 패딩 축소 */
+    height: 32px; /* 높이 축소 */
+    font-size: 10px;
+    letter-spacing: 1.2px;
+    min-width: 70px;
+  }
+
+  @media (max-width: 480px) {
+    padding: 6px 12px; /* 상하 패딩 축소 */
+    height: 28px; /* 높이 축소 */
+    font-size: 9px;
+    letter-spacing: 1px;
+    min-width: 60px;
+    max-width: 90px;
+  }
+`
+
+// 버튼 색상 함수들
+const getCleanButtonColor = (index: number): string => {
+  const colors = [
+    '#6c757d', // 기본 회색
+    '#3b82f6', // 파란색 (코디 선택용)
+    '#dc3545', // 빨간색 (삭제용)
+    '#28a745', // 초록색 (저장용)
+    '#ffc107', // 노란색
+    '#17a2b8', // 청록색
+  ]
+  return colors[index % colors.length]
+}
+
+const getCleanButtonHoverColor = (index: number): string => {
+  const colors = [
+    '#5a6268', // 기본 회색 호버
+    '#2563eb', // 파란색 호버
+    '#c82333', // 빨간색 호버
+    '#218838', // 초록색 호버
+    '#e0a800', // 노란색 호버
+    '#138496', // 청록색 호버
+  ]
+  return colors[index % colors.length]
+}
 
 export default HybridScrollGrid

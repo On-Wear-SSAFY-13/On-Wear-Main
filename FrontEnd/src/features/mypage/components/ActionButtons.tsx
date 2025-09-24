@@ -95,32 +95,6 @@ const ActionButtons = ({
   )
 }
 
-// Function to get logo-based gradient colors for buttons
-const getLogoGradient = (index: number): string => {
-  const gradients = [
-    'linear-gradient(135deg, #274bc9 0%, #3b82f6 50%, #93c5fd 100%)', // 기본 로고 색상
-    'linear-gradient(135deg, #1e40af 0%, #274bc9 50%, #3b82f6 100%)', // 어두운 톤
-    'linear-gradient(135deg, #3b82f6 0%, #60a5fa 50%, #93c5fd 100%)', // 밝은 톤
-    'linear-gradient(135deg, #274bc9 0%, #60a5fa 50%, #dbeafe 100%)', // 중간 톤
-    'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #93c5fd 100%)', // 진한 톤
-    'linear-gradient(135deg, #2563eb 0%, #60a5fa 50%, #bfdbfe 100%)', // 밝은 중간 톤
-  ]
-  return gradients[index % gradients.length]
-}
-
-// Function to get border color (middle color of gradient)
-const getBorderColor = (index: number): string => {
-  const borderColors = [
-    '#3b82f6', // 기본 로고의 중간 색상
-    '#274bc9', // 어두운 톤의 중간 색상
-    '#60a5fa', // 밝은 톤의 중간 색상
-    '#60a5fa', // 중간 톤의 중간 색상
-    '#3b82f6', // 진한 톤의 중간 색상
-    '#60a5fa', // 밝은 중간 톤의 중간 색상
-  ]
-  return borderColors[index % borderColors.length]
-}
-
 interface HorizontalFillDownloadButtonProps {
   colorIndex: number
   disabled?: boolean
@@ -131,39 +105,39 @@ const HorizontalFillDownloadButton = styled.button<HorizontalFillDownloadButtonP
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   margin: 0;
-  color: #ffffff;
-  background: ${(props) => getLogoGradient(props.colorIndex)};
-  border: none;
+  color: #b0b8c1;
+  background: #2c3038;
+  border: 1px solid #404650;
   cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
   font-family: 'NanumSquare', 'Raleway', sans-serif;
   font-weight: 600;
   opacity: ${(props) => (props.disabled ? 0.5 : 1)};
   pointer-events: ${(props) => (props.disabled ? 'none' : 'auto')};
-  border-radius: 50%;
+  border-radius: 0;
   overflow: hidden;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 15px
-    ${(props) => `rgba(${hexToRgb(getBorderColor(props.colorIndex))}, 0.2)`};
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   z-index: 1;
 
   @media (max-width: 768px) {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
   }
 
   @media (max-width: 480px) {
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
   }
 
   &:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px
-      ${(props) => `rgba(${hexToRgb(getBorderColor(props.colorIndex))}, 0.3)`};
-    filter: brightness(1.1);
+    background: #404650;
+    border-color: #5a6169;
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
   }
 
   &:active:not(:disabled) {
@@ -173,13 +147,11 @@ const HorizontalFillDownloadButton = styled.button<HorizontalFillDownloadButtonP
 
   &:focus {
     outline: none;
-    box-shadow: 0 0 0 3px
-      ${(props) => `rgba(${hexToRgb(getBorderColor(props.colorIndex))}, 0.4)`};
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
   }
 
   &:focus:not(:focus-visible) {
-    box-shadow: 0 4px 15px
-      ${(props) => `rgba(${hexToRgb(getBorderColor(props.colorIndex))}, 0.2)`};
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   }
 
   /* Respect user's motion preferences */
@@ -188,7 +160,6 @@ const HorizontalFillDownloadButton = styled.button<HorizontalFillDownloadButtonP
 
     &:hover:not(:disabled) {
       transform: none;
-      filter: none;
     }
 
     &:active:not(:disabled) {
@@ -200,60 +171,31 @@ const HorizontalFillDownloadButton = styled.button<HorizontalFillDownloadButtonP
 const ActionButtonsContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   position: absolute;
-  top: 0px; /* ModelFrame 상단에 정확히 맞춤 */
-  left: 0px; /* ModelViewer 왼쪽 모서리에 완전히 붙임 */
+  top: 16px;
+  left: 16px;
   z-index: 12;
-  padding: 8px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-
-  /* 자연스러운 테두리 효과 */
-  &::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: -1px;
-    right: -1px;
-    bottom: -1px;
-    background: linear-gradient(
-      135deg,
-      rgba(59, 130, 246, 0.06) 0%,
-      rgba(147, 197, 253, 0.04) 50%,
-      rgba(219, 234, 254, 0.06) 100%
-    );
-    z-index: -1;
-  }
+  padding: 16px;
+  background: #1a1d23;
+  border-radius: 0;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  border: 1px solid #404650;
 
   @media (max-width: 768px) {
-    padding: 6px;
-    gap: 6px;
-    background: rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(6px);
+    padding: 12px;
+    gap: 10px;
+    top: 12px;
+    left: 12px;
   }
 
   @media (max-width: 480px) {
-    padding: 4px;
-    gap: 4px;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(4px);
-    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+    padding: 10px;
+    gap: 8px;
+    top: 10px;
+    left: 10px;
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.3);
   }
 `
-
-// Helper function to convert hex to rgb
-const hexToRgb = (hex: string): string => {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
-  if (!result) return '0, 0, 0'
-
-  const r = parseInt(result[1], 16)
-  const g = parseInt(result[2], 16)
-  const b = parseInt(result[3], 16)
-
-  return `${r}, ${g}, ${b}`
-}
 
 export default ActionButtons

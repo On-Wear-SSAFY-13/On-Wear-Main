@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import styled from '@emotion/styled'
 import defaultMannequinImage from '@/common/assets/default_mannequin2.png'
+import SkateLoading from './SkateLoading'
 
 interface ModelViewerProps {
   mannequinImage: string
@@ -9,6 +10,7 @@ interface ModelViewerProps {
   onLeftArrow: () => void
   onRightArrow: () => void
   onThumbnailClick: (index: number) => void
+  isLoading?: boolean
 }
 
 const ModelViewer = ({
@@ -18,6 +20,7 @@ const ModelViewer = ({
   onLeftArrow,
   onRightArrow,
   onThumbnailClick,
+  isLoading = false,
 }: ModelViewerProps) => {
   const [displayImage, setDisplayImage] = useState(mannequinImage)
 
@@ -25,9 +28,15 @@ const ModelViewer = ({
   useEffect(() => {
     setDisplayImage(mannequinImage)
   }, [mannequinImage])
+
   return (
     <ModelFrame>
       <ModelImage key={displayImage} $imageUrl={displayImage} />
+
+      {/* 시착 로딩 모달 표시 */}
+      {/* <TryOnLoadingModal isVisible={isLoading} /> */}
+      <SkateLoading isVisible={isLoading} />
+
       <NavigationButtons>
         <LeftArrowButton onClick={onLeftArrow}>
           <ArrowIcon>‹</ArrowIcon>
@@ -79,7 +88,6 @@ const ModelImage = styled.div<{ $imageUrl: string }>`
   background-size: contain; /* contain으로 설정하여 이미지 전체가 보이도록 함 */
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 8px;
 `
 
 const NavigationButtons = styled.div`

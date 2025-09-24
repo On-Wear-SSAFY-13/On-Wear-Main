@@ -11,7 +11,6 @@ import {
   CategoryTabs,
   HybridScrollGrid,
   UploadModal,
-  TryOnLoadingModal,
 } from '@/features/mypage/components'
 import FittingClothesDetailModal from '@/common/clothes_detail/pages/FittingClothesDetailModal'
 import CodiDetailModal from '@/common/clothes_detail/pages/CodiDetailModal'
@@ -28,6 +27,7 @@ import {
   saveCoordination,
   validateCoordinationData,
 } from '@/features/mypage/apis/saveCoordinationApi'
+import { deleteCoordination } from '@/features/mypage/apis/coordinationApi'
 import {
   updateMannequin,
   deleteMannequin,
@@ -36,10 +36,11 @@ import {
 } from '@/features/mypage/apis/mannequinApi'
 import { tryOnClothes, type TryOnRequest } from '@/features/mypage/apis/tryOn'
 import { useAuthStore } from '@/common/auth/stores/authStore'
-import SplitText from '@/common/components/SplitText'
+import { ToastProvider, useToast } from '@/common/components/Toast'
 
-const MyPage = () => {
+const MyPageContent = () => {
   const navigate = useNavigate()
+  const { success, error: showError, warning } = useToast()
 
   // 디폴트 마네킹 이미지 체크 헬퍼 함수 - 최적화
   const isDefaultMannequinImage = useCallback((imageUrl: string) => {
@@ -88,11 +89,16 @@ const MyPage = () => {
       delete: boolean
       download: boolean
       save: boolean
+      deleteCoordination: boolean
     }
     selection: {
       isMode: boolean
       items: { upperId?: string; lowerId?: string }
       dragOver: boolean
+    }
+    deleteMode: {
+      isMode: boolean
+      selectedCodiIds: number[]
     }
     tryOn: {
       currentItems: { upperId?: string; lowerId?: string }
@@ -115,6 +121,10 @@ const MyPage = () => {
       }
     | { type: 'SET_FIRST_TRY_ON'; value: boolean }
     | { type: 'RESET_SELECTION' }
+    | { type: 'SET_DELETE_MODE'; value: boolean }
+    | { type: 'SET_SELECTED_CODI_IDS'; ids: number[] }
+    | { type: 'TOGGLE_CODI_SELECTION'; id: number }
+    | { type: 'RESET_DELETE_SELECTION' }
 
   const uiReducer = (state: UIState, action: UIAction): UIState => {
     switch (action.type) {
@@ -159,7 +169,36 @@ const MyPage = () => {
       case 'RESET_SELECTION':
         return {
           ...state,
-          selection: { ...state.selection, items: {}, isMode: false },
+          selection: { ...state.selection, items: {} },
+        }
+      case 'SET_DELETE_MODE':
+        return {
+          ...state,
+          deleteMode: { ...state.deleteMode, isMode: action.value },
+        }
+      case 'SET_SELECTED_CODI_IDS':
+        return {
+          ...state,
+          deleteMode: { ...state.deleteMode, selectedCodiIds: action.ids },
+        }
+      case 'TOGGLE_CODI_SELECTION':
+        return {
+          ...state,
+          deleteMode: {
+            ...state.deleteMode,
+            selectedCodiIds: state.deleteMode.selectedCodiIds.includes(
+              action.id,
+            )
+              ? state.deleteMode.selectedCodiIds.filter(
+                  (id) => id !== action.id,
+                )
+              : [...state.deleteMode.selectedCodiIds, action.id],
+          },
+        }
+      case 'RESET_DELETE_SELECTION':
+        return {
+          ...state,
+          deleteMode: { ...state.deleteMode, selectedCodiIds: [] },
         }
       default:
         return state
@@ -179,11 +218,16 @@ const MyPage = () => {
       delete: false,
       download: false,
       save: false,
+      deleteCoordination: false,
     },
     selection: {
       isMode: false,
       items: {},
       dragOver: false,
+    },
+    deleteMode: {
+      isMode: false,
+      selectedCodiIds: [],
     },
     tryOn: {
       currentItems: {},
@@ -193,7 +237,20 @@ const MyPage = () => {
 
   // 기존 상태들 - 통합되지 않은 것들
   const [activeTab, setActiveTab] = useState<TabType>('wishlist')
-  const [activeCategory, setActiveCategory] = useState<CategoryType>('전체')
+  const [activeCategory, setActiveCategory] = useState<CategoryType>('Total')
+
+  // 상태 변화 디버깅을 위한 useEffect
+  useEffect(() => {
+    console.log('UI State changed:', {
+      selectionMode: uiState.selection.isMode,
+      deleteMode: uiState.deleteMode.isMode,
+      selectedCodiIds: uiState.deleteMode.selectedCodiIds,
+    })
+  }, [
+    uiState.selection.isMode,
+    uiState.deleteMode.isMode,
+    uiState.deleteMode.selectedCodiIds,
+  ])
   const [mannequinImage, setMannequinImage] = useState<string>(
     defaultMannequinImage,
   )
@@ -307,10 +364,14 @@ const MyPage = () => {
   const handleTabClick = (tab: TabType) => {
     setActiveTab(tab)
 
-    // 탭 변경 시 선택 모드 종료
+    // 탭 변경 시 선택 모드 및 삭제 모드 종료
     if (uiState.selection.isMode) {
       uiDispatch({ type: 'SET_SELECTION_MODE', value: false })
       uiDispatch({ type: 'RESET_SELECTION' })
+    }
+    if (uiState.deleteMode.isMode) {
+      uiDispatch({ type: 'SET_DELETE_MODE', value: false })
+      uiDispatch({ type: 'RESET_DELETE_SELECTION' })
     }
 
     if (tab === 'wishlist') {
@@ -329,8 +390,8 @@ const MyPage = () => {
       }
     }
 
-    setActiveCategory('전체') // 탭 변경 시 카테고리 초기화
-    setCategory('전체') // 스토어 상태도 초기화
+    setActiveCategory('Total') // 탭 변경 시 카테고리 초기화
+    setCategory('Total') // 스토어 상태도 초기화
   }
 
   const handleCategoryClick = (category: CategoryType) => {
@@ -344,7 +405,7 @@ const MyPage = () => {
 
   const handleDeleteClick = async () => {
     if (!isLoggedIn || !member) {
-      alert('로그인이 필요합니다.')
+      showError('오류!', '로그인이 필요합니다.')
       return
     }
 
@@ -356,12 +417,9 @@ const MyPage = () => {
       !selectedMannequin ||
       selectedMannequin.mannequinImageUrl === 'default_mannequin_image'
     ) {
-      alert('삭제할 마네킹 이미지가 없습니다.')
+      warning('삭제 불가', '삭제할 마네킹 이미지가 없습니다.')
       return
     }
-
-    const confirmed = confirm('마네킹 이미지를 삭제하시겠습니까?')
-    if (!confirmed) return
 
     try {
       uiDispatch({ type: 'SET_LOADING', key: 'delete', value: true })
@@ -380,15 +438,16 @@ const MyPage = () => {
       // 즉시 디폴트 마네킹 이미지로 UI 업데이트
       setMannequinImage(defaultMannequinImage)
 
-      alert('마네킹 이미지가 삭제되었습니다.')
+      success('삭제 완료', '마네킹 이미지가 삭제되었습니다.')
     } catch (error) {
       console.error('마네킹 이미지 삭제 실패:', error)
       if (error instanceof AxiosError) {
-        alert(
+        showError(
+          '삭제 실패',
           `마네킹 이미지 삭제에 실패했습니다: ${error.response?.data?.message || error.message}`,
         )
       } else {
-        alert('마네킹 이미지 삭제에 실패했습니다.')
+        showError('삭제 실패', '마네킹 이미지 삭제에 실패했습니다.')
       }
     } finally {
       uiDispatch({ type: 'SET_LOADING', key: 'delete', value: false })
@@ -434,19 +493,22 @@ const MyPage = () => {
 
   const processUploadedFile = async (file: File) => {
     if (!file) {
-      alert('파일이 선택되지 않았습니다.')
+      warning('파일 선택 필요', '파일이 선택되지 않았습니다.')
       return
     }
 
     // 파일 유효성 검사
     const validation = validateFile(file)
     if (!validation.isValid) {
-      alert(validation.message)
+      warning(
+        '파일 검증 실패',
+        validation.message || '파일 유효성 검사에 실패했습니다.',
+      )
       return
     }
 
     if (!isLoggedIn || !member) {
-      alert('로그인이 필요합니다.')
+      showError('오류!', '로그인이 필요합니다.')
       return
     }
 
@@ -457,7 +519,10 @@ const MyPage = () => {
 
       // 현재 선택된 마네킹 ID 확인
       if (mannequins.length === 0) {
-        alert('마네킹 목록을 불러오는 중입니다. 잠시 후 다시 시도해주세요.')
+        warning(
+          '잠시만 기다려주세요',
+          '마네킹 목록을 불러오는 중입니다. 잠시 후 다시 시도해주세요.',
+        )
         return
       }
 
@@ -481,7 +546,7 @@ const MyPage = () => {
         }
         setMannequins(updatedMannequins)
 
-        alert('마네킹 이미지가 성공적으로 변경되었습니다!')
+        success('업로드 완료', '마네킹 이미지가 성공적으로 변경되었습니다!')
         uiDispatch({ type: 'TOGGLE_MODAL', modal: 'upload', value: false })
       }
     } catch (error: unknown) {
@@ -518,7 +583,7 @@ const MyPage = () => {
         errorMessage = `에러 코드: ${errorCode}`
       }
 
-      alert(errorMessage)
+      showError('업로드 실패', errorMessage)
     } finally {
       uiDispatch({ type: 'SET_LOADING', key: 'upload', value: false })
     }
@@ -621,7 +686,7 @@ const MyPage = () => {
 
       const selectedMannequin = mannequins[selectedMannequinIndex]
       if (!selectedMannequin) {
-        alert('마네킹을 선택해주세요.')
+        warning('마네킹 선택 필요', '마네킹을 선택해주세요.')
         return
       }
 
@@ -719,7 +784,7 @@ const MyPage = () => {
         }
       }
 
-      alert(errorMessage)
+      showError('시착 실패', errorMessage)
     } finally {
       uiDispatch({ type: 'SET_LOADING', key: 'tryOn', value: false })
     }
@@ -762,7 +827,7 @@ const MyPage = () => {
     // 유효성 검사
     const validation = validateCoordinationData(uiState.selection.items)
     if (!validation.isValid) {
-      alert(validation.message)
+      warning('유효성 검사 실패', validation.message)
       return
     }
 
@@ -773,7 +838,7 @@ const MyPage = () => {
       const result = await saveCoordination(uiState.selection.items)
 
       if (result.success) {
-        alert(result.message || '코디가 저장되었습니다!')
+        success('저장 완료', result.message || '코디가 저장되었습니다!')
 
         // 저장 후 처리
         uiDispatch({ type: 'SET_SELECTION_MODE', value: false }) // 선택 모드 종료
@@ -787,7 +852,7 @@ const MyPage = () => {
       console.error('코디 저장 실패:', error)
       const errorMessage =
         error instanceof Error ? error.message : '코디 저장에 실패했습니다'
-      alert(errorMessage)
+      showError('코디 저장 실패', errorMessage)
     } finally {
       uiDispatch({ type: 'SET_LOADING', key: 'save', value: false })
     }
@@ -804,6 +869,95 @@ const MyPage = () => {
     uiDispatch({ type: 'SET_SELECTION_MODE', value: false })
     uiDispatch({ type: 'RESET_SELECTION' })
   }
+
+  // 코디 삭제 모드 진입
+  const handleCodiDeleteClick = () => {
+    uiDispatch({ type: 'SET_DELETE_MODE', value: true })
+    uiDispatch({ type: 'RESET_DELETE_SELECTION' }) // 선택 초기화
+  }
+
+  // 코디 삭제 취소 처리
+  const handleDeleteCancelClick = () => {
+    uiDispatch({ type: 'SET_DELETE_MODE', value: false })
+    uiDispatch({ type: 'RESET_DELETE_SELECTION' })
+  }
+
+  // 코디 선택 처리 (체크박스)
+  const handleCodiSelect = (coordinationId: number) => {
+    uiDispatch({ type: 'TOGGLE_CODI_SELECTION', id: coordinationId })
+  }
+
+  // 선택된 코디들 삭제 실행
+  const handleDeleteSaveClick = async () => {
+    if (uiState.loading.deleteCoordination) return
+
+    const selectedIds = uiState.deleteMode.selectedCodiIds
+    if (selectedIds.length === 0) {
+      warning('선택 필요', '삭제할 코디를 선택해주세요.')
+      return
+    }
+
+    try {
+      uiDispatch({
+        type: 'SET_LOADING',
+        key: 'deleteCoordination',
+        value: true,
+      })
+
+      // 선택된 모든 코디를 병렬로 삭제
+      const deletePromises = selectedIds.map((id) => deleteCoordination(id))
+      const results = await Promise.allSettled(deletePromises)
+
+      // 결과 분석
+      const successful = results.filter(
+        (result) => result.status === 'fulfilled',
+      ).length
+      const failed = results.filter((result) => result.status === 'rejected')
+
+      if (successful > 0) {
+        if (failed.length > 0) {
+          warning(
+            '부분 삭제 완료',
+            `${successful}개 코디가 삭제되었습니다. ${failed.length}개 코디는 삭제에 실패했습니다.`,
+          )
+        } else {
+          success(
+            '삭제 완료',
+            `${successful}개 코디가 성공적으로 삭제되었습니다.`,
+          )
+        }
+
+        // 삭제 후 처리
+        uiDispatch({ type: 'SET_DELETE_MODE', value: false })
+        uiDispatch({ type: 'RESET_DELETE_SELECTION' })
+
+        // 내코디 목록 새로고침
+        fetchCoordination()
+      } else {
+        // 모든 삭제가 실패한 경우
+        const firstError = failed[0]
+        const errorMessage =
+          firstError.status === 'rejected'
+            ? firstError.reason.message
+            : '코디 삭제에 실패했습니다.'
+        showError('코디 삭제 실패', errorMessage)
+      }
+    } catch (error) {
+      console.error('코디 삭제 실패:', error)
+      showError('삭제 오류', '코디 삭제 중 오류가 발생했습니다.')
+    } finally {
+      uiDispatch({
+        type: 'SET_LOADING',
+        key: 'deleteCoordination',
+        value: false,
+      })
+    }
+  }
+
+  // 삭제 가능 여부 확인
+  const canDelete =
+    uiState.deleteMode.selectedCodiIds.length > 0 &&
+    !uiState.loading.deleteCoordination
 
   // 마네킹 선택 핸들러들
   const handleLeftArrow = () => {
@@ -883,7 +1037,7 @@ const MyPage = () => {
       )
 
       if (!coordinationItem) {
-        alert('코디 정보를 찾을 수 없습니다.')
+        showError('코디 조회 실패', '코디 정보를 찾을 수 없습니다.')
         return
       }
 
@@ -899,7 +1053,7 @@ const MyPage = () => {
           coordinationItem.upperId || coordinationItem.lowerId
 
         if (!singleProductId) {
-          alert('상품 정보를 찾을 수 없습니다.')
+          showError('상품 조회 실패', '상품 정보를 찾을 수 없습니다.')
           return
         }
 
@@ -924,11 +1078,11 @@ const MyPage = () => {
               value: true,
             })
           } else {
-            alert('상품 정보를 불러오는데 실패했습니다.')
+            showError('상품 로드 실패', '상품 정보를 불러오는데 실패했습니다.')
           }
         } catch (error) {
           console.error('단일 상품 정보 조회 실패:', error)
-          alert('상품 정보를 불러오는데 실패했습니다.')
+          showError('상품 로드 실패', '상품 정보를 불러오는데 실패했습니다.')
         }
       } else if (isFullCoordination) {
         // 전체 코디인 경우: CodiDetailModal 사용 (찜하기 정보 API 연동)
@@ -1020,7 +1174,7 @@ const MyPage = () => {
           uiDispatch({ type: 'TOGGLE_MODAL', modal: 'codiDetail', value: true })
         } catch (error) {
           console.error('전체 코디 정보 조회 실패:', error)
-          alert('코디 정보를 불러오는데 실패했습니다.')
+          showError('코디 로드 실패', '코디 정보를 불러오는데 실패했습니다.')
         }
       }
     }
@@ -1116,7 +1270,7 @@ const MyPage = () => {
       let imageUrl = mannequinImage
 
       if (!imageUrl || isDefaultMannequinImage(imageUrl)) {
-        alert('다운로드할 마네킹 이미지가 없습니다.')
+        warning('다운로드 불가', '다운로드할 마네킹 이미지가 없습니다.')
         return
       }
 
@@ -1213,7 +1367,7 @@ const MyPage = () => {
           '이미지 서버 설정으로 인해 다운로드에 실패했습니다. 우클릭하여 "이미지를 다른 이름으로 저장"을 시도해 보세요.'
       }
 
-      alert(errorMessage)
+      showError('다운로드 실패', errorMessage)
     } finally {
       uiDispatch({ type: 'SET_LOADING', key: 'download', value: false })
     }
@@ -1221,23 +1375,27 @@ const MyPage = () => {
 
   return (
     <MyPageContainer>
-      {/* 헤더 텍스트 */}
-      <HeaderSection>
-        <SplitText
-          text={`${member?.memberName || '사용자'}님의 Fitting Room`}
-          tag="h1"
-          className="fitting-room-title"
-          delay={80}
-          duration={0.8}
-          ease="power3.out"
-          splitType="chars"
-          from={{ opacity: 0, y: 50, rotateX: -90 }}
-          to={{ opacity: 1, y: 0, rotateX: 0 }}
-          threshold={0.2}
-          textAlign="center"
-        />
-      </HeaderSection>
       <MainContent>
+        <LeftSection>
+          <LeftContentBox>
+            <TitleContainer>
+              <HighlightText>Fitting</HighlightText>
+              <TitleText>Room</TitleText>
+            </TitleContainer>
+            <DescriptionText>
+              나에게
+              <br />
+              <GradientText>딱 맞는</GradientText> 코디를
+              <br />
+              입어보세요
+            </DescriptionText>
+            <DecorContainer>
+              <Circle />
+              <Line />
+            </DecorContainer>
+          </LeftContentBox>
+        </LeftSection>
+
         <ModelSection>
           <ModelViewerContainer>
             <ModelViewer
@@ -1247,6 +1405,7 @@ const MyPage = () => {
               onLeftArrow={handleLeftArrow}
               onRightArrow={handleRightArrow}
               onThumbnailClick={handleThumbnailClick}
+              isLoading={uiState.loading.tryOn}
             />
             <ActionButtons
               onUploadClick={handleUploadClick}
@@ -1273,11 +1432,6 @@ const MyPage = () => {
             <CategoryTabs
               activeCategory={activeCategory}
               onCategoryClick={handleCategoryClick}
-              isSelectionMode={uiState.selection.isMode}
-              onSelectClick={handleSelectClick}
-              onSaveClick={handleSaveClick}
-              onCancelClick={handleCancelClick}
-              canSave={canSave}
             />
           </TabsContainer>
 
@@ -1307,6 +1461,18 @@ const MyPage = () => {
               onDetailClick={handleDetailClick}
               rawWishlistData={rawWishlistData}
               rawCoordinationData={rawCoordinationData}
+              isDeleteMode={uiState.deleteMode.isMode}
+              selectedCodiIds={uiState.deleteMode.selectedCodiIds}
+              onCodiSelect={handleCodiSelect}
+              // 코디 선택/삭제 버튼 관련 props 추가
+              onSelectClick={handleSelectClick}
+              onSaveClick={handleSaveClick}
+              onCancelClick={handleCancelClick}
+              canSave={canSave}
+              onDeleteClick={handleCodiDeleteClick}
+              onDeleteSaveClick={handleDeleteSaveClick}
+              onDeleteCancelClick={handleDeleteCancelClick}
+              canDelete={canDelete}
             />
           </GridContainer>
         </SidePanel>
@@ -1342,8 +1508,6 @@ const MyPage = () => {
           onTryOn={handleCodiTryOn}
         />
       )}
-
-      <TryOnLoadingModal isVisible={uiState.loading.tryOn} />
     </MyPageContainer>
   )
 }
@@ -1357,8 +1521,8 @@ const MyPageContainer = styled.div`
   width: auto;
   min-height: 100vh;
   margin: 0;
-  padding: 24px;
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 30%, #cbd5e1 100%);
+  padding: 16px;
+  background: #0f1115;
   border: none;
   border-radius: 0;
   overflow: hidden;
@@ -1368,30 +1532,6 @@ const MyPageContainer = styled.div`
     left: 200px;
   }
 
-  /* 미묘한 색상 힌트 추가 */
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background:
-      radial-gradient(
-        circle at 20% 80%,
-        rgba(99, 102, 241, 0.03) 0%,
-        transparent 60%
-      ),
-      radial-gradient(
-        circle at 80% 20%,
-        rgba(139, 92, 246, 0.02) 0%,
-        transparent 60%
-      );
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  /* 모든 직접 자식들이 배경 위에 표시되도록 */
   > * {
     position: relative;
     z-index: 1;
@@ -1401,59 +1541,214 @@ const MyPageContainer = styled.div`
 const MainContent = styled.div`
   display: flex;
   width: 100%;
-  height: calc(100vh - 100px); /* 뷰포트에서 헤더와 여백 제외 */
-  min-height: 400px; /* 최소 높이 대폭 줄임 */
-  padding-bottom: 20px;
-  gap: 16px; /* 간격도 줄임 */
-  overflow: hidden; /* 넘치는 부분 숨김 */
+  height: calc(100vh - 32px);
+  min-height: 600px;
+  gap: 24px;
+  overflow: visible;
+  background: #1a1d23;
+  border-radius: 0;
+  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.3);
+  padding: 16px;
 
-  /* 반응형 최대 높이 설정 - 모든 화면에서 컴팩트하게 */
-  /* 매우 큰 화면 (1600px 이상) */
-  @media (min-width: 1600px) {
-    max-height: 1200px; /* 큰 화면에서도 제한 */
-  }
-
-  /* 큰 화면 (1440px-1599px) */
-  @media (min-width: 1440px) and (max-width: 1599px) {
-    max-height: 1050px;
-  }
-
-  /* 중간 큰 화면 (1200px-1439px) */
-  @media (min-width: 1200px) and (max-width: 1439px) {
-    max-height: 950px;
-  }
-
-  /* 표준 화면 (1024px-1199px) */
-  @media (min-width: 1024px) and (max-width: 1199px) {
-    max-height: 850px;
-  }
-
-  /* 기본 화면 (1024px 미만) */
-  @media (max-width: 1023px) {
-    max-height: 750px;
-    flex-direction: column;
-    height: auto; /* 모바일에서는 자동 높이 */
+  @media (max-width: 1200px) {
+    min-height: 500px;
+    gap: 16px;
+    padding: 12px;
   }
 
   @media (max-width: 1024px) {
     flex-direction: column;
-    height: auto; /* 모바일에서는 자동 높이 */
+    height: auto;
+    min-height: 400px;
+  }
+
+  @media (max-width: 768px) {
+    padding: 8px;
+    gap: 12px;
+    min-height: 350px;
   }
 `
 
-const ModelSection = styled.div`
-  flex: 1;
-  height: 100%; /* SidePanel과 동일한 높이 보장 */
+const LeftSection = styled.div`
+  flex: 0 0 20%;
+  height: 100%;
+  background: #072bed;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Montserrat', sans-serif;
+  min-width: 200px;
+
+  @media (max-width: 1024px) {
+    width: 100%;
+    margin-bottom: 0;
+  }
+`
+
+const LeftContentBox = styled.div`
+  padding: 40px;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0px; /* 여분 공간 제거 */
+  justify-content: center;
   position: relative;
-  min-width: 0;
+
+  @media (max-width: 1200px) {
+    padding: 32px;
+  }
+
+  @media (max-width: 1024px) {
+    padding: 28px;
+  }
+
+  @media (max-width: 768px) {
+    padding: 24px;
+  }
+
+  @media (max-width: 480px) {
+    padding: 16px;
+  }
+`
+
+const TitleContainer = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+`
+
+const HighlightText = styled.span`
+  font-size: 48px;
+  font-weight: 800;
+  color: #a8e840;
+  letter-spacing: -1px;
+
+  @media (max-width: 1200px) {
+    font-size: 42px;
+  }
+
+  @media (max-width: 1024px) {
+    font-size: 38px;
+  }
+
+  @media (max-width: 768px) {
+    font-size: 32px;
+  }
+
+  @media (max-width: 480px) {
+    font-size: 28px;
+  }
+`
+
+const TitleText = styled.span`
+  font-size: 48px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -1px;
+
+  @media (max-width: 1200px) {
+    font-size: 42px;
+  }
+
+  @media (max-width: 1024px) {
+    font-size: 38px;
+  }
+
+  @media (max-width: 768px) {
+    font-size: 32px;
+  }
+
+  @media (max-width: 480px) {
+    font-size: 28px;
+  }
+`
+
+const DescriptionText = styled.p`
+  font-size: 24px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.5;
+  margin: 0;
+
+  @media (max-width: 1200px) {
+    font-size: 22px;
+  }
+
+  @media (max-width: 1024px) {
+    font-size: 20px;
+  }
+
+  @media (max-width: 768px) {
+    font-size: 18px;
+  }
+
+  @media (max-width: 480px) {
+    font-size: 16px;
+  }
+`
+
+const GradientText = styled.span`
+  color: #a8e840;
+  font-weight: 800;
+  position: relative;
+  z-index: 1;
+`
+
+const DecorContainer = styled.div`
+  position: absolute;
+  bottom: 40px;
+  left: 40px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  @media (max-width: 768px) {
+    bottom: 24px;
+    left: 24px;
+  }
+`
+
+const Circle = styled.span`
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #a8e840;
+  box-shadow: 0 0 10px rgba(168, 232, 64, 0.5);
+`
+
+const Line = styled.span`
+  width: 40px;
+  height: 2px;
+  background: linear-gradient(90deg, #a8e840, rgba(168, 232, 64, 0.3));
+`
+
+const ModelSection = styled.div`
+  flex: 0 0 40%;
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 280px;
+  background: #2c3038;
+  border-radius: 0;
+  border: 1px solid #404650;
+  overflow: hidden;
+  transition: all 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+  }
 
   @media (max-width: 1024px) {
     width: 100%;
     align-items: center;
-    height: auto; /* 모바일에서는 자동 높이 */
+    margin-bottom: 0;
   }
 `
 
@@ -1467,34 +1762,59 @@ const ModelViewerContainer = styled.div`
 
 const ResetButton = styled.button`
   position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 40px;
-  height: 40px;
-  border: none;
-  border-radius: 50%;
-  background-color: rgba(255, 255, 255, 0.9);
-  color: #666;
+  top: 20px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #404650;
+  background: #2c3038;
+  color: #e0e6ed;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  transition: all 0.2s ease;
+  border-radius: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
   z-index: 12;
 
   &:hover {
-    background-color: rgba(255, 255, 255, 1);
-    color: #333;
-    transform: rotate(180deg);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    background: #404650;
+    border-color: #5a6169;
+    color: #ffffff;
+    transform: rotate(180deg) scale(1.05);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
   }
 
   &:active {
     transform: rotate(180deg) scale(0.95);
   }
 
+  @media (max-width: 1024px) {
+    width: 42px;
+    height: 42px;
+    top: 18px;
+    right: 18px;
+
+    svg {
+      width: 19px;
+      height: 19px;
+    }
+  }
+
   @media (max-width: 768px) {
+    width: 40px;
+    height: 40px;
+    top: 16px;
+    right: 16px;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  @media (max-width: 480px) {
     width: 36px;
     height: 36px;
     top: 12px;
@@ -1508,132 +1828,90 @@ const ResetButton = styled.button`
 `
 
 const SidePanel = styled.div`
-  flex: 1;
-  height: 100%; /* ModelSection과 동일한 높이 보장 */
+  flex: 0 0 40%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: #2c3038;
+  border-radius: 0;
+  border: 1px solid #404650;
   position: relative;
-  min-width: 0;
+  min-width: 400px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+  }
 
   @media (max-width: 1024px) {
     width: 100%;
-    margin-left: 0;
-    margin-top: 24px; /* 간격 줄임 */
-    padding: 10px;
-    height: auto; /* 모바일에서는 자동 높이 */
+    margin-top: 0;
+    padding: 16px;
   }
 
   @media (max-width: 768px) {
-    padding: 10px;
+    padding: 12px;
   }
 `
 
 const TabsContainer = styled.div`
-  flex-shrink: 0; /* 탭 영역이 줄어들지 않도록 고정 */
-  z-index: 10; /* 상품 영역보다 위에 표시 */
-  background-color: transparent;
-  padding-bottom: 8px; /* FHD 호환성을 위해 기본 간격 대폭 축소 */
-
-  /* 큰 화면 (height ≥ 1200px) - 4K, 큰 모니터 */
-  @media (min-height: 1200px) {
-    padding-bottom: 16px; /* 여유있는 간격 */
-  }
-
-  /* 중간 화면 (height: 900px-1199px) - QHD, 큰 노트북 */
-  @media (min-height: 900px) and (max-height: 1199px) {
-    padding-bottom: 12px; /* 적당한 간격 */
-  }
-
-  /* 표준 화면 (height: 768px-899px) - FHD, 표준 노트북 */
-  @media (min-height: 768px) and (max-height: 899px) {
-    padding-bottom: 6px; /* FHD에서 최소한의 간격으로 상품 공간 최대화 */
-  }
-
-  /* 작은 화면 (height < 768px) - HD, 작은 노트북, 태블릿 */
-  @media (max-height: 767px) {
-    padding-bottom: 4px; /* 매우 컴팩트한 간격 */
-  }
-
-  /* 모바일 너비별 추가 최적화 */
-  @media (max-width: 768px) {
-    padding-bottom: 8px; /* 태블릿에서 적절한 간격 */
-  }
-
-  @media (max-width: 480px) {
-    padding-bottom: 6px; /* 모바일에서 컴팩트한 간격 */
-  }
-`
-
-const HeaderSection = styled.div`
-  width: 100%;
-  padding: 10px 0 20px 0;
-  text-align: center;
+  flex-shrink: 0;
+  z-index: 10;
+  background: #2c3038;
+  border-bottom: 1px solid #404650;
+  padding: 16px 16px 12px 16px;
+  margin: 0;
   position: relative;
-  z-index: 1;
 
-  .fitting-room-title {
-    font-family: 'NanumSquare', sans-serif;
-    font-size: 2rem;
-    font-weight: 800;
-    color: #1a1a1a;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+  @media (max-width: 768px) {
+    padding: 8px;
     margin: 0;
   }
 
-  /* 반응형 조정 */
-  @media (max-width: 768px) {
-    padding: 8px 0 15px 0;
-
-    .fitting-room-title {
-      font-size: 1.75rem;
-    }
-  }
-
   @media (max-width: 480px) {
-    padding: 5px 0 12px 0;
-
-    .fitting-room-title {
-      font-size: 1.5rem;
-    }
+    padding: 0.8%;
   }
 `
 
 const GridContainer = styled.div`
-  flex: 1; /* 남은 공간을 모두 차지 */
+  flex: 1;
   position: relative;
-  overflow: visible; /* PageInfo 표시를 위해 visible로 변경 */
-  min-height: 0; /* flexbox에서 필요한 설정 */
-  padding: 0; /* 패딩 제거 */
-  background-color: transparent; /* 배경색 제거 */
-  margin-top: 8px; /* 기본 상단 간격 */
+  overflow-y: auto;
+  max-height: 100%;
+  min-height: 100px;
+  padding: 16px;
+  background: #2c3038;
+  margin: 0;
 
-  /* 데스크탑 (1200px 이상) - 여유있는 간격 */
-  @media (min-width: 1201px) {
-    margin-top: 12px;
+  @media (min-width: 1440px) {
+    min-height: 200px;
+    padding: 2% 1.5%;
   }
 
-  /* 노트북 화면 (769px ~ 1200px) - 컴팩트한 간격 */
-  @media (min-width: 769px) and (max-width: 1200px) {
-    margin-top: 6px; /* 노트북에서 더 작은 간격 */
+  @media (min-width: 1200px) and (max-width: 1439px) {
+    min-height: 175px;
+    padding: 1.8% 1.5%;
   }
 
-  /* 태블릿 (769px 이하) */
   @media (max-width: 768px) {
-    padding: 0;
-    padding-bottom: 90px; /* 모바일에서 약간 줄임 */
-    margin-top: 8px; /* 태블릿에서 표준 간격 */
+    min-height: 120px;
+    padding: 1%;
   }
 
-  /* 모바일 (480px 이하) */
   @media (max-width: 480px) {
-    margin-top: 6px; /* 모바일에서 작은 간격 */
+    min-height: 100px;
+    padding: 0.8%;
   }
 `
+
+const MyPage = () => {
+  return (
+    <ToastProvider>
+      <MyPageContent />
+    </ToastProvider>
+  )
+}
 
 export default MyPage

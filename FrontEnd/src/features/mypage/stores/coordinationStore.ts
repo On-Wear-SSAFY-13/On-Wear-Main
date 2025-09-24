@@ -81,7 +81,7 @@ export const useCoordinationStore = create<CoordinationState>()(
       rawCoordinationData: [],
       isLoading: false,
       error: null,
-      activeCategory: '전체',
+      activeCategory: 'Total',
 
       // 내 코디 목록 조회
       fetchCoordination: async () => {

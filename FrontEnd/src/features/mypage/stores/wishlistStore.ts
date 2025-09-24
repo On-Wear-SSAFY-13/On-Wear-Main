@@ -44,12 +44,12 @@ const mapCategoryToType = (category: string): string => {
 
   // 기존 형식 호환성 유지
   switch (category) {
-    case '상의':
+    case 'Upper':
       return 'top'
-    case '하의':
+    case 'Lower':
       return 'bottom'
     default:
-      return 'other' // 기타 카테고리 (전체에만 표시)
+      return 'other' // 기타 카테고리 (Total에만 표시)
   }
 }
 
@@ -61,7 +61,7 @@ export const useWishlistStore = create<WishlistState>()(
       rawWishlistData: [],
       isLoading: false,
       error: null,
-      activeCategory: '전체',
+      activeCategory: 'Total',
 
       // 찜목록 조회
       fetchWishlist: async () => {
