@@ -184,7 +184,7 @@ const gridColumnStyle = css`
 const smallArticleStyle = css`
   position: relative;
   overflow: hidden;
-  cursor: pointer;
+  cursor: default;
   transition: transform 0.3s ease;
   background: #a8e840;
   width: 520px;

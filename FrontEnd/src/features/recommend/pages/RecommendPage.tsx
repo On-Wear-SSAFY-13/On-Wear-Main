@@ -52,6 +52,4 @@ const containerStyle = css`
 `
 const bodyStyle = css`
   display: flex;
-  gap: 20px;
-  padding: 20px;
 `

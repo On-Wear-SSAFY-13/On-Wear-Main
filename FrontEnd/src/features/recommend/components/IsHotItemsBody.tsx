@@ -343,17 +343,14 @@ export default function IsHotItemsBody() {
 
 const containerStyle = css`
   display: flex;
-  padding: 20px;
   width: 100%;
   height: 100vh;
-  gap: 20px;
 `
 
 const mainContentStyle = css`
   width: 80%;
   height: calc(100vh - 40px);
   overflow-y: scroll;
-  padding: 0 20px;
 
   &::-webkit-scrollbar {
     width: 10px;
@@ -387,7 +384,7 @@ const sliderContainerStyle = css`
   position: relative;
   width: 80%; /* 3:1 비율로 변경 */
   height: calc(100vh - 40px);
-  padding: 0 20px;
+  padding: 10px 20px;
   overflow-y: scroll;
 
   /* 스크롤바 스타일링 */
@@ -415,36 +412,38 @@ const sliderContainerStyle = css`
 
 const rightContentStyle = css`
   width: 20%;
-  height: calc(100vh - 40px);
+  height: 100vh;
   background: #072bed;
-  border-radius: 12px;
   overflow: hidden;
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  font-family: montserrat;
+  font-family: 'Montserrat', sans-serif;
 `
 
 const rightContentBoxStyle = css`
-  padding: 40px;
+  padding: 20px 20px 20px 20px;
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   position: relative;
+  overflow-y: auto;
+  box-sizing: border-box;
 `
 
 const titleContainerStyle = css`
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
 `
 
 const highlightStyle = css`
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 800;
   color: #a8e840;
   letter-spacing: -1px;
@@ -452,18 +451,19 @@ const highlightStyle = css`
 `
 
 const titleStyle = css`
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 800;
   color: #ffffff;
   letter-spacing: -1px;
 `
 
 const descStyle = css`
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.9);
   line-height: 1.4;
   margin: 0;
+  margin-bottom: 20px;
 `
 
 const gradientTextStyle = css`
@@ -471,6 +471,8 @@ const gradientTextStyle = css`
   font-weight: 800;
   position: relative;
   z-index: 1;
+  letter-spacing: -1px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 `
 
 const decorStyle = css`
@@ -499,7 +501,6 @@ const lineStyle = css`
 const gridStyle = css`
   list-style: none;
   margin: 0;
-  padding: 0;
   display: grid;
   width: 100%;
   grid-template-columns: repeat(3, 1fr);
