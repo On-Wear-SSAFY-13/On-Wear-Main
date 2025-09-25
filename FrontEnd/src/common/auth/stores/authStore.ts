@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { logoutApi } from '@/common/auth/apis/authApi'
 import { extractUserInfoFromToken } from '@/common/auth/utils/jwtDecoder'
+import { useToastStore } from '@/common/stores/toastStore'
 
 export interface Member {
   memberId: number
@@ -52,13 +53,17 @@ export const useAuthStore = create<AuthState & AuthActions>()(
         if (accessToken) {
           try {
             await logoutApi(accessToken)
+            sessionStorage.removeItem('user_actions')
           } catch (error) {
             console.error('백엔드 로그아웃 API 호출 실패:', error)
           }
+          useToastStore.getState().showToast('로그아웃 되었습니다')
         }
 
         set(initialState)
         localStorage.removeItem('auth-storage')
+        // 다음 페이지에서 토스트를 표시하기 위한 플래그
+        sessionStorage.setItem('toast_logout', '1')
         window.location.href = '/main'
       },
 

@@ -1,6 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import MainMenu from '@/common/navbar/MainMenu'
 import SearchModal from '@/features/search/pages/SearchModal'
@@ -9,7 +9,7 @@ import { useToastStore } from '@/common/stores/toastStore'
 
 export default function MainLayout() {
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false)
-  const { show, message, hideToast } = useToastStore()
+  const { show, message, hideToast, showToast } = useToastStore()
 
   const handleSearchClick = () => {
     setIsSearchModalOpen(true)
@@ -18,6 +18,15 @@ export default function MainLayout() {
   const handleSearchModalClose = () => {
     setIsSearchModalOpen(false)
   }
+
+  // 로그아웃 후 플래그 감지하여 토스트 표시
+  useEffect(() => {
+    const flag = sessionStorage.getItem('toast_logout')
+    if (flag) {
+      showToast('로그아웃 되었습니다')
+      sessionStorage.removeItem('toast_logout')
+    }
+  }, [showToast])
 
   return (
     <main css={pageStyle}>

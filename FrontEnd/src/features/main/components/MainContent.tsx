@@ -167,7 +167,6 @@ const mainContainerStyle = css`
 const firstSectionStyle = css`
   display: grid;
   grid-template-columns: 1fr 520px 1fr; /* 좌-중앙-우 */
-  gap: 1px;
   background: #eee;
   height: 100vh;
   scroll-snap-align: start;
@@ -178,8 +177,8 @@ const gridColumnStyle = css`
   display: grid;
   grid-template-rows: 1fr 1fr;
   height: 100vh;
-  gap: 1px;
   background: #eee;
+  overflow: hidden;
 `
 
 const smallArticleStyle = css`
@@ -247,7 +246,6 @@ const articleContentStyle = css`
   right: 0;
   padding: 2rem;
   color: #fff;
-  z-index: 1;
 `
 
 const leftArticleContentStyle = css`
@@ -260,6 +258,10 @@ const categoryStyle = css`
   font-weight: 600;
   margin-bottom: 0.5rem;
   text-transform: uppercase;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
 `
 
 const mainTitleStyle = css`
@@ -268,6 +270,10 @@ const mainTitleStyle = css`
   margin-bottom: 1rem;
   line-height: 1.2;
   white-space: pre-line;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
 `
 
 const subTitleStyle = css`
@@ -275,6 +281,10 @@ const subTitleStyle = css`
   font-weight: 700;
   margin-bottom: 0.5rem;
   line-height: 1.3;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
 `
 
 const descriptionStyle = css`
@@ -282,4 +292,8 @@ const descriptionStyle = css`
   margin-bottom: 1rem;
   opacity: 0.9;
   margin-left: 3px;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
 `
