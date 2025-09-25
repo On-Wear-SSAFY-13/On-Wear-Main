@@ -6,11 +6,13 @@ export const SearchItem = styled.div`
   align-items: center;
   padding: 8px 12px;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: 0;
   transition: all 0.2s ease;
+  background: transparent;
+  border: none;
 
   &:hover {
-    background-color: #f8f9fa;
+    background: rgba(128, 128, 128, 0.1);
     transform: translateX(2px);
   }
 `
@@ -21,19 +23,20 @@ export const RankNumber = styled.div<{ isHovered: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #e9ecef;
-  color: ${(props) => (props.isHovered ? '#333' : '#666')};
-  border-radius: 4px;
+  background: transparent;
+  color: ${(props) => (props.isHovered ? '#a8e840' : '#666')};
+  border-radius: 0;
   font-size: 11px;
   font-weight: 600;
   margin-right: 10px;
   flex-shrink: 0;
-  transition: color 0.2s ease;
+  transition: all 0.2s ease;
+  border: none;
 `
 
 export const SearchText = styled.div`
   font-size: 13px;
-  color: #333;
+  color: #cccccc;
 `
 
 export const ListContainer = styled.div`
@@ -64,7 +67,7 @@ export const LoadingContainer = styled.div`
 
 export const LoadingText = styled.div`
   font-size: 13px;
-  color: #666;
+  color: #60a5fa;
 `
 
 export const ErrorContainer = styled.div`
@@ -77,22 +80,22 @@ export const ErrorContainer = styled.div`
 
 export const ErrorText = styled.div`
   font-size: 13px;
-  color: #dc3545;
+  color: #60a5fa;
   text-align: center;
 `
 
 export const RetryButton = styled.button`
   padding: 4px 8px;
-  background: #007bff;
-  color: white;
+  background: #60a5fa;
+  color: #ffffff;
   border: none;
-  border-radius: 4px;
+  border-radius: 0;
   font-size: 12px;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: all 0.2s ease;
 
   &:hover {
-    background: #0056b3;
+    background: #a8e840;
   }
 `
 
@@ -100,6 +103,25 @@ export const RetryButton = styled.button`
 export const SectionTitle = styled.h3`
   font-size: 14px;
   font-weight: 500;
-  color: #666;
+  color: #ffffff;
   margin: 0 0 8px 0;
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 0;
+    width: 85px;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      #072bed 0%,
+      #072bed 50%,
+      rgba(7, 43, 237, 0.3) 80%,
+      rgba(7, 43, 237, 0.1) 100%
+    );
+    // border-radius: 2px;
+    box-shadow: 0 0 8px rgba(7, 43, 237, 0.4);
+  }
 `

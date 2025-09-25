@@ -105,7 +105,7 @@ export default function FilterSection({
                 setActiveFilter('wishlist')
               }}
             >
-              LIKED {wishlistOnly && '(선택됨)'}
+              LIKED {wishlistOnly && '(PICK)'}
             </FilterTab>
           </FilterTabs>
         </>
@@ -195,7 +195,7 @@ export default function FilterSection({
                 setActiveFilter(null)
               }}
             >
-              LIKED {wishlistOnly && '(선택됨)'}
+              LIKED {wishlistOnly && '(PICK)'}
             </FilterTab>
           </FilterTabs>
           {/* 찜한 상품은 패널 UI가 따로 없으므로 버튼 토글만 */}

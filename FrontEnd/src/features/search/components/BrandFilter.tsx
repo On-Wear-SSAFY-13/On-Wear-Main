@@ -46,10 +46,10 @@ export default function BrandFilter({
   const endIndex = startIndex + itemsPerPage
 
   // 전체 선택 버튼이 포함된 아이템들
-  const allItems = ['전체 선택', ...filteredBrands]
+  const allItems = ['ALL', ...filteredBrands]
   const currentItems = allItems.slice(startIndex, endIndex)
-  const isSelectAllInCurrentPage = currentItems.includes('전체 선택')
-  const currentBrands = currentItems.filter((item) => item !== '전체 선택')
+  const isSelectAllInCurrentPage = currentItems.includes('ALL')
+  const currentBrands = currentItems.filter((item) => item !== 'ALL')
 
   // 검색어가 변경되면 첫 페이지로 리셋
   useEffect(() => {
@@ -104,11 +104,7 @@ export default function BrandFilter({
         <BrandContainer>
           <BrandList>
             {isSelectAllInCurrentPage && (
-              <ActionButton onClick={handleSelectAll}>
-                {selectedBrands.length === filteredBrands.length
-                  ? '전체 해제'
-                  : '전체 선택'}
-              </ActionButton>
+              <ActionButton onClick={handleSelectAll}>ALL</ActionButton>
             )}
 
             {currentBrands.map((brand) => (
@@ -241,7 +237,7 @@ const ActionButton = styled.button`
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  min-height: 36px;
+  min-height: 40px;
   width: 100%;
   display: inline-flex;
   align-items: center;
@@ -261,7 +257,7 @@ const SearchInput = styled.input`
   width: 100%;
   padding: 8px 12px;
   border: 1px solid #374151;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 14px;
   margin: 8px auto 12px;
   background: #1a1a1a;
@@ -282,18 +278,18 @@ const SearchInput = styled.input`
 `
 
 const BrandButton = styled.button<{ isActive: boolean }>`
-  padding: 8px 14px;
+  padding: 12px 16px;
   border: 1px solid ${(props) => (props.isActive ? '#a8e840' : '#374151')};
   border-radius: 8px;
   background: ${(props) => (props.isActive ? '#1a1a1a' : '#1a1a1a')};
   color: ${(props) => (props.isActive ? '#a8e840' : '#9ca3af')};
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: center;
   width: 100%;
-  min-height: 36px;
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

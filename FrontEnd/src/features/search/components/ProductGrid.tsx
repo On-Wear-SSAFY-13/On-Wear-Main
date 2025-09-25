@@ -1,3 +1,4 @@
+import { useEffect, useRef, useCallback, useMemo } from 'react'
 import styled from '@emotion/styled'
 import ProductCard from '@/common/components/ProductCard'
 import {
@@ -9,6 +10,7 @@ interface ProductGridProps {
   products: SearchProduct[]
   loading: boolean
   error: string | null
+  noResults: boolean
   hasMore: boolean
   onProductClick: (productId: string) => void
   onToggleLike: (productId: string) => void
@@ -19,11 +21,54 @@ export default function ProductGrid({
   products,
   loading,
   error,
+  noResults,
   hasMore,
   onProductClick,
   onToggleLike,
   onLoadMore,
 }: ProductGridProps) {
+  const observerRef = useRef<IntersectionObserver | null>(null)
+  const loadMoreTriggerRef = useRef<HTMLDivElement>(null)
+
+  // 상품 데이터를 메모이제이션하여 불필요한 리렌더링 방지
+  const convertedProducts = useMemo(() => {
+    return products.map((product) => convertSearchProductToProduct(product))
+  }, [products])
+
+  // 무한 스크롤을 위한 Intersection Observer 설정
+  const setupObserver = useCallback(() => {
+    if (observerRef.current) {
+      observerRef.current.disconnect()
+    }
+
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loading) {
+          onLoadMore()
+        }
+      },
+      {
+        rootMargin: '100px', // 100px 전에 미리 로드
+      },
+    )
+
+    if (loadMoreTriggerRef.current) {
+      observerRef.current.observe(loadMoreTriggerRef.current)
+    }
+  }, [hasMore, loading, onLoadMore])
+
+  // 상품이 변경되거나 hasMore 상태가 변경될 때 observer 재설정
+  useEffect(() => {
+    if (products.length > 0 && hasMore) {
+      setupObserver()
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect()
+      }
+    }
+  }, [products.length, hasMore, setupObserver])
   if (loading && products.length === 0) {
     return (
       <LoadingContainer>
@@ -40,6 +85,15 @@ export default function ProductGrid({
     )
   }
 
+  if (noResults) {
+    return (
+      <NoResults>
+        <NoResultsText>일치하는 상품이 없습니다</NoResultsText>
+        <NoResultsText>다른 검색어로 시도해보세요</NoResultsText>
+      </NoResults>
+    )
+  }
+
   if (products.length === 0) {
     return (
       <NoResults>
@@ -52,22 +106,25 @@ export default function ProductGrid({
   return (
     <>
       <ProductGridContainer>
-        {products.map((product) => (
+        {convertedProducts.map((product) => (
           <ProductCard
             key={product.productId}
-            product={convertSearchProductToProduct(product)}
+            product={product}
             onClick={() => onProductClick(product.productId)}
             onToggleLike={onToggleLike}
           />
         ))}
       </ProductGridContainer>
 
+      {/* 무한 스크롤 트리거 요소 */}
       {hasMore && products.length > 0 && (
-        <LoadMoreContainer>
-          <LoadMoreButton onClick={onLoadMore} disabled={loading}>
-            {loading ? '로딩 중...' : '더보기'}
-          </LoadMoreButton>
-        </LoadMoreContainer>
+        <LoadMoreTrigger ref={loadMoreTriggerRef}>
+          {loading && (
+            <LoadingContainer>
+              <LoadingText>더 많은 상품을 불러오는 중...</LoadingText>
+            </LoadingContainer>
+          )}
+        </LoadMoreTrigger>
       )}
     </>
   )
@@ -131,28 +188,9 @@ const NoResultsText = styled.p`
   margin: 8px 0;
 `
 
-const LoadMoreContainer = styled.div`
-  text-align: center;
-  margin-bottom: 40px;
-`
-
-const LoadMoreButton = styled.button`
-  padding: 12px 24px;
-  background: #007bff;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-
-  &:hover:not(:disabled) {
-    background: #0056b3;
-  }
-
-  &:disabled {
-    background: #6c757d;
-    cursor: not-allowed;
-  }
+// 무한 스크롤 트리거 요소
+const LoadMoreTrigger = styled.div`
+  height: 20px;
+  width: 100%;
+  margin: 20px 0;
 `

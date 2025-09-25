@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import styled from '@emotion/styled'
+import { X, ChevronUp } from 'lucide-react'
 import PopularSearchList from '@/features/search/components/PopularSearchList'
 import RecommSearchList from '@/features/search/components/RecommSearchList'
 import SearchHeader from '@/features/search/components/SearchHeader'
@@ -46,12 +47,15 @@ export default function SearchResultPage() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false)
   const [searchValue, setSearchValue] = useState('')
   const [recentSearches, setRecentSearches] = useState<string[]>([])
+  const [showScrollToTop, setShowScrollToTop] = useState(false)
   const searchRef = useRef<HTMLDivElement>(null)
+  const mainContentRef = useRef<HTMLDivElement>(null)
 
   // 검색 결과 관련 상태
   const [products, setProducts] = useState<SearchProduct[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [noResults, setNoResults] = useState(false)
   const [currentPage, setCurrentPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [totalElements, setTotalElements] = useState(0)
@@ -62,6 +66,7 @@ export default function SearchResultPage() {
   // 찜한 상품 관리 (핫아이템 패턴)
   const [likedProductIds, setLikedProductIds] = useState<Set<string>>(new Set())
   const [likedProductsLoaded, setLikedProductsLoaded] = useState(false)
+  const likedProductIdsRef = useRef<Set<string>>(new Set())
 
   // 모달 관련 상태
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -71,6 +76,20 @@ export default function SearchResultPage() {
   const [showLoginToast, setShowLoginToast] = useState(false)
 
   const query = searchParams.get('q') || ''
+
+  // ESC 키로 검색 확장 상태 닫기
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isSearchExpanded) {
+        setIsSearchExpanded(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isSearchExpanded])
 
   // 검색 결과에서 브랜드와 스타일 추출
   const availableBrands = Array.from(
@@ -188,6 +207,7 @@ export default function SearchResultPage() {
 
       setLoading(true)
       setError(null)
+      setNoResults(false)
 
       try {
         const response = await searchProducts({
@@ -232,15 +252,15 @@ export default function SearchResultPage() {
             }
           }
 
-          // 찜 상태 적용 (현재 likedProductIds 상태 사용)
-          setProducts((prevProducts) => {
-            const productsWithLikedStatus = newProducts.map(
-              (product: SearchProduct) => ({
-                ...product,
-                isLiked: likedProductIds.has(product.productId),
-              }),
-            )
+          // 찜 상태 적용 (ref를 사용하여 현재 likedProductIds 참조)
+          const productsWithLikedStatus = newProducts.map(
+            (product: SearchProduct) => ({
+              ...product,
+              isLiked: likedProductIdsRef.current.has(product.productId),
+            }),
+          )
 
+          setProducts((prevProducts) => {
             if (reset) {
               return productsWithLikedStatus
             } else {
@@ -250,8 +270,18 @@ export default function SearchResultPage() {
 
           // 검색 결과가 없어도 에러가 아님
           setError(null)
+          setNoResults(false)
         } else {
-          setError(response.message || '검색에 실패했습니다.')
+          // 검색 결과가 없는 경우 (success: false, code: -10605)
+          if (response.code === -10605) {
+            setProducts([])
+            setHasMore(false)
+            setTotalElements(0)
+            setError(null)
+            setNoResults(true)
+          } else {
+            setError(response.message || '검색에 실패했습니다.')
+          }
         }
       } catch (err: unknown) {
         console.error('Search error:', err)
@@ -263,12 +293,6 @@ export default function SearchResultPage() {
 
         if (error.response?.data?.code === -10400) {
           setError('검색어를 입력해주세요.')
-        } else if (error.response?.data?.code === -10606) {
-          // 검색 결과가 없는 것은 에러가 아님 - 빈 결과로 처리
-          setProducts([])
-          setHasMore(false)
-          setTotalElements(0)
-          setError(null)
         } else if (
           error.code === 'ERR_NETWORK' ||
           error.message?.includes('Network Error')
@@ -283,7 +307,7 @@ export default function SearchResultPage() {
         setLoading(false)
       }
     },
-    [likedProductIds, isLoggedIn],
+    [isLoggedIn],
   )
 
   // 검색 기록 조회
@@ -332,6 +356,11 @@ export default function SearchResultPage() {
   useEffect(() => {
     setFilteredCurrentPage(0)
   }, [priceRanges, selectedBrands, selectedStyles, wishlistOnly, sortOptions])
+
+  // likedProductIds ref 업데이트
+  useEffect(() => {
+    likedProductIdsRef.current = likedProductIds
+  }, [likedProductIds])
 
   // 찜한 상품 목록 초기 로드 (핫아이템 패턴)
   useEffect(() => {
@@ -390,6 +419,30 @@ export default function SearchResultPage() {
       document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [])
+
+  // 스크롤 감지하여 맨 위로 가기 버튼 표시/숨김
+  useEffect(() => {
+    const mainContent = mainContentRef.current
+    if (!mainContent) return
+
+    const handleScroll = () => {
+      const scrollTop = mainContent.scrollTop
+      setShowScrollToTop(scrollTop > 300)
+    }
+
+    mainContent.addEventListener('scroll', handleScroll)
+    return () => mainContent.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  const scrollToTop = () => {
+    const mainContent = mainContentRef.current
+    if (mainContent) {
+      mainContent.scrollTo({
+        top: 0,
+        behavior: 'smooth',
+      })
+    }
+  }
 
   const handleSearch = (searchTerm: string) => {
     if (searchTerm.trim()) {
@@ -475,120 +528,153 @@ export default function SearchResultPage() {
   }
 
   // 상품 클릭 핸들러
-  const handleProductClick = (productId: string) => {
-    const product = paginatedProducts.find((p) => p.productId === productId)
-    if (product) {
-      setSelectedProduct(product)
-      setIsModalOpen(true)
-    }
-  }
+  const handleProductClick = useCallback(
+    (productId: string) => {
+      const product = paginatedProducts.find((p) => p.productId === productId)
+      if (product) {
+        setSelectedProduct(product)
+        setIsModalOpen(true)
+      }
+    },
+    [paginatedProducts],
+  )
 
   // 모달 닫기 핸들러
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
     setIsModalOpen(false)
     setSelectedProduct(null)
-  }
+  }, [])
 
   // 찜하기 토글 핸들러 (메인페이지/핫아이템 패턴)
-  const handleToggleLike = async (productId: string) => {
-    if (!isLoggedIn) {
-      setShowLoginToast(true)
-      return
-    }
-
-    try {
-      const response = await toggleProductLike(productId)
-      if (response.status === 200) {
-        // 찜한 상품 목록 업데이트
-        setLikedProductIds((prev) => {
-          const newSet = new Set(prev)
-          if (newSet.has(productId)) {
-            newSet.delete(productId)
-          } else {
-            newSet.add(productId)
-          }
-          return newSet
-        })
-
-        // 상품 목록에서 하트 상태 업데이트
-        setProducts((prev) =>
-          prev.map((p) =>
-            p.productId === productId ? { ...p, isLiked: !p.isLiked } : p,
-          ),
-        )
+  const handleToggleLike = useCallback(
+    async (productId: string) => {
+      if (!isLoggedIn) {
+        setShowLoginToast(true)
+        return
       }
 
-      // 세션 스토리지에 찜하기 로그 저장 (메인페이지/핫아이템 패턴)
-      const existingLogs: LikeActionLog[] = JSON.parse(
-        sessionStorage.getItem('liked_products') || '[]',
-      )
+      // 즉시 UI 업데이트 (낙관적 업데이트)
+      const isCurrentlyLiked = likedProductIds.has(productId)
 
-      // 해당 상품이 이미 찜 목록에 있는지 확인
-      const isAlreadyLiked = existingLogs.some(
-        (log) => log.productId === productId,
-      )
-
-      const newLog: LikeActionLog = {
-        userId: member?.memberId || 0,
-        timestamp: new Date().toISOString(),
-        actionType: isAlreadyLiked ? 'unlike' : 'like',
-        productId: productId,
-        searchTerm: query, // 검색어를 searchTerm으로 저장
-      }
-
-      // filter로 새로운 배열 반환하기 때문에 사용
-      let updatedLogs: LikeActionLog[]
-
-      if (!isAlreadyLiked) {
-        // 찜하기: 로그 추가
-        updatedLogs = [...existingLogs, newLog]
-      } else {
-        // 찜 취소: 해당 상품 로그 제거
-        updatedLogs = existingLogs.filter((log) => log.productId !== productId)
-      }
-
-      // 로그를 세션 스토리지에 저장
-      sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
-
-      // 찜한 상품이 5개 이상이면 서버에 저장
-      if (updatedLogs.length >= 5) {
-        try {
-          await sendUserMetrics(updatedLogs)
-          // 저장 후 세션 스토리지 비우기 등 추가 로직
-          sessionStorage.removeItem('liked_products')
-        } catch (error) {
-          console.error('서버 저장 중 오류 발생:', error)
+      // React 18의 자동 배치 업데이트를 활용하여 두 상태를 동시에 업데이트
+      // 이렇게 하면 한 번의 리렌더링으로 처리됩니다
+      setLikedProductIds((prev) => {
+        const newSet = new Set(prev)
+        if (newSet.has(productId)) {
+          newSet.delete(productId)
+        } else {
+          newSet.add(productId)
         }
+        return newSet
+      })
+
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.productId === productId ? { ...p, isLiked: !p.isLiked } : p,
+        ),
+      )
+
+      try {
+        const response = await toggleProductLike(productId)
+        if (response.status !== 200) {
+          // API 실패 시 원래 상태로 되돌리기
+          setLikedProductIds((prev) => {
+            const newSet = new Set(prev)
+            if (isCurrentlyLiked) {
+              newSet.add(productId)
+            } else {
+              newSet.delete(productId)
+            }
+            return newSet
+          })
+
+          setProducts((prev) =>
+            prev.map((p) =>
+              p.productId === productId
+                ? { ...p, isLiked: isCurrentlyLiked }
+                : p,
+            ),
+          )
+        }
+
+        // 세션 스토리지에 찜하기 로그 저장 (메인페이지/핫아이템 패턴)
+        const existingLogs: LikeActionLog[] = JSON.parse(
+          sessionStorage.getItem('liked_products') || '[]',
+        )
+
+        // 해당 상품이 이미 찜 목록에 있는지 확인
+        const isAlreadyLiked = existingLogs.some(
+          (log) => log.productId === productId,
+        )
+
+        const newLog: LikeActionLog = {
+          userId: member?.memberId || 0,
+          timestamp: new Date().toISOString(),
+          actionType: isAlreadyLiked ? 'unlike' : 'like',
+          productId: productId,
+          searchTerm: query, // 검색어를 searchTerm으로 저장
+        }
+
+        // filter로 새로운 배열 반환하기 때문에 사용
+        let updatedLogs: LikeActionLog[]
+
+        if (!isAlreadyLiked) {
+          // 찜하기: 로그 추가
+          updatedLogs = [...existingLogs, newLog]
+        } else {
+          // 찜 취소: 해당 상품 로그 제거
+          updatedLogs = existingLogs.filter(
+            (log) => log.productId !== productId,
+          )
+        }
+
+        // 로그를 세션 스토리지에 저장
+        sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
+
+        // 찜한 상품이 5개 이상이면 서버에 저장
+        if (updatedLogs.length >= 5) {
+          try {
+            await sendUserMetrics(updatedLogs)
+            // 저장 후 세션 스토리지 비우기 등 추가 로직
+            sessionStorage.removeItem('liked_products')
+          } catch (error) {
+            console.error('서버 저장 중 오류 발생:', error)
+          }
+        }
+      } catch (error) {
+        console.error('Failed to toggle wishlist:', error)
       }
-    } catch (error) {
-      console.error('Failed to toggle wishlist:', error)
-    }
-  }
+    },
+    [isLoggedIn, likedProductIds, member?.memberId, query],
+  )
 
   // 모달에서 찜하기 변경 핸들러 (핫아이템 패턴)
-  const handleModalLikeChange = (productId: string, isLiked: boolean) => {
-    // 찜한 상품 목록 업데이트
-    setLikedProductIds((prev) => {
-      const newSet = new Set(prev)
-      if (isLiked) {
-        newSet.add(productId)
-      } else {
-        newSet.delete(productId)
-      }
-      return newSet
-    })
+  const handleModalLikeChange = useCallback(
+    (productId: string, isLiked: boolean) => {
+      // 찜한 상품 목록 업데이트
+      setLikedProductIds((prev) => {
+        const newSet = new Set(prev)
+        if (isLiked) {
+          newSet.add(productId)
+        } else {
+          newSet.delete(productId)
+        }
+        return newSet
+      })
 
-    // 상품 목록에서 하트 상태 업데이트
-    setProducts((prev) =>
-      prev.map((p) => (p.productId === productId ? { ...p, isLiked } : p)),
-    )
+      // 상품 목록에서 하트 상태 업데이트
+      setProducts((prev) =>
+        prev.map((p) => (p.productId === productId ? { ...p, isLiked } : p)),
+      )
 
-    // selectedProduct도 업데이트 (모달에서 즉시 반영)
-    setSelectedProduct((prev) => (prev ? { ...prev, isLiked } : null))
-  }
+      // selectedProduct도 업데이트 (모달에서 즉시 반영)
+      setSelectedProduct((prev) => (prev ? { ...prev, isLiked } : null))
+    },
+    [],
+  )
 
   // 더보기 버튼 핸들러
-  const handleLoadMore = () => {
+  const handleLoadMore = useCallback(() => {
     // 필터가 적용된 경우: 클라이언트 페이지네이션
     if (isFilterApplied) {
       if (hasMoreFiltered && !loading) {
@@ -600,7 +686,15 @@ export default function SearchResultPage() {
         fetchSearchResults(query, currentPage + 1, false)
       }
     }
-  }
+  }, [
+    isFilterApplied,
+    hasMoreFiltered,
+    loading,
+    hasMore,
+    fetchSearchResults,
+    query,
+    currentPage,
+  ])
 
   // 필터 핸들러들
   const handleRemovePriceRange = (index: number) => {
@@ -622,7 +716,16 @@ export default function SearchResultPage() {
     setWishlistOnly(false)
   }
 
-  const handleRemoveSort = () => {
+  const handleRemoveSort = (index: number) => {
+    const newSortOptions = sortOptions.filter((_, i) => i !== index)
+    setSortOptions(newSortOptions)
+  }
+
+  const handleClearAll = () => {
+    setPriceRanges([])
+    setSelectedBrands([])
+    setSelectedStyles([])
+    setWishlistOnly(false)
     setSortOptions([])
   }
 
@@ -634,7 +737,7 @@ export default function SearchResultPage() {
 
   return (
     <Container>
-      <MainContent>
+      <MainContent ref={mainContentRef}>
         {/* 검색바 */}
         <SearchBar ref={searchRef} isExpanded={isSearchExpanded}>
           <SearchInput
@@ -646,7 +749,9 @@ export default function SearchResultPage() {
             placeholder="검색어를 입력하세요"
           />
           {searchValue && (
-            <ClearButton onClick={handleClearSearch}>×</ClearButton>
+            <ClearButton onClick={handleClearSearch}>
+              <X size={16} />
+            </ClearButton>
           )}
           <SearchIcon onClick={() => handleSearch(searchValue)}>🔍︎</SearchIcon>
 
@@ -666,7 +771,7 @@ export default function SearchResultPage() {
                         <DeleteButton
                           onClick={(e) => handleDeleteRecentSearch(search, e)}
                         >
-                          ×
+                          <X size={12} />
                         </DeleteButton>
                       </RecentSearchTag>
                     ))}
@@ -707,6 +812,7 @@ export default function SearchResultPage() {
           onRemoveStyle={handleRemoveStyle}
           onRemoveWishlist={handleRemoveWishlist}
           onRemoveSort={handleRemoveSort}
+          onClearAll={handleClearAll}
         />
 
         {/* 검색 결과 */}
@@ -714,6 +820,7 @@ export default function SearchResultPage() {
           products={paginatedProducts}
           loading={loading}
           error={error}
+          noResults={noResults}
           hasMore={isFilterApplied ? hasMoreFiltered : hasMore}
           onProductClick={handleProductClick}
           onToggleLike={handleToggleLike}
@@ -753,6 +860,13 @@ export default function SearchResultPage() {
         onClose={() => setShowLoginToast(false)}
         message="로그인이 필요합니다."
       />
+
+      {/* 맨 위로 가기 버튼 */}
+      {showScrollToTop && (
+        <ScrollToTopButton onClick={scrollToTop}>
+          <ChevronUp size={20} />
+        </ScrollToTopButton>
+      )}
     </Container>
   )
 }
@@ -833,7 +947,6 @@ const ClearButton = styled.div`
   right: 15px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 18px;
   cursor: pointer;
   color: #999;
   transition: all 0.2s ease;
@@ -871,10 +984,10 @@ const SearchDropdown = styled.div`
   top: 100%;
   left: 0;
   right: 0;
-  background: white;
-  border: 1px solid #e9ecef;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  background: #0f1115;
+  border: 1px solid #072bed;
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   z-index: 1000;
   margin-top: 8px;
   padding: 20px;
@@ -892,30 +1005,29 @@ const RecentSearchTag = styled.div`
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  background: #f8f9fa;
-  border: 1px solid #e9ecef;
-  border-radius: 16px;
+  margin-top: 5px;
+  background: #1a1a1a;
+  border: 1px solid #374151;
+  border-radius: 5px;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
-    background: #e9ecef;
-    border-color: #dee2e6;
+    background: #0f1115;
+    border-color: #a8e840;
   }
 `
 
 const RecentSearchText = styled.span`
   font-size: 14px;
-  color: #333;
+  color: #cccccc;
 `
 
 const DeleteButton = styled.button`
   background: none;
   border: none;
-  color: #999;
+  color: #666666;
   cursor: pointer;
-  font-size: 16px;
-  line-height: 1;
   padding: 0;
   width: 20px;
   height: 20px;
@@ -941,4 +1053,39 @@ const TwoColumnLayout = styled.div`
 const Column = styled.div`
   display: flex;
   flex-direction: column;
+`
+
+const ScrollToTopButton = styled.button`
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 48px;
+  height: 48px;
+  background: #1a1a1a;
+  border: 1px solid #a8e840;
+  border-radius: 50%;
+  color: #a8e840;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    0 0 20px rgba(168, 232, 64, 0.3);
+  transition: all 0.3s ease;
+  z-index: 1000;
+
+  &:hover {
+    background: #0f1115;
+    color: #60a5fa;
+    border-color: #60a5fa;
+    transform: translateY(-2px);
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.4),
+      0 0 30px rgba(96, 165, 250, 0.4);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
 `

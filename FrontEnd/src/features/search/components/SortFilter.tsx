@@ -63,10 +63,10 @@ export default function SortFilter({
   }
 
   const sortOptions = [
-    { key: 'name-asc' as SortOption, label: '이름순 (가나다)' },
-    { key: 'name-desc' as SortOption, label: '이름순 (하파타)' },
-    { key: 'price-high' as SortOption, label: '고가순' },
-    { key: 'price-low' as SortOption, label: '저가순' },
+    { key: 'name-asc' as SortOption, label: 'NAME (A - Z)' },
+    { key: 'name-desc' as SortOption, label: 'NAME (Z - A)' },
+    { key: 'price-high' as SortOption, label: 'PRICE HIGH' },
+    { key: 'price-low' as SortOption, label: 'PRICE LOW' },
   ]
 
   return (
@@ -95,16 +95,16 @@ const SortButtons = styled.div`
 `
 
 const SortButton = styled.button<{ isActive: boolean }>`
-  padding: 8px 14px;
+  padding: 12px 16px;
   border: 1px solid ${(props) => (props.isActive ? '#a8e840' : '#374151')};
   border-radius: 8px;
   background: ${(props) => (props.isActive ? '#1a1a1a' : '#1a1a1a')};
   color: ${(props) => (props.isActive ? '#a8e840' : '#9ca3af')};
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  min-height: 36px;
+  min-height: 40px;
   width: 100%;
   display: inline-flex;
   align-items: center;

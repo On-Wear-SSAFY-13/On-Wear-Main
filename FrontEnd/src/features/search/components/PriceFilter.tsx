@@ -21,12 +21,12 @@ const PRICE_RANGES = {
 } as const
 
 const PRICE_BUTTONS = [
-  { key: 'under-30k', label: '~3만원' },
-  { key: '30k-50k', label: '3만원~5만원' },
-  { key: '50k-80k', label: '5만원~8만원' },
-  { key: '80k-100k', label: '8만원~10만원' },
-  { key: 'over-100k', label: '10만원~' },
-  { key: 'custom', label: '직접 입력' },
+  { key: 'under-30k', label: `~ 30k` },
+  { key: '30k-50k', label: `30k ~ 50k` },
+  { key: '50k-80k', label: `50k ~ 80k` },
+  { key: '80k-100k', label: `80k ~ 100k` },
+  { key: 'over-100k', label: `100k ~` },
+  { key: 'custom', label: 'CUSTOM' },
 ] as const
 
 const DEFAULT_CUSTOM_RANGE = { min: 0, max: 99999 }
@@ -182,7 +182,8 @@ export default function PriceFilter({
         <CustomPriceRange>
           <PriceInputContainer>
             <PriceInputWrapper>
-              <PriceInputLabel>최소</PriceInputLabel>
+              <PriceInputLabel>MIN</PriceInputLabel>
+              <PriceUnit>₩</PriceUnit>
               <PriceInput
                 type="number"
                 placeholder="0"
@@ -192,11 +193,11 @@ export default function PriceFilter({
                 max="100000000"
                 isInvalid={!isValidPriceRange}
               />
-              <PriceUnit>원</PriceUnit>
             </PriceInputWrapper>
 
             <PriceInputWrapper>
-              <PriceInputLabel>최대</PriceInputLabel>
+              <PriceInputLabel>MAX</PriceInputLabel>
+              <PriceUnit>₩</PriceUnit>
               <PriceInput
                 type="number"
                 placeholder="99999"
@@ -206,7 +207,6 @@ export default function PriceFilter({
                 max="100000000"
                 isInvalid={!isValidPriceRange}
               />
-              <PriceUnit>원</PriceUnit>
             </PriceInputWrapper>
           </PriceInputContainer>
 
@@ -245,16 +245,16 @@ const PriceButtons = styled.div`
 `
 
 const PriceButton = styled.button<{ isActive: boolean }>`
-  padding: 8px 14px;
+  padding: 12px 16px;
   border: 1px solid ${(props) => (props.isActive ? '#a8e840' : '#374151')};
   border-radius: 8px;
   background: ${(props) => (props.isActive ? '#1a1a1a' : '#1a1a1a')};
   color: ${(props) => (props.isActive ? '#a8e840' : '#9ca3af')};
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  min-height: 36px;
+  min-height: 40px;
   width: 100%;
   display: inline-flex;
   align-items: center;
@@ -341,7 +341,7 @@ const PriceInputWrapper = styled.div`
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 6px;
+  gap: 0px;
   width: 100%;
 `
 

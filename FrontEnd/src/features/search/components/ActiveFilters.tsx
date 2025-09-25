@@ -1,4 +1,5 @@
 import styled from '@emotion/styled'
+import { X } from 'lucide-react'
 import { type SortOption } from '@/features/search/components/SortFilter'
 
 interface ActiveFiltersProps {
@@ -11,7 +12,8 @@ interface ActiveFiltersProps {
   onRemoveBrand: (index: number) => void
   onRemoveStyle: (index: number) => void
   onRemoveWishlist: () => void
-  onRemoveSort: () => void
+  onRemoveSort: (index: number) => void
+  onClearAll: () => void
 }
 
 export default function ActiveFilters({
@@ -25,6 +27,7 @@ export default function ActiveFilters({
   onRemoveStyle,
   onRemoveWishlist,
   onRemoveSort,
+  onClearAll,
 }: ActiveFiltersProps) {
   const hasActiveFilters =
     priceRanges.length > 0 ||
@@ -37,48 +40,53 @@ export default function ActiveFilters({
 
   return (
     <ActiveFiltersContainer>
-      <FilterLabel>적용된 필터:</FilterLabel>
+      <FilterHeader>
+        <FilterLabel>Applied Filters:</FilterLabel>
+        <ClearAllButton onClick={onClearAll}>Clear All</ClearAllButton>
+      </FilterHeader>
       <FilterTags>
         {priceRanges.map((range, index) => (
           <FilterTag key={`price-${index}`}>
-            가격: {range.min.toLocaleString()}~{range.max.toLocaleString()}원
+            Price: {range.min.toLocaleString()}~{range.max.toLocaleString()}
             <RemoveFilterButton onClick={() => onRemovePriceRange(index)}>
-              ×
+              <X size={12} />
             </RemoveFilterButton>
           </FilterTag>
         ))}
         {selectedBrands.map((brand, index) => (
           <FilterTag key={`brand-${index}`}>
-            브랜드: {brand}
+            Brand: {brand}
             <RemoveFilterButton onClick={() => onRemoveBrand(index)}>
-              ×
+              <X size={12} />
             </RemoveFilterButton>
           </FilterTag>
         ))}
         {selectedStyles.map((style, index) => (
           <FilterTag key={`style-${index}`}>
-            스타일: {style}
+            Style: {style}
             <RemoveFilterButton onClick={() => onRemoveStyle(index)}>
-              ×
+              <X size={12} />
             </RemoveFilterButton>
           </FilterTag>
         ))}
         {wishlistOnly && (
           <FilterTag>
-            찜한 상품만
+            Wishlist Only
             <RemoveFilterButton onClick={onRemoveWishlist}>
-              ×
+              <X size={12} />
             </RemoveFilterButton>
           </FilterTag>
         )}
         {sortOptions.map((sortOption, index) => (
           <FilterTag key={`sort-${index}`}>
-            정렬:{' '}
-            {(sortOption === 'name-asc' && '이름순 (가나다)') ||
-              (sortOption === 'name-desc' && '이름순 (하파타)') ||
-              (sortOption === 'price-high' && '고가순') ||
-              (sortOption === 'price-low' && '저가순')}
-            <RemoveFilterButton onClick={onRemoveSort}>×</RemoveFilterButton>
+            Sort:{' '}
+            {(sortOption === 'name-asc' && 'Name (A-Z)') ||
+              (sortOption === 'name-desc' && 'Name (Z-A)') ||
+              (sortOption === 'price-high' && 'Price (High to Low)') ||
+              (sortOption === 'price-low' && 'Price (Low to High)')}
+            <RemoveFilterButton onClick={() => onRemoveSort(index)}>
+              <X size={12} />
+            </RemoveFilterButton>
           </FilterTag>
         ))}
       </FilterTags>
@@ -89,16 +97,38 @@ export default function ActiveFilters({
 const ActiveFiltersContainer = styled.div`
   margin-bottom: 20px;
   padding: 16px;
-  background: #f8f9fa;
-  border-radius: 8px;
-  border: 1px solid #e9ecef;
+  background: #0f1115;
+  border-radius: 5px;
+  border: 1px solid #404040;
+`
+
+const FilterHeader = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
 `
 
 const FilterLabel = styled.span`
   font-size: 14px;
   font-weight: 600;
   color: #666;
-  margin-right: 12px;
+`
+
+const ClearAllButton = styled.button`
+  background: none;
+  border: 1px solid #666;
+  color: #666;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #666;
+    color: #fff;
+  }
 `
 
 const FilterTags = styled.div`
@@ -113,9 +143,9 @@ const FilterTag = styled.div`
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  background: #007bff;
+  background: #072bed;
   color: white;
-  border-radius: 16px;
+  border-radius: 5px;
   font-size: 13px;
   font-weight: 500;
 `
@@ -124,8 +154,6 @@ const RemoveFilterButton = styled.button`
   background: none;
   border: none;
   color: white;
-  font-size: 16px;
-  font-weight: 600;
   cursor: pointer;
   padding: 0;
   width: 18px;

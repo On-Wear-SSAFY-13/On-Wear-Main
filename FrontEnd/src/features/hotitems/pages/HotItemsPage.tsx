@@ -497,6 +497,9 @@ export default function HotItemsPage() {
             만나보세요
           </p>
 
+          {/* 첫 번째 그라데이션 구분선 */}
+          <div css={dividerStyle} />
+
           {/* 카테고리 탭 */}
           <div css={categoryTabsContainerStyle}>
             <CategoryTabs
@@ -657,6 +660,7 @@ const highlightStyle = css`
   font-weight: 800;
   color: #a8e840;
   letter-spacing: -1px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 `
 
 const titleStyle = css`
@@ -679,6 +683,8 @@ const gradientTextStyle = css`
   font-weight: 800;
   position: relative;
   z-index: 1;
+  letter-spacing: -1px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 `
 
 const categoryTabsContainerStyle = css`
@@ -713,6 +719,20 @@ const lineStyle = css`
   width: 40px;
   height: 2px;
   background: linear-gradient(90deg, #a8e840, rgba(168, 232, 64, 0.3));
+`
+
+const dividerStyle = css`
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(168, 232, 64, 0.8),
+    rgba(168, 232, 64, 0.3),
+    rgba(168, 232, 64, 0.1)
+  );
+  margin-bottom: 20px;
+  margin-top: 55px;
+  box-shadow: 0 1px 2px rgba(168, 232, 64, 0.2);
 `
 
 const scrollToTopButtonStyle = css`

@@ -65,6 +65,9 @@ export default function CategoryTabs({
           )
         })}
       </div>
+
+      {/* 그라데이션 구분선 (하위 카테고리 아래) */}
+      <div css={dividerStyle} />
     </div>
   )
 }
@@ -83,7 +86,7 @@ const categoryTabsStyle = css`
 `
 
 const categoryTabStyle = css`
-  padding: 16px 20px;
+  padding: 0px 16px 20px 16px;
   border: none;
   background: transparent;
   font-size: 18px;
@@ -206,4 +209,18 @@ const activeSubCategoryButtonStyle = css`
       0 6px 16px rgba(0, 0, 0, 0.4),
       0 0 30px rgba(96, 165, 250, 0.4);
   }
+`
+
+const dividerStyle = css`
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(168, 232, 64, 0.8),
+    rgba(168, 232, 64, 0.3),
+    rgba(168, 232, 64, 0.1)
+  );
+  margin-bottom: 20px;
+  margin-top: 25px;
+  box-shadow: 0 1px 2px rgba(168, 232, 64, 0.2);
 `

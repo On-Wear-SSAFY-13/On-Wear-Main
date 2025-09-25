@@ -76,7 +76,7 @@ const categoryNameStyle = css`
   font-size: 28px;
   font-weight: 800;
   color: #e5e7eb;
-  margin: 0 0 24px 0;
+  margin: 10px 0 24px 0;
   text-align: left; /* 좌측 정렬로 직선적인 헤더 느낌 */
   position: relative;
   padding-bottom: 16px;

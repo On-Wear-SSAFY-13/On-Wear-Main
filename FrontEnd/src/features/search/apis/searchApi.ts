@@ -54,16 +54,50 @@ export const searchProducts = async (
 ): Promise<SearchResponse> => {
   const { keyword, page = 0, size = 20 } = params
 
-  const response = await apiInstance.get('/products/search', {
-    params: { keyword, page, size },
-    paramsSerializer: (p) => {
-      return new URLSearchParams(
-        Object.entries(p).map(([k, v]) => [k, String(v)]),
-      ).toString()
-    },
-  })
+  try {
+    const response = await apiInstance.get('/products/search', {
+      params: { keyword, page, size },
+      paramsSerializer: (p) => {
+        return new URLSearchParams(
+          Object.entries(p).map(([k, v]) => [k, String(v)]),
+        ).toString()
+      },
+    })
 
-  return response.data
+    return response.data
+  } catch (error: unknown) {
+    const axiosError = error as {
+      response?: {
+        status: number
+        data?: { code: number }
+      }
+    }
+    // 404 에러이고 검색 결과가 없는 경우는 정상적인 응답으로 처리
+    if (
+      axiosError.response?.status === 404 &&
+      axiosError.response?.data?.code === -10605
+    ) {
+      return {
+        success: false,
+        code: -10605,
+        message: '검색어에 일치하는 상품이 없습니다.',
+        data: {
+          content: [],
+          totalElements: 0,
+          totalPages: 0,
+          size: size,
+          number: page,
+          first: true,
+          last: true,
+          numberOfElements: 0,
+          empty: true,
+        },
+      }
+    }
+
+    // 다른 에러는 그대로 throw
+    throw error
+  }
 }
 
 // 검색 기록 조회 API

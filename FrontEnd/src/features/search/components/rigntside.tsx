@@ -33,7 +33,13 @@ export default function RigntSide(props: RigntSideProps) {
           <span>필터링</span>하세요
         </SidebarDescription>
 
+        {/* 그라데이션 구분선 */}
+        <SidebarDivider />
+
         <FilterSection {...props} />
+
+        {/* 두 번째 그라데이션 구분선 */}
+        <SecondSidebarDivider />
 
         <SidebarDecor>
           <SidebarCircle />
@@ -84,13 +90,15 @@ const SidebarTitle = styled.div`
     font-weight: 800;
     color: #a8e840;
     letter-spacing: -1px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   }
 
   span:last-child {
     font-size: 32px;
     font-weight: 800;
-    color: #ffffff;
+    color: #a8e840;
     letter-spacing: -1px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   }
 `
 
@@ -106,6 +114,8 @@ const SidebarDescription = styled.p`
     font-weight: 800;
     position: relative;
     z-index: 1;
+    letter-spacing: -1px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   }
 `
 
@@ -130,4 +140,32 @@ const SidebarLine = styled.span`
   width: 40px;
   height: 2px;
   background: linear-gradient(90deg, #a8e840, rgba(168, 232, 64, 0.3));
+`
+
+const SidebarDivider = styled.div`
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(168, 232, 64, 0.8),
+    rgba(168, 232, 64, 0.3),
+    rgba(168, 232, 64, 0.1)
+  );
+  margin-bottom: 20px;
+  margin-top: 55px;
+  box-shadow: 0 1px 2px rgba(168, 232, 64, 0.2);
+`
+
+const SecondSidebarDivider = styled.div`
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(168, 232, 64, 0.8),
+    rgba(168, 232, 64, 0.3),
+    rgba(168, 232, 64, 0.1)
+  );
+  margin-bottom: 20px;
+  margin-top: 20px;
+  box-shadow: 0 1px 2px rgba(168, 232, 64, 0.2);
 `
