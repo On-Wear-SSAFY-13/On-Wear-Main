@@ -82,6 +82,7 @@ const sectionContainerStyle = css`
 const sectionTitleStyle = css`
   font-size: 40px;
   font-weight: 700;
+  text-align: center;
   color: #ffffff;
   margin: 0;
   letter-spacing: -0.3px;
@@ -92,8 +93,9 @@ const sectionHeaderStyle = css`
   top: 0;
   z-index: 1;
   padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.04);
+  background: #072bed;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-color: #a8e840;
 `
 
 const sectionBodyStyle = css`

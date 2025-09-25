@@ -368,14 +368,13 @@ export default function ImageSearchPage() {
             <div css={headerStyle}>
               <div css={headerContentStyle}>
                 <div css={titleContainerStyle}>
-                  <span css={headerHighlightStyle}>이미지로 찾는</span>
-                  <span css={headerMainTitleStyle}>스타일</span>
+                  <span css={headerHighlightStyle}>Image Search</span>
                 </div>
               </div>
-              <div css={headerDecorStyle}>
+              {/* <div css={headerDecorStyle}>
                 <span css={headerCircleStyle} />
                 <span css={headerLineStyle} />
-              </div>
+              </div> */}
             </div>
 
             {isSearching && (
@@ -385,7 +384,7 @@ export default function ImageSearchPage() {
                 aria-live="polite"
               >
                 <span>
-                  검색 중<span className="dots">...</span>
+                  상품 검색 중<span className="dots">...</span>
                 </span>
               </div>
             )}
@@ -468,12 +467,14 @@ const headerStyle = css`
   background: #072bed;
   color: #ffffff;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-color: #a8e840;
 `
 
 const headerContentStyle = css`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  margin-bottom: -15px;
   gap: 6px;
 `
 
@@ -482,7 +483,8 @@ const titleContainerStyle = css`
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  margin: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 17px;
 `
 
 const headerHighlightStyle = css`
@@ -492,32 +494,32 @@ const headerHighlightStyle = css`
   letter-spacing: -0.5px;
 `
 
-const headerMainTitleStyle = css`
-  font-size: 40px;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: -0.5px;
-`
+// const headerMainTitleStyle = css`
+//   font-size: 40px;
+//   font-weight: 800;
+//   color: #ffffff;
+//   letter-spacing: -0.5px;
+// `
 
-const headerDecorStyle = css`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-`
+// const headerDecorStyle = css`
+//   display: flex;
+//   align-items: center;
+//   gap: 12px;
+// `
 
-const headerCircleStyle = css`
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #a8e840;
-  box-shadow: 0 0 8px rgba(168, 232, 64, 0.5);
-`
+// const headerCircleStyle = css`
+//   width: 8px;
+//   height: 8px;
+//   border-radius: 50%;
+//   background: #a8e840;
+//   box-shadow: 0 0 8px rgba(168, 232, 64, 0.5);
+// `
 
-const headerLineStyle = css`
-  width: 36px;
-  height: 2px;
-  background: linear-gradient(90deg, #a8e840, rgba(168, 232, 64, 0.3));
-`
+// const headerLineStyle = css`
+//   width: 36px;
+//   height: 2px;
+//   background: linear-gradient(90deg, #a8e840, rgba(168, 232, 64, 0.3));
+// `
 
 const contentStyle = css`
   display: flex;
@@ -586,18 +588,17 @@ const loadingStyle = css`
   align-items: center;
   gap: 10px;
   color: #e7f0ff;
-  font-size: 13px;
+  font-size: 20px;
+  font-weight: 700;
   padding: 6px 10px;
-  background: rgba(59, 130, 246, 0.2);
-  border: 1px solid rgba(79, 142, 252, 0.35);
-  border-radius: 999px;
-
+  background: rgba(255, 255, 255, 0.15);
+  // border: 1px solid rgba(79, 142, 252, 0.35);/
+  border-radius: 3px;
   &::before {
     content: '';
     width: 14px;
     height: 14px;
-    border: 2px solid rgba(79, 142, 252, 0.25);
-    border-top: 2px solid #4f8efc;
+    border-top: 2px solid #a8e840;
     border-radius: 50%;
     animation: spin 0.9s linear infinite;
   }
@@ -636,5 +637,5 @@ const loadingStyle = css`
 `
 
 const loadingBelowHeaderStyle = css`
-  margin: 10px auto 0 auto;
+  margin: 40px auto 0 auto;
 `

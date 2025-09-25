@@ -1,7 +1,7 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
 import '@emotion/react'
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import ProductCard from '@/common/components/ProductCard'
 import ProductCardSkeleton from '@/common/components/ProductCardSkeleton'
 import ClothesDetailModal from '@/common/clothes_detail/pages/ClothesDetailModal'
@@ -16,6 +16,7 @@ import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 import { useAuthStore } from '@/common/auth'
 import NeedLoginToast from '@/common/components/NeedLoginToast'
 import Spinner from '@/common/components/Spinner'
+import { ChevronUp } from 'lucide-react'
 
 type Product = {
   productId: string
@@ -55,6 +56,8 @@ export default function RecommendBody() {
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(true)
   const [styleTagsList, setStyleTagsList] = useState<string[]>([])
+  const [showScrollToTop, setShowScrollToTop] = useState(false)
+  const mainContentRef = useRef<HTMLDivElement>(null)
   const productsPerPage = 20 // 한 번에 불러올 상품 수
   const maxProducts = 100 // 최대 상품 수
 
@@ -148,6 +151,7 @@ export default function RecommendBody() {
   const handleScroll = useCallback(
     (e: React.UIEvent<HTMLDivElement>) => {
       const { scrollTop, clientHeight, scrollHeight } = e.currentTarget
+      setShowScrollToTop(scrollTop > 150)
       if (scrollHeight - scrollTop <= clientHeight * 1.5) {
         // 스크롤이 하단에 가까워지면
         if (!isLoadingMore && hasMore) {
@@ -159,6 +163,13 @@ export default function RecommendBody() {
     },
     [fetchProducts, isLoadingMore, hasMore, page],
   )
+
+  const scrollToTop = () => {
+    const el = mainContentRef.current
+    if (el) {
+      el.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
 
   // 찜하기, 찜한 상품 정보(id) 세션 저장
   const onToggleLike = async (id: string) => {
@@ -293,7 +304,7 @@ export default function RecommendBody() {
 
   return (
     <>
-      <div css={mainContentStyle} onScroll={handleScroll}>
+      <div css={mainContentStyle} onScroll={handleScroll} ref={mainContentRef}>
         {isLoading ? (
           <>
             <ul css={gridStyle}>
@@ -320,6 +331,12 @@ export default function RecommendBody() {
               </div>
             )}
           </ul>
+        )}
+        {/* 맨 위로 가기 버튼 */}
+        {showScrollToTop && (
+          <button css={scrollToTopButtonStyle} onClick={scrollToTop}>
+            <ChevronUp size={20} />
+          </button>
         )}
       </div>
       <div css={rightContentStyle}>
@@ -548,6 +565,36 @@ const loadingMoreStyle = css`
   display: flex;
   justify-content: center;
   padding: 20px;
+`
+
+const scrollToTopButtonStyle = css`
+  position: fixed;
+  top: 92%;
+  bottom: 24px;
+  z-index: 2000;
+  width: 48px;
+  height: 48px;
+  background: #1a1a1a;
+  border: 1px solid #a8e840;
+  border-radius: 50%;
+  color: #a8e840;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    0 0 20px rgba(168, 232, 64, 0.3);
+  transition: all 0.3s ease;
+
+  &:hover {
+    background: #0f1115;
+    color: #60a5fa;
+    border-color: #60a5fa;
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.4),
+      0 0 30px rgba(96, 165, 250, 0.4);
+  }
 `
 
 const gridStyle = css`

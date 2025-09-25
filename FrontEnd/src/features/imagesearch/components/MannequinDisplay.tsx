@@ -2,6 +2,7 @@
 import { css } from '@emotion/react'
 import { useRef, useState } from 'react'
 import { useToastStore } from '@/common/stores/toastStore'
+import { Camera } from 'lucide-react'
 
 type UploadEvent = {
   target: {
@@ -150,7 +151,12 @@ export default function MannequinDisplay({
               alt="Uploaded Image"
               css={uploadedImageStyle}
             />
-            <button type="button" css={resetBtnStyle} onClick={onReset} aria-label="reset image">
+            <button
+              type="button"
+              css={resetBtnStyle}
+              onClick={onReset}
+              aria-label="reset image"
+            >
               ✕
             </button>
           </div>
@@ -175,33 +181,42 @@ export default function MannequinDisplay({
             />
             <label htmlFor="mannequin-upload" css={uploadLabelStyle}>
               <div css={uploadTextStyle}>
-                <span css={uploadIconStyle}>📷</span>
-                <p>{isDragOver ? '이미지를 놓으세요' : '이미지를 드래그하거나 클릭해서 업로드'}</p>
-                <p css={uploadHintStyle}>이미지 붙여넣기(Ctrl+V)와 드래그 지원</p>
+                <span css={uploadIconStyle}>
+                  <Camera css={cameraIconStyle} />
+                </span>
+                <p css={uploadTextStyle}>
+                  {isDragOver
+                    ? '이미지를 놓으세요'
+                    : '원하는 스타일의 이미지 넣기'}
+                </p>
+                <p css={uploadHintStyle}>
+                  붙여넣기(Ctrl+V)와 드래그가 가능해요
+                </p>
               </div>
             </label>
           </div>
         )}
       </div>
-
-      {historyImages && historyImages.length > 0 && (
-        <div css={historyBarStyle}>
-          <div css={historyListStyle}>
-            {historyImages.map((url, idx) => (
-              <button
-                key={idx}
-                type="button"
-                css={historyItemStyle}
-                onClick={() => onSelectHistory?.(url)}
-                aria-label="select previous image"
-                title="이전 업로드 사용"
-              >
-                <img src={url} alt="history" css={historyThumbStyle} />
-              </button>
-            ))}
+      <div css={historyBarStyle}>
+        {historyImages && historyImages.length > 0 && (
+          <div css={historyImageBarStyle}>
+            <div css={historyListStyle}>
+              {historyImages.map((url, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  css={historyItemStyle}
+                  onClick={() => onSelectHistory?.(url)}
+                  aria-label="select previous image"
+                  title="이전 업로드 사용"
+                >
+                  <img src={url} alt="history" css={historyThumbStyle} />
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }
@@ -213,7 +228,7 @@ const containerStyle = css`
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 12px 16px 0 16px;
+  padding: 1px 16px 0 16px;
 `
 
 const mannequinContainerStyle = css`
@@ -248,7 +263,7 @@ const resetBtnStyle = css`
   right: 6px;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, 0.3);
   background: rgba(0, 0, 0, 0.4);
   color: #fff;
@@ -278,6 +293,13 @@ const historyListStyle = css`
   gap: 8px;
   padding-bottom: 8px;
 `
+const historyImageBarStyle = css`
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+`
 
 const historyItemStyle = css`
   width: 44px;
@@ -300,7 +322,6 @@ const historyThumbStyle = css`
 const uploadPlaceholderStyle = css`
   width: 100%;
   height: 100%;
-  border: 2px dashed rgba(255, 255, 255, 0.15);
   border-radius: 4px;
   display: flex;
   align-items: center;
@@ -319,24 +340,29 @@ const uploadTextStyle = css`
   color: rgba(255, 255, 255, 0.7);
 
   p {
-    margin: 8px 0 0 0;
-    font-size: 14px;
-    font-weight: 500;
+    margin: 8px 0 0 0 !important;
+    font-size: 19px;
+    font-weight: 700;
     letter-spacing: -0.3px;
   }
 `
 
 const uploadHintStyle = css`
   margin: 4px 0 0 0 !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
   color: rgba(255, 255, 255, 0.5) !important;
-  font-weight: 400 !important;
+  font-weight: 700 !important;
 `
 
 const uploadIconStyle = css`
   font-size: 32px;
   display: block;
   opacity: 0.9;
+`
+
+const cameraIconStyle = css`
+  width: 50px;
+  height: 50px;
 `
 
 const fileInputStyle = css`

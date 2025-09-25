@@ -149,7 +149,7 @@ export default function IsHotItemsBody() {
 
     const handleScroll = () => {
       const scrollTop = mainContent.scrollTop
-      setShowScrollToTop(scrollTop > 300)
+      setShowScrollToTop(scrollTop > 150)
     }
 
     mainContent.addEventListener('scroll', handleScroll)
@@ -709,11 +709,10 @@ const loadingMoreStyle = css`
 `
 
 const scrollToTopButtonStyle = css`
-  position: absolute;
+  position: fixed;
   top: 92%;
-  left: 75%;
-  transform: translateY(-50%);
-  z-index: 1000;
+  bottom: 24px;
+  z-index: 2000;
   width: 48px;
   height: 48px;
   background: #1a1a1a;
@@ -736,10 +735,6 @@ const scrollToTopButtonStyle = css`
     box-shadow:
       0 6px 16px rgba(0, 0, 0, 0.4),
       0 0 30px rgba(96, 165, 250, 0.4);
-  }
-
-  &:active {
-    transform: translateY(0);
   }
 `
 
