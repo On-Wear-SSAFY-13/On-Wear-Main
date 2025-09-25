@@ -214,11 +214,9 @@ export default function ImageSearchPage() {
       let useFile: File
       if (/^https?:\/\//i.test(src)) {
         let proxiedUrl = src
-        if (import.meta.env.DEV) {
-          const s3Prefix = 'https://myssafy.s3.us-east-1.amazonaws.com/'
-          if (src.startsWith(s3Prefix)) {
-            proxiedUrl = '/api/s3/' + src.substring(s3Prefix.length)
-          }
+        const s3Prefix = 'https://myssafy.s3.us-east-1.amazonaws.com/'
+        if (src.startsWith(s3Prefix)) {
+          proxiedUrl = `${src}?${Date.now()}`
         }
         const resp = await fetch(proxiedUrl)
         const blob = await resp.blob()
