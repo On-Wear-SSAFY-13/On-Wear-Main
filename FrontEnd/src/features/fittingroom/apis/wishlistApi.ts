@@ -1,5 +1,5 @@
 import apiInstance from '@/common/core/apiInstance'
-import { type WishlistApiResponse } from '@/features/mypage/types'
+import { type WishlistApiResponse } from '@/features/fittingroom/types'
 
 /**
  * 찜목록 조회 API

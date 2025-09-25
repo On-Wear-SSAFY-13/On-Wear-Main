@@ -2,7 +2,7 @@ import apiInstance from '@/common/core/apiInstance'
 import {
   type SaveCoordinationRequest,
   type SaveCoordinationResponse,
-} from '@/features/mypage/types'
+} from '@/features/fittingroom/types'
 
 /**
  * 코디를 저장합니다

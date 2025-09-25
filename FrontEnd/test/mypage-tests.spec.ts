@@ -10,7 +10,7 @@ import { createTestAuthData, logTestEnvInfo } from './utils/env'
 
 test.describe('MyPage - 마이페이지 기능 테스트', () => {
   const BASE_URL = 'http://localhost:5173'
-  const MYPAGE_URL = `${BASE_URL}/mypage`
+  const MYPAGE_URL = `${BASE_URL}/fittingroom`
   const MAIN_URL = `${BASE_URL}/main`
 
   // 환경변수에서 로그인 토큰 정보 로드
@@ -137,7 +137,7 @@ test.describe('MyPage - 마이페이지 기능 테스트', () => {
       await expect(page.locator('button:has-text("LOGOUT")')).toBeVisible({
         timeout: 15000,
       })
-      await expect(page.locator('[href="/mypage"]')).toBeVisible({
+      await expect(page.locator('[href="/fittingroom"]')).toBeVisible({
         timeout: 10000,
       })
     })

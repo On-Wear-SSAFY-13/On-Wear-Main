@@ -52,7 +52,7 @@ import {
   type CodiClothingItem,
   type WishlistItem,
   type CoordinationItem,
-} from '@/features/mypage/types'
+} from '@/features/fittingroom/types'
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 import { getProductDetail } from '@/common/clothes_detail/apis/clothesDetailApi'
 

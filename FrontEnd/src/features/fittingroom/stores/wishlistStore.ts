@@ -1,11 +1,11 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { getWishlist } from '@/features/mypage/apis/wishlistApi'
+import { getWishlist } from '@/features/fittingroom/apis/wishlistApi'
 import {
   type WishlistItem,
   type ClothingItem,
   type CategoryType,
-} from '@/features/mypage/types'
+} from '@/features/fittingroom/types'
 
 interface WishlistState {
   // 데이터 상태

@@ -1,7 +1,0 @@
-export { default as ModelViewer } from '@/features/mypage/components/ModelViewer'
-export { default as ActionButtons } from '@/features/mypage/components/ActionButtons'
-export { default as TabButtons } from '@/features/mypage/components/TabButtons'
-export { default as CategoryTabs } from '@/features/mypage/components/CategoryTabs'
-export { default as HybridScrollGrid } from '@/features/mypage/components/HybridScrollGrid'
-export { default as UploadModal } from '@/features/mypage/components/UploadModal'
-export { default as TutorialTooltip } from '@/features/mypage/components/TutorialTooltip'

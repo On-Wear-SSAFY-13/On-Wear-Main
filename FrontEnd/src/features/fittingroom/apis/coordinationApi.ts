@@ -1,5 +1,5 @@
 import apiInstance from '@/common/core/apiInstance'
-import { type CoordinationApiResponse } from '@/features/mypage/types'
+import { type CoordinationApiResponse } from '@/features/fittingroom/types'
 import { AxiosError } from 'axios'
 
 /**

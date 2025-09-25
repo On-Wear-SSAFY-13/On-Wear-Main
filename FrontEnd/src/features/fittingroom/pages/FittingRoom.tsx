@@ -11,7 +11,7 @@ import {
   CategoryTabs,
   HybridScrollGrid,
   UploadModal,
-} from '@/features/mypage/components'
+} from '@/features/fittingroom/components'
 import FittingClothesDetailModal from '@/common/clothes_detail/pages/FittingClothesDetailModal'
 import CodiDetailModal from '@/common/clothes_detail/pages/CodiDetailModal'
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
@@ -20,21 +20,24 @@ import {
   getLikedProducts,
   toggleProductLike,
 } from '@/common/clothes_detail/apis/clothesDetailApi'
-import { useWishlistStore } from '@/features/mypage/stores/wishlistStore'
-import { useCoordinationStore } from '@/features/mypage/stores/coordinationStore'
-import { type TabType, type CategoryType } from '@/features/mypage/types'
+import { useWishlistStore } from '@/features/fittingroom/stores/wishlistStore'
+import { useCoordinationStore } from '@/features/fittingroom/stores/coordinationStore'
+import { type TabType, type CategoryType } from '@/features/fittingroom/types'
 import {
   saveCoordination,
   validateCoordinationData,
-} from '@/features/mypage/apis/saveCoordinationApi'
-import { deleteCoordination } from '@/features/mypage/apis/coordinationApi'
+} from '@/features/fittingroom/apis/saveCoordinationApi'
+import { deleteCoordination } from '@/features/fittingroom/apis/coordinationApi'
 import {
   updateMannequin,
   deleteMannequin,
   getMannequins,
   type Mannequin,
-} from '@/features/mypage/apis/mannequinApi'
-import { tryOnClothes, type TryOnRequest } from '@/features/mypage/apis/tryOn'
+} from '@/features/fittingroom/apis/mannequinApi'
+import {
+  tryOnClothes,
+  type TryOnRequest,
+} from '@/features/fittingroom/apis/tryOn'
 import { useAuthStore } from '@/common/auth/stores/authStore'
 import { ToastProvider, useToast } from '@/common/components/Toast'
 

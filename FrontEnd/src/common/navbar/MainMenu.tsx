@@ -44,10 +44,10 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
           <span className="menu-text">Search</span>
         </button>
         <button
-          css={[menuItemStyle, isActive('/mypage') && activeMenuItemStyle]}
+          css={[menuItemStyle, isActive('/fittingroom') && activeMenuItemStyle]}
           onClick={() =>
             isLoggedIn
-              ? navigate('/mypage')
+              ? navigate('/fittingroom')
               : showToast('로그인이 필요한 서비스입니다.')
           }
         >
@@ -100,7 +100,7 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
           <button
             css={[
               menuItemStyle,
-              location.pathname === '/mypage' && activeMenuItemStyle,
+              location.pathname === '/fittingroom' && activeMenuItemStyle,
             ]}
             onClick={startGoogleLogin}
           >
@@ -111,7 +111,7 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
           <button
             css={[
               menuItemStyle,
-              location.pathname === '/mypage' && activeMenuItemStyle,
+              location.pathname === '/fittingroom' && activeMenuItemStyle,
             ]}
             onClick={storeLogout}
           >

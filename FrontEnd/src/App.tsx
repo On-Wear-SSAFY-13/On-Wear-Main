@@ -1,7 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import MainLayout from '@/common/layouts/MainLayout'
 import MainPage from '@/features/main/pages/MainPage'
-import MyPage from '@/features/mypage/pages/MyPage'
+import FittingRoom from '@/features/fittingroom/pages/FittingRoom'
 import RecommendPage from '@/features/recommend/pages/RecommendPage'
 import HotItemsPage from '@/features/hotitems/pages/HotItemsPage'
 import SearchResultPage from '@/features/search/pages/SearchResultPage'
@@ -14,7 +14,7 @@ function App() {
       <Route element={<MainLayout />}>
         <Route path="/" element={<MainPage />} />
         <Route path="/main" element={<MainPage />} />
-        <Route path="/mypage" element={<MyPage />} />
+        <Route path="/fittingroom" element={<FittingRoom />} />
         <Route path="/search" element={<SearchResultPage />} />
         <Route path="/image-search" element={<ImageSearchPage />} />
         <Route path="/recommend" element={<RecommendPage />} />

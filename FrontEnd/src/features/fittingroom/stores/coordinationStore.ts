@@ -1,11 +1,11 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { getCoordination } from '@/features/mypage/apis/coordinationApi'
+import { getCoordination } from '@/features/fittingroom/apis/coordinationApi'
 import {
   type CoordinationItem,
   type CodiClothingItem,
   type CategoryType,
-} from '@/features/mypage/types'
+} from '@/features/fittingroom/types'
 
 interface CoordinationState {
   // 데이터 상태

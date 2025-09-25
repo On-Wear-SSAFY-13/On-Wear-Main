@@ -299,9 +299,9 @@ export default function ClothesDetailModal({
     } catch (err) {
       console.error('TRY ON 중 찜하기 자동 처리 실패:', err)
     } finally {
-      // 모달 닫기 후 마이페이지로 이동
+      // 모달 닫기 후 피팅룸으로 이동
       onClose()
-      navigate('/mypage')
+      navigate('/fittingroom')
     }
   }
 

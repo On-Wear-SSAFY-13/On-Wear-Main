@@ -23,7 +23,7 @@ export default function MainContent() {
     switch (category) {
       case 'FITTING':
         if (isLoggedIn) {
-          navigate('/mypage')
+          navigate('/fittingroom')
         } else {
           showToast('로그인이 필요한 서비스입니다.')
         }
