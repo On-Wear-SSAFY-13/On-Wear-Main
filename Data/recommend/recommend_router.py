@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Optional
 from auth.security import verify_access_token
 from recommend.recommend_service import (
@@ -36,7 +37,6 @@ async def recommend(
         recommendations = get_recommendations(member_id, page, size)
     else:
         recommendations = get_popular_products(page, size)
-
     return {
         "status": status.HTTP_200_OK,
         "message": "Recommend successfully",

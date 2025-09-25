@@ -1,10 +1,11 @@
 import os
+from auth.security import verify_access_token
 from utils.fast_logging import logger
 from crawl.dto import crawl_res
 
 from . import crawl_service
 from dotenv import load_dotenv
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
 load_dotenv()
 
@@ -27,7 +28,14 @@ async def health_check():
 
 
 @router.get("/start", status_code=status.HTTP_200_OK, response_model=crawl_res.CrawlRes)
-async def start_crawling():
+async def start_crawling(member_id=Depends(verify_access_token)):
+    if member_id != 10:
+        return {
+            "status": status.HTTP_403_FORBIDDEN,
+            "message": "Only admin can start crawling",
+            "data": [],
+        }
+
     """
     데이터 수집 및 MongoDB 업로드
     """

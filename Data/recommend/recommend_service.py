@@ -77,44 +77,57 @@ def calculate_user_history(user_history):
         return None
 
     ordered_docs = get_ordered_docs(user_history)
+
     pid_to_vec = get_pid_to_vec(ordered_docs)
+
     recency_scores = calculate_time_weighted_score(user_history)
+
     user_vec = calculate_user_vector(user_history, pid_to_vec, recency_scores)
 
     return user_vec
 
 
-def get_products_from_ids(ids):
-    find_args = {
-        "_id": 0,
-        "id": 1,
-        "thumbnail": 1,
-        "brand": 1,
-        "name": 1,
-        "price": 1,
-        "originUrl": 1,
-        "styleList": 1,
-    }
+def parsing_style_list(style_list: str) -> list:
+    if not style_list:
+        return []
+    styles = style_list.split(",")
+    parsed_styles = []
+    for style in styles:
+        if "(" in style and ")" in style:
+            name, score = style.split("(")
+            score = score.replace(")", "")
+            try:
+                score = int(score)
+            except ValueError:
+                score = 0
+            parsed_styles.append({"name": name.strip(), "score": score})
+        else:
+            parsed_styles.append({"name": style.strip(), "score": 0})
+    return parsed_styles
 
-    products = list(products_col.find({"id": {"$in": ids}}, find_args))
-    formatted_products = [
-        {
-            "productId": p.get("id", ""),
-            "productName": p.get("name", ""),
-            "productBrand": p.get("brand", ""),
-            "productPrice": p.get("price", 0),
-            "productImageUrl": p.get("thumbnail", ""),
-            "productUrl": p.get("originUrl", ""),
-            "styleList": p.get("styleList", []),
+
+def get_products_from_ids(ids, metadatas):
+    id_to_metadata = {meta["product_id"]: meta for meta in metadatas}
+    formatted_products = []
+
+    for pid in ids:
+        metadata = id_to_metadata.get(pid, {})
+        styleList = parsing_style_list(metadata.get("styleList", []))
+        formatted_product = {
+            "productId": pid,
+            "productName": metadata.get("name", ""),
+            "productBrand": metadata.get("brand", ""),
+            "productPrice": metadata.get("price", 0),
+            "productImageUrl": metadata.get("thumbnail", ""),
+            "productUrl": metadata.get("originUrl", ""),
+            "styleList": styleList,
         }
-        for p in products
-    ]
+        formatted_products.append(formatted_product)
 
     return formatted_products
 
 
 def get_recommendations(member_id: int, page: int = 0, size: int = 10):
-
     data = get_user_history(member_id)
 
     if not data:
@@ -128,10 +141,10 @@ def get_recommendations(member_id: int, page: int = 0, size: int = 10):
     start_idx = page * size
     end_idx = start_idx + size
     paginated_ids = chroma_results["ids"][0][start_idx:end_idx]
+    metadatas = chroma_results["metadatas"][0][start_idx:end_idx]
 
     # 페이지네이션된 id로 MongoDB 조회
-    products = get_products_from_ids(paginated_ids)
-
+    products = get_products_from_ids(paginated_ids, metadatas)
     styleTags = Counter()
     for prod in products:
         for tag in prod.get("styleList", []):

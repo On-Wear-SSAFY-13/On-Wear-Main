@@ -49,7 +49,7 @@ def save_user_history(member_id: str, product_id: int, timestamp, actionType: st
         field_name = f"{product_id}_{actionType}"
 
         r.zadd(key, {field_name: timestamp})
-        r.zremrangebyrank(key, 0, -11)
+        r.zremrangebyrank(key, 0, -21)
         return True
     except Exception as e:
         print(f"Redis 클릭 히스토리 저장 오류: {e}")

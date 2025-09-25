@@ -18,7 +18,6 @@ collection = client.get_collection("products")
 def get_results_from_chromadb(user_vec):
     query_vector = user_vec.tolist()
     results = collection.query(
-        query_embeddings=[query_vector],
-        n_results=100,
+        query_embeddings=[query_vector], n_results=100, include=["metadatas"]
     )
     return results
