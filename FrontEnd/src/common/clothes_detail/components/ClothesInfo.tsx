@@ -226,7 +226,7 @@ const actionButtonStyle = css`
 
 const likeButtonStyle = css`
   background: #111111;
-  color: #60a5fa; /* 네온 블루 */
+  color: #d1d5db; /* 회색색 */
   border: 1px solid #2a2a2a;
 
   &:hover {
@@ -243,13 +243,13 @@ const likedButtonStyle = css`
 
 const tryOnButtonStyle = css`
   background: #111111; /* 네온 다크 베이스 */
-  color: #a8e840; /* 네온 라임 텍스트 */
+  color: rgb(236, 236, 236); /* 약간 회색 텍스트 */
   border: 1px solid #2a2a2a;
   box-shadow: 0 0 0 rgba(0, 0, 0, 0);
 
   &:hover {
     background: #1a1a1a;
-    color: #60a5fa; /* 네온 블루 강조 */
+    color: #a8e840; /* 네온 초록 강조 */
     box-shadow: 0 0 12px rgba(168, 232, 64, 0.25);
   }
 `

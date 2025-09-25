@@ -19,6 +19,7 @@ interface CategorySectionProps {
   onProductClick: (productId: string) => void
   onToggleLike: (productId: string) => void
   onPageChange: (page: number) => void
+  onScrollToTop?: () => void
   isLoggedIn?: boolean
 }
 
@@ -28,6 +29,7 @@ export default function CategorySection({
   onProductClick,
   onToggleLike,
   onPageChange,
+  onScrollToTop,
   isLoggedIn = true,
 }: CategorySectionProps) {
   return (
@@ -46,6 +48,7 @@ export default function CategorySection({
           onProductClick={onProductClick}
           onToggleLike={onToggleLike}
           onPageChange={onPageChange}
+          onScrollToTop={onScrollToTop}
           isLoggedIn={isLoggedIn}
         />
       ) : categoryData?.loading ? (

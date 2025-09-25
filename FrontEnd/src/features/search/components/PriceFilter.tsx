@@ -17,7 +17,7 @@ const PRICE_RANGES = {
   '30k-50k': { min: 30000, max: 50000 },
   '50k-80k': { min: 50000, max: 80000 },
   '80k-100k': { min: 80000, max: 100000 },
-  'over-100k': { min: 100000, max: 999999 },
+  'over-100k': { min: 100000, max: 100000000 },
 } as const
 
 const PRICE_BUTTONS = [
@@ -35,53 +35,42 @@ export default function PriceFilter({
   onPriceRangesChange,
   priceRanges = [],
 }: PriceFilterProps) {
-  const [internalSelectedPriceRanges, setInternalSelectedPriceRanges] =
-    useState<Set<string>>(new Set())
+  const [selectedPriceRanges, setSelectedPriceRanges] = useState<Set<string>>(
+    new Set(),
+  )
   const [customPriceRange, setCustomPriceRange] = useState(DEFAULT_CUSTOM_RANGE)
 
-  // prop으로 받은 priceRanges를 기반으로 현재 선택된 범위 계산
-  const getCurrentSelectedRanges = (): Set<string> => {
-    if (priceRanges.length === 0) return internalSelectedPriceRanges
-
-    const ranges = new Set<string>()
-    priceRanges.forEach((range) => {
-      // 미리 정의된 범위와 매칭
-      Object.entries(PRICE_RANGES).forEach(([key, value]) => {
-        if (value.min === range.min && value.max === range.max) {
-          ranges.add(key)
-        }
-      })
-      // 커스텀 범위인지 확인
-      if (!ranges.size && (range.min !== 0 || range.max !== 999999)) {
-        ranges.add('custom')
-        setCustomPriceRange(range)
-      }
-    })
-    return ranges
-  }
-
-  const currentSelectedRanges = getCurrentSelectedRanges()
-
-  // prop이 변경될 때 내부 상태 동기화
+  // prop으로 받은 priceRanges를 기반으로 내부 상태 동기화
   useEffect(() => {
     if (priceRanges.length === 0) {
-      setInternalSelectedPriceRanges(new Set())
+      setSelectedPriceRanges(new Set())
+      setCustomPriceRange(DEFAULT_CUSTOM_RANGE)
     } else {
       const ranges = new Set<string>()
+      let hasCustomRange = false
+
       priceRanges.forEach((range) => {
+        let isPresetRange = false
         // 미리 정의된 범위와 매칭
         Object.entries(PRICE_RANGES).forEach(([key, value]) => {
           if (value.min === range.min && value.max === range.max) {
             ranges.add(key)
+            isPresetRange = true
           }
         })
+
         // 커스텀 범위인지 확인
-        if (!ranges.size && (range.min !== 0 || range.max !== 999999)) {
+        if (!isPresetRange) {
           ranges.add('custom')
           setCustomPriceRange(range)
+          hasCustomRange = true
         }
       })
-      setInternalSelectedPriceRanges(ranges)
+
+      setSelectedPriceRanges(ranges)
+      if (!hasCustomRange) {
+        setCustomPriceRange(DEFAULT_CUSTOM_RANGE)
+      }
     }
   }, [priceRanges])
 
@@ -99,7 +88,7 @@ export default function PriceFilter({
   }
 
   const handlePriceRangeSelect = (range: string) => {
-    const newSelectedRanges = new Set(currentSelectedRanges)
+    const newSelectedRanges = new Set(selectedPriceRanges)
 
     if (range === 'custom') {
       // 직접 입력 토글
@@ -119,28 +108,61 @@ export default function PriceFilter({
       }
     }
 
-    setInternalSelectedPriceRanges(newSelectedRanges)
+    setSelectedPriceRanges(newSelectedRanges)
     onPriceRangesChange(convertToPriceRanges(newSelectedRanges))
   }
 
-  const handleCustomPriceChange = (field: 'min' | 'max', value: number) => {
-    let newRange = { ...customPriceRange, [field]: value }
+  const handleCustomPriceChange = (type: 'min' | 'max', value: string) => {
+    const numValue = value === '' ? 0 : Number(value)
+    let validatedValue = isNaN(numValue) ? 0 : Math.max(0, numValue)
 
-    // 유효성 검증: 최솟값이 최댓값을 넘지 않도록 조정
-    if (field === 'min' && value > customPriceRange.max) {
-      newRange = { min: value, max: value }
-    } else if (field === 'max' && value < customPriceRange.min) {
-      newRange = { min: customPriceRange.min, max: customPriceRange.min }
+    // 최대값 제한 (예: 1억원)
+    const MAX_PRICE = 100000000
+    validatedValue = Math.min(validatedValue, MAX_PRICE)
+
+    const newCustomRange = { ...customPriceRange }
+
+    if (type === 'min') {
+      newCustomRange.min = validatedValue
+      // 최솟값이 최댓값보다 크면 최댓값을 최솟값으로 조정
+      if (validatedValue > customPriceRange.max) {
+        newCustomRange.max = validatedValue
+      }
+    } else {
+      newCustomRange.max = validatedValue
+      // 최댓값이 최솟값보다 작으면 최솟값을 최댓값으로 조정
+      if (validatedValue < customPriceRange.min) {
+        newCustomRange.min = validatedValue
+      }
     }
 
-    setCustomPriceRange(newRange)
+    setCustomPriceRange(newCustomRange)
 
-    // 커스텀 범위가 선택되어 있으면 즉시 반영
-    if (currentSelectedRanges.has('custom')) {
-      const newSelectedRanges = new Set(currentSelectedRanges)
-      onPriceRangesChange(convertToPriceRanges(newSelectedRanges))
+    // custom이 선택된 상태일 때만 onChange 호출
+    if (selectedPriceRanges.has('custom')) {
+      const newSelectedRanges = new Set(selectedPriceRanges)
+      const updatedRanges: PriceRange[] = Array.from(newSelectedRanges)
+        .filter((rangeKey) => rangeKey !== 'custom')
+        .map((rangeKey) => PRICE_RANGES[rangeKey as keyof typeof PRICE_RANGES])
+
+      updatedRanges.push(newCustomRange)
+      onPriceRangesChange(updatedRanges)
     }
   }
+
+  // 가격 범위 유효성 검사
+  const validatePriceRange = (min: number, max: number) => {
+    if (min < 0 || max < 0) return false
+    if (min > max) return false
+    if (min > 100000000 || max > 100000000) return false // 1억원 초과
+    if (min === max && min === 0) return false // 둘 다 0인 경우
+    return true
+  }
+
+  const isValidPriceRange = validatePriceRange(
+    customPriceRange.min,
+    customPriceRange.max,
+  )
 
   return (
     <PriceFilterContainer>
@@ -148,7 +170,7 @@ export default function PriceFilter({
         {PRICE_BUTTONS.map((button) => (
           <PriceButton
             key={button.key}
-            isActive={currentSelectedRanges.has(button.key)}
+            isActive={selectedPriceRanges.has(button.key)}
             onClick={() => handlePriceRangeSelect(button.key)}
           >
             {button.label}
@@ -156,37 +178,50 @@ export default function PriceFilter({
         ))}
       </PriceButtons>
 
-      {currentSelectedRanges.has('custom') && (
+      {selectedPriceRanges.has('custom') && (
         <CustomPriceRange>
-          <PriceLabel>가격 범위</PriceLabel>
-          <PriceInput
-            type="number"
-            placeholder="최소"
-            min="0"
-            max={customPriceRange.max}
-            value={customPriceRange.min || ''}
-            onChange={(e) =>
-              handleCustomPriceChange('min', parseInt(e.target.value) || 0)
-            }
-          />
-          <PriceLabel>~</PriceLabel>
-          <PriceInput
-            type="number"
-            placeholder="최대"
-            min={customPriceRange.min}
-            value={
-              customPriceRange.max === DEFAULT_CUSTOM_RANGE.max
-                ? ''
-                : customPriceRange.max
-            }
-            onChange={(e) =>
-              handleCustomPriceChange(
-                'max',
-                parseInt(e.target.value) || DEFAULT_CUSTOM_RANGE.max,
-              )
-            }
-          />
-          <PriceLabel>원</PriceLabel>
+          <PriceInputContainer>
+            <PriceInputWrapper>
+              <PriceInputLabel>최소</PriceInputLabel>
+              <PriceInput
+                type="number"
+                placeholder="0"
+                value={customPriceRange.min || ''}
+                onChange={(e) => handleCustomPriceChange('min', e.target.value)}
+                min="0"
+                max="100000000"
+                isInvalid={!isValidPriceRange}
+              />
+              <PriceUnit>원</PriceUnit>
+            </PriceInputWrapper>
+
+            <PriceInputWrapper>
+              <PriceInputLabel>최대</PriceInputLabel>
+              <PriceInput
+                type="number"
+                placeholder="99999"
+                value={customPriceRange.max || ''}
+                onChange={(e) => handleCustomPriceChange('max', e.target.value)}
+                min="0"
+                max="100000000"
+                isInvalid={!isValidPriceRange}
+              />
+              <PriceUnit>원</PriceUnit>
+            </PriceInputWrapper>
+          </PriceInputContainer>
+
+          {!isValidPriceRange && (
+            <ErrorMessage>
+              올바른 가격 범위를 입력해주세요. (최솟값 ≤ 최댓값, 1억원 이하)
+            </ErrorMessage>
+          )}
+
+          {isValidPriceRange && (
+            <PriceRangeInfo>
+              현재 범위: {customPriceRange.min.toLocaleString()}원 ~{' '}
+              {customPriceRange.max.toLocaleString()}원
+            </PriceRangeInfo>
+          )}
         </CustomPriceRange>
       )}
     </PriceFilterContainer>
@@ -201,58 +236,146 @@ const PriceFilterContainer = styled.div`
 
 const PriceButtons = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px auto 0;
+  padding: 0 20px;
+  width: 100%;
+  max-width: 280px;
 `
 
 const PriceButton = styled.button<{ isActive: boolean }>`
-  padding: 8px 16px;
-  border: 1px solid ${(props) => (props.isActive ? '#007bff' : '#e9ecef')};
-  border-radius: 20px;
-  background: ${(props) => (props.isActive ? '#007bff' : 'white')};
-  color: ${(props) => (props.isActive ? 'white' : '#666')};
+  padding: 8px 14px;
+  border: 1px solid ${(props) => (props.isActive ? '#a8e840' : '#374151')};
+  border-radius: 8px;
+  background: ${(props) => (props.isActive ? '#1a1a1a' : '#1a1a1a')};
+  color: ${(props) => (props.isActive ? '#a8e840' : '#9ca3af')};
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
+  min-height: 36px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 
   &:hover {
-    border-color: #007bff;
-    color: ${(props) => (props.isActive ? 'white' : '#007bff')};
-    background: ${(props) => (props.isActive ? '#0056b3' : '#f8f9fa')};
+    border-color: #a8e840;
+    background: ${(props) => (props.isActive ? '#1a1a1a' : '#0f1115')};
+    color: #a8e840;
+    transform: translateY(-1px);
+    box-shadow: ${(props) =>
+      props.isActive
+        ? '0 2px 8px rgba(168, 232, 64, 0.3), 0 0 12px rgba(168, 232, 64, 0.2)'
+        : '0 1px 4px rgba(0, 0, 0, 0.2)'};
   }
 `
 
 const CustomPriceRange = styled.div`
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-  padding: 12px;
-  background: #f8f9fa;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px auto;
+  padding: 14px;
+  background: #1a1a1a;
   border-radius: 8px;
-  border: 1px solid #e9ecef;
+  border: 1px solid #374151;
+  width: 100%;
+  max-width: 600px;
+  box-sizing: border-box;
 `
 
-const PriceInput = styled.input`
-  width: 100px;
-  padding: 8px 12px;
-  border: 1px solid #ddd;
+const PriceInput = styled.input<{ isInvalid?: boolean }>`
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid ${(props) => (props.isInvalid ? '#ef4444' : '#374151')};
   border-radius: 6px;
-  font-size: 14px;
+  font-size: 13px;
   text-align: center;
-  background: white;
+  background: #0f1115;
+  color: #ffffff;
+  font-weight: 600;
+  box-sizing: border-box;
+  min-width: 0;
+  transition: all 0.2s ease;
 
   &:focus {
     outline: none;
-    border-color: #6c757d;
-    box-shadow: 0 0 0 2px rgba(108, 117, 125, 0.1);
+    border-color: ${(props) => (props.isInvalid ? '#ef4444' : '#a8e840')};
+    box-shadow: 0 0 0 2px
+      ${(props) =>
+        props.isInvalid
+          ? 'rgba(239, 68, 68, 0.15)'
+          : 'rgba(168, 232, 64, 0.15)'};
+    background: #1a1a1a;
+  }
+
+  &::placeholder {
+    color: #9ca3af;
+    font-size: 12px;
+  }
+
+  /* 숫자 입력 스피너 제거 (선택사항) */
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  &[type='number'] {
+    -moz-appearance: textfield;
   }
 `
 
-const PriceLabel = styled.span`
-  font-size: 14px;
-  color: #666;
+const PriceInputContainer = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+  width: 100%;
+`
+
+const PriceInputWrapper = styled.div`
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+`
+
+const PriceInputLabel = styled.label`
+  font-size: 12px;
+  color: #9ca3af;
+  font-weight: 600;
+  min-width: 35px;
+`
+
+const PriceUnit = styled.span`
+  font-size: 12px;
+  color: #9ca3af;
+  font-weight: 500;
+  min-width: 20px;
+`
+
+const ErrorMessage = styled.div`
+  font-size: 11px;
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: 4px;
+  padding: 6px 8px;
+  text-align: center;
+  font-weight: 500;
+`
+
+const PriceRangeInfo = styled.div`
+  font-size: 11px;
+  color: #6b7280;
+  text-align: center;
+  padding: 4px 8px;
+  background: rgba(107, 114, 128, 0.1);
+  border-radius: 4px;
   font-weight: 500;
 `

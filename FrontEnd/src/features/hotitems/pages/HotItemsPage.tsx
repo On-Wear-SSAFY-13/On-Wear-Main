@@ -472,6 +472,7 @@ export default function HotItemsPage() {
                       onPageChange={(page) =>
                         loadMoreProducts(cat, subKey, page)
                       }
+                      onScrollToTop={scrollToTop}
                       isLoggedIn={isLoggedIn}
                     />
                   </div>
@@ -552,7 +553,6 @@ const containerStyle = css`
   top: 0;
   bottom: 0;
   background: #0f1115;
-  min-height: 100vh;
   display: flex;
   flex-direction: row;
   overflow: hidden;
@@ -595,7 +595,7 @@ const sectionStyle = css`
 
 const mainContentStyle = css`
   width: 80%;
-  height: calc(100vh - 40px);
+  height: 100vh;
   overflow-y: scroll;
   padding: 0 20px;
 
@@ -622,7 +622,7 @@ const mainContentStyle = css`
 
 const rightContentStyle = css`
   width: 20%;
-  height: calc(100vh - 40px);
+  height: 100vh;
   background: #072bed;
   overflow: hidden;
   position: relative;

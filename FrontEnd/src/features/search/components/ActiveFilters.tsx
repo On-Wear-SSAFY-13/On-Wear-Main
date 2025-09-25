@@ -6,7 +6,7 @@ interface ActiveFiltersProps {
   selectedBrands: string[]
   selectedStyles: string[]
   wishlistOnly: boolean
-  sortOption: SortOption | null
+  sortOptions: SortOption[]
   onRemovePriceRange: (index: number) => void
   onRemoveBrand: (index: number) => void
   onRemoveStyle: (index: number) => void
@@ -19,7 +19,7 @@ export default function ActiveFilters({
   selectedBrands,
   selectedStyles,
   wishlistOnly,
-  sortOption,
+  sortOptions,
   onRemovePriceRange,
   onRemoveBrand,
   onRemoveStyle,
@@ -31,7 +31,7 @@ export default function ActiveFilters({
     selectedBrands.length > 0 ||
     selectedStyles.length > 0 ||
     wishlistOnly ||
-    sortOption
+    sortOptions.length > 0
 
   if (!hasActiveFilters) return null
 
@@ -71,8 +71,8 @@ export default function ActiveFilters({
             </RemoveFilterButton>
           </FilterTag>
         )}
-        {sortOption && (
-          <FilterTag>
+        {sortOptions.map((sortOption, index) => (
+          <FilterTag key={`sort-${index}`}>
             정렬:{' '}
             {(sortOption === 'name-asc' && '이름순 (가나다)') ||
               (sortOption === 'name-desc' && '이름순 (하파타)') ||
@@ -80,7 +80,7 @@ export default function ActiveFilters({
               (sortOption === 'price-low' && '저가순')}
             <RemoveFilterButton onClick={onRemoveSort}>×</RemoveFilterButton>
           </FilterTag>
-        )}
+        ))}
       </FilterTags>
     </ActiveFiltersContainer>
   )

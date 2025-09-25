@@ -4,7 +4,8 @@ import styled from '@emotion/styled'
 import PopularSearchList from '@/features/search/components/PopularSearchList'
 import RecommSearchList from '@/features/search/components/RecommSearchList'
 import SearchHeader from '@/features/search/components/SearchHeader'
-import FilterSection from '@/features/search/components/FilterSection'
+// FilterSection is used inside RigntSide component
+import RigntSide from '@/features/search/components/rigntside'
 import ActiveFilters from '@/features/search/components/ActiveFilters'
 import ProductGrid from '@/features/search/components/ProductGrid'
 import { SectionTitle } from '@/features/search/components/SearchItemStyles'
@@ -41,7 +42,7 @@ export default function SearchResultPage() {
   const [selectedBrands, setSelectedBrands] = useState<string[]>([])
   const [selectedStyles, setSelectedStyles] = useState<string[]>([])
   const [wishlistOnly, setWishlistOnly] = useState(false)
-  const [sortOption, setSortOption] = useState<SortOption | null>(null)
+  const [sortOptions, setSortOptions] = useState<SortOption[]>([])
   const [isSearchExpanded, setIsSearchExpanded] = useState(false)
   const [searchValue, setSearchValue] = useState('')
   const [recentSearches, setRecentSearches] = useState<string[]>([])
@@ -115,20 +116,49 @@ export default function SearchResultPage() {
 
   // 정렬된 상품 계산
   const sortedProducts = [...filteredProducts].sort((a, b) => {
-    if (!sortOption) return 0
+    if (sortOptions.length === 0) return 0
 
-    switch (sortOption) {
+    // 첫 번째 정렬 옵션을 우선 적용
+    const primarySort = sortOptions[0]
+    let result = 0
+
+    switch (primarySort) {
       case 'name-asc':
-        return a.productName.localeCompare(b.productName)
+        result = a.productName.localeCompare(b.productName)
+        break
       case 'name-desc':
-        return b.productName.localeCompare(a.productName)
+        result = b.productName.localeCompare(a.productName)
+        break
       case 'price-high':
-        return b.productPrice - a.productPrice
+        result = b.productPrice - a.productPrice
+        break
       case 'price-low':
-        return a.productPrice - b.productPrice
+        result = a.productPrice - b.productPrice
+        break
       default:
         return 0
     }
+
+    // 동일한 경우 두 번째 정렬 옵션 적용
+    if (result === 0 && sortOptions.length > 1) {
+      const secondarySort = sortOptions[1]
+      switch (secondarySort) {
+        case 'name-asc':
+          result = a.productName.localeCompare(b.productName)
+          break
+        case 'name-desc':
+          result = b.productName.localeCompare(a.productName)
+          break
+        case 'price-high':
+          result = b.productPrice - a.productPrice
+          break
+        case 'price-low':
+          result = a.productPrice - b.productPrice
+          break
+      }
+    }
+
+    return result
   })
 
   // 필터링된 상품들에 페이지네이션 적용
@@ -137,12 +167,13 @@ export default function SearchResultPage() {
     priceRanges.length > 0 ||
     selectedBrands.length > 0 ||
     selectedStyles.length > 0 ||
-    wishlistOnly
+    wishlistOnly ||
+    sortOptions.length > 0
 
   // 필터가 적용된 경우: 클라이언트 페이지네이션, 필터가 없는 경우: API 페이지네이션
   const paginatedProducts = isFilterApplied
     ? sortedProducts.slice(0, (filteredCurrentPage + 1) * itemsPerPage)
-    : products
+    : sortedProducts
   const hasMoreFiltered = isFilterApplied
     ? paginatedProducts.length < sortedProducts.length
     : false
@@ -300,7 +331,7 @@ export default function SearchResultPage() {
   // 필터가 변경될 때 필터링된 상품 페이지 초기화
   useEffect(() => {
     setFilteredCurrentPage(0)
-  }, [priceRanges, selectedBrands, selectedStyles, wishlistOnly, sortOption])
+  }, [priceRanges, selectedBrands, selectedStyles, wishlistOnly, sortOptions])
 
   // 찜한 상품 목록 초기 로드 (핫아이템 패턴)
   useEffect(() => {
@@ -439,8 +470,8 @@ export default function SearchResultPage() {
     setPriceRanges(ranges)
   }
 
-  const handleSortChange = (sort: SortOption | null) => {
-    setSortOption(sort)
+  const handleSortChange = (sorts: SortOption[]) => {
+    setSortOptions(sorts)
   }
 
   // 상품 클릭 핸들러
@@ -592,7 +623,7 @@ export default function SearchResultPage() {
   }
 
   const handleRemoveSort = () => {
-    setSortOption(null)
+    setSortOptions([])
   }
 
   // 검색어 지우기 핸들러
@@ -603,68 +634,95 @@ export default function SearchResultPage() {
 
   return (
     <Container>
-      {/* 검색바 */}
-      <SearchBar ref={searchRef} isExpanded={isSearchExpanded}>
-        <SearchInput
-          type="text"
-          value={searchValue}
-          onClick={handleSearchInputClick}
-          onChange={handleSearchInputChange}
-          onKeyDown={handleSearchInputKeyDown}
-          placeholder="검색어를 입력하세요"
-        />
-        {searchValue && (
-          <ClearButton onClick={handleClearSearch}>×</ClearButton>
-        )}
-        <SearchIcon onClick={() => handleSearch(searchValue)}>🔍︎</SearchIcon>
+      <MainContent>
+        {/* 검색바 */}
+        <SearchBar ref={searchRef} isExpanded={isSearchExpanded}>
+          <SearchInput
+            type="text"
+            value={searchValue}
+            onClick={handleSearchInputClick}
+            onChange={handleSearchInputChange}
+            onKeyDown={handleSearchInputKeyDown}
+            placeholder="검색어를 입력하세요"
+          />
+          {searchValue && (
+            <ClearButton onClick={handleClearSearch}>×</ClearButton>
+          )}
+          <SearchIcon onClick={() => handleSearch(searchValue)}>🔍︎</SearchIcon>
 
-        {isSearchExpanded && (
-          <SearchDropdown>
-            {/* 최근 검색어 */}
-            {recentSearches.length > 0 && (
-              <>
-                <SectionTitle>최근 검색어</SectionTitle>
-                <RecentSearches>
-                  {recentSearches.map((search, index) => (
-                    <RecentSearchTag
-                      key={index}
-                      onClick={() => handleSearchFromDropdown(search)}
-                    >
-                      <RecentSearchText>{search}</RecentSearchText>
-                      <DeleteButton
-                        onClick={(e) => handleDeleteRecentSearch(search, e)}
+          {isSearchExpanded && (
+            <SearchDropdown>
+              {/* 최근 검색어 */}
+              {recentSearches.length > 0 && (
+                <>
+                  <SectionTitle>최근 검색어</SectionTitle>
+                  <RecentSearches>
+                    {recentSearches.map((search, index) => (
+                      <RecentSearchTag
+                        key={index}
+                        onClick={() => handleSearchFromDropdown(search)}
                       >
-                        ×
-                      </DeleteButton>
-                    </RecentSearchTag>
-                  ))}
-                </RecentSearches>
-              </>
-            )}
+                        <RecentSearchText>{search}</RecentSearchText>
+                        <DeleteButton
+                          onClick={(e) => handleDeleteRecentSearch(search, e)}
+                        >
+                          ×
+                        </DeleteButton>
+                      </RecentSearchTag>
+                    ))}
+                  </RecentSearches>
+                </>
+              )}
 
-            <TwoColumnLayout>
-              <Column>
-                <SectionTitle>추천 검색어</SectionTitle>
-                <RecommSearchList onSearch={handleSearchFromDropdown} />
-              </Column>
+              <TwoColumnLayout>
+                <Column>
+                  <SectionTitle>추천 검색어</SectionTitle>
+                  <RecommSearchList onSearch={handleSearchFromDropdown} />
+                </Column>
 
-              <Column>
-                <SectionTitle>실시간 순위</SectionTitle>
-                <PopularSearchList onSearch={handleSearchFromDropdown} />
-              </Column>
-            </TwoColumnLayout>
-          </SearchDropdown>
-        )}
-      </SearchBar>
+                <Column>
+                  <SectionTitle>실시간 순위</SectionTitle>
+                  <PopularSearchList onSearch={handleSearchFromDropdown} />
+                </Column>
+              </TwoColumnLayout>
+            </SearchDropdown>
+          )}
+        </SearchBar>
 
-      {/* 검색 결과 헤더 */}
-      <SearchHeader
-        query={query}
-        resultCount={isFilterApplied ? sortedProducts.length : totalElements}
-      />
+        {/* 검색 결과 헤더 */}
+        <SearchHeader
+          query={query}
+          resultCount={isFilterApplied ? sortedProducts.length : totalElements}
+        />
 
-      {/* 필터 섹션 */}
-      <FilterSection
+        {/* 현재 적용된 필터 표시 */}
+        <ActiveFilters
+          priceRanges={priceRanges}
+          selectedBrands={selectedBrands}
+          selectedStyles={selectedStyles}
+          wishlistOnly={wishlistOnly}
+          sortOptions={sortOptions}
+          onRemovePriceRange={handleRemovePriceRange}
+          onRemoveBrand={handleRemoveBrand}
+          onRemoveStyle={handleRemoveStyle}
+          onRemoveWishlist={handleRemoveWishlist}
+          onRemoveSort={handleRemoveSort}
+        />
+
+        {/* 검색 결과 */}
+        <ProductGrid
+          products={paginatedProducts}
+          loading={loading}
+          error={error}
+          hasMore={isFilterApplied ? hasMoreFiltered : hasMore}
+          onProductClick={handleProductClick}
+          onToggleLike={handleToggleLike}
+          onLoadMore={handleLoadMore}
+        />
+      </MainContent>
+
+      {/* 우측 필터 사이드바 */}
+      <RigntSide
         priceRanges={priceRanges}
         onPriceRangesChange={handlePriceRangesChange}
         selectedBrands={selectedBrands}
@@ -673,35 +731,10 @@ export default function SearchResultPage() {
         onStylesChange={setSelectedStyles}
         wishlistOnly={wishlistOnly}
         onWishlistChange={setWishlistOnly}
-        sortOption={sortOption}
+        sortOptions={sortOptions}
         onSortChange={handleSortChange}
         availableBrands={availableBrands}
         availableStyles={availableStyles}
-      />
-
-      {/* 현재 적용된 필터 표시 */}
-      <ActiveFilters
-        priceRanges={priceRanges}
-        selectedBrands={selectedBrands}
-        selectedStyles={selectedStyles}
-        wishlistOnly={wishlistOnly}
-        sortOption={sortOption}
-        onRemovePriceRange={handleRemovePriceRange}
-        onRemoveBrand={handleRemoveBrand}
-        onRemoveStyle={handleRemoveStyle}
-        onRemoveWishlist={handleRemoveWishlist}
-        onRemoveSort={handleRemoveSort}
-      />
-
-      {/* 검색 결과 */}
-      <ProductGrid
-        products={paginatedProducts}
-        loading={loading}
-        error={error}
-        hasMore={isFilterApplied ? hasMoreFiltered : hasMore}
-        onProductClick={handleProductClick}
-        onToggleLike={handleToggleLike}
-        onLoadMore={handleLoadMore}
       />
 
       {/* 상품 상세 모달 */}
@@ -725,14 +758,18 @@ export default function SearchResultPage() {
 }
 
 const Container = styled.div`
-  position: absolute;
+  position: fixed;
   left: 80px;
   right: 0;
   top: 0;
   bottom: 0;
   max-width: none;
   margin: 0;
-  padding: 20px;
+  padding: 0 0 20px 20px;
+  background: #0f1115;
+  overflow-y: hidden;
+  display: flex;
+  flex-direction: row;
   transition: left 0.3s ease;
 
   nav:hover ~ & {
@@ -740,20 +777,50 @@ const Container = styled.div`
   }
 `
 
+const MainContent = styled.div`
+  width: 80%;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 0 20px;
+  overscroll-behavior: contain;
+
+  &::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+`
+
+// Sidebar styles moved to RigntSide component
+
 const SearchBar = styled.div<{ isExpanded: boolean }>`
   position: relative;
   width: 100%;
   max-width: 600px;
-  margin: 0 auto 30px;
+  margin: 80px auto 30px;
   border: 2px solid ${(props) => (props.isExpanded ? '#007bff' : '#e9ecef')};
-  border-radius: 25px;
+  border-radius: 3px;
   background: white;
   transition: border-color 0.2s ease;
 `
 
 const SearchInput = styled.input`
   width: 100%;
-  padding: 12px 50px 12px 20px;
+  padding: 12px 20px 12px 40px;
   border: none;
   border-radius: 25px;
   font-size: 16px;
@@ -763,7 +830,7 @@ const SearchInput = styled.input`
 
 const ClearButton = styled.div`
   position: absolute;
-  right: 45px;
+  right: 15px;
   top: 50%;
   transform: translateY(-50%);
   font-size: 18px;
@@ -786,7 +853,7 @@ const ClearButton = styled.div`
 
 const SearchIcon = styled.div`
   position: absolute;
-  right: 15px;
+  left: 10px;
   top: 50%;
   transform: translateY(-50%);
   font-size: 18px;

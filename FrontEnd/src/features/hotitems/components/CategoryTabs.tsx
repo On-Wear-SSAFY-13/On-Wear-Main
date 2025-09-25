@@ -135,8 +135,8 @@ const subCategoryButtonStyle = css`
   border: 1px solid #374151;
   background: #1a1a1a;
   border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 800;
   color: #9ca3af;
   cursor: pointer;
   transition: all 0.3s ease;

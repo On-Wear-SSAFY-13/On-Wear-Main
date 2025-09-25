@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react'
+import { useEffect, useRef } from 'react'
 import ProductCard from '@/common/components/ProductCard'
 import type { PopularProduct } from '@/features/hotitems/apis/hotItemsApi'
 
@@ -11,6 +12,7 @@ interface ProductSectionProps {
   onProductClick: (productId: string) => void
   onToggleLike: (productId: string) => void
   onPageChange: (page: number) => void
+  onScrollToTop?: () => void
   isLoggedIn?: boolean
 }
 
@@ -22,8 +24,40 @@ export default function ProductSection({
   onProductClick,
   onToggleLike,
   onPageChange,
+  onScrollToTop,
   isLoggedIn = true,
 }: ProductSectionProps) {
+  const observerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && !loading && !last) {
+          // 아직 마지막이 아니면 다음 페이지 로드
+          onPageChange(page + 1)
+        } else if (entries[0].isIntersecting && last && onScrollToTop) {
+          // 마지막에 도달했을 때 맨 위로 스크롤 (즉시)
+          onScrollToTop()
+        }
+      },
+      {
+        threshold: 0.1,
+        rootMargin: '50px', // 마지막에서는 더 가까이에서 트리거
+      },
+    )
+
+    const currentRef = observerRef.current
+    if (currentRef) {
+      observer.observe(currentRef)
+    }
+
+    return () => {
+      if (currentRef) {
+        observer.unobserve(currentRef)
+      }
+    }
+  }, [loading, last, page, onPageChange, onScrollToTop])
+
   return (
     <div css={productSectionStyle}>
       {/* 상품 그리드 */}
@@ -52,18 +86,8 @@ export default function ProductSection({
         )}
       </div>
 
-      {/* 더보기 버튼 */}
-      {!last && (
-        <div css={loadMoreContainerStyle}>
-          <button
-            css={loadMoreButtonStyle}
-            onClick={() => onPageChange(page + 1)}
-            disabled={loading}
-          >
-            {loading ? '로딩 중...' : '더보기'}
-          </button>
-        </div>
-      )}
+      {/* 무한 스크롤 트리거 */}
+      {!last && <div ref={observerRef} css={infiniteScrollTriggerStyle}></div>}
     </div>
   )
 }
@@ -101,30 +125,12 @@ const productGridStyle = css`
   }
 `
 
-const loadMoreContainerStyle = css`
+const infiniteScrollTriggerStyle = css`
+  height: 20px;
   display: flex;
   justify-content: center;
-  margin-top: 20px;
-`
-
-const loadMoreButtonStyle = css`
-  padding: 10px 16px;
-  border-radius: 8px;
-  border: 1px solid #2a2f3a;
-  background: #16181d;
-  color: #e5e7eb;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: #1c1f26;
-    border-color: #3b82f6;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+  align-items: center;
+  margin: 20px 0;
 `
 
 const loadingOverlayStyle = css`
