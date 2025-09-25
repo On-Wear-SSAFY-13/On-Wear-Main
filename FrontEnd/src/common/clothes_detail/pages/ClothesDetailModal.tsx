@@ -15,22 +15,14 @@ import { useAuthStore } from '@/common/auth'
 import NeedLoginToast from '@/common/components/NeedLoginToast'
 import { sendUserMetrics } from '@/common/clothes_detail/apis/clothesDetailApi'
 
-type LikeActionLog = {
+type UserActionLog = {
   userId: number
   timestamp: string
-  actionType: 'like' | 'unlike'
+  actionType: 'like' | 'unlike' | 'goDetail'
   productId: string | null
-  searchTerm: string | null
-}
-
-type ModalViewLog = {
-  userId: number
-  timestamp: string
-  actionType: 'goDetail'
-  productId: string
-  productName: string
-  productBrand: string
-  productPrice: number
+  productName?: string
+  productBrand?: string
+  productPrice?: number
   searchTerm: string | null
 }
 
@@ -129,7 +121,7 @@ export default function ClothesDetailModal({
   const logModalView = useCallback(() => {
     if (!member || !data.productId) return
 
-    const modalViewLog: ModalViewLog = {
+    const modalViewLog: UserActionLog = {
       userId: member.memberId,
       timestamp: new Date().toISOString(),
       actionType: 'goDetail',
@@ -141,26 +133,26 @@ export default function ClothesDetailModal({
     }
 
     // 기존 모달 열기 로그 가져오기
-    const existingModalLogs: ModalViewLog[] = JSON.parse(
-      sessionStorage.getItem('modal_view_logs') || '[]',
+    const existingLogs: UserActionLog[] = JSON.parse(
+      sessionStorage.getItem('user_actions') || '[]',
     )
 
     // 중복 방지: 같은 상품의 모달 열기 로그가 이미 있는지 확인
-    const isAlreadyLogged = existingModalLogs.some(
+    const isAlreadyLogged = existingLogs.some(
       (log) => log.productId === data.productId,
     )
 
     if (!isAlreadyLogged) {
-      const updatedLogs = [...existingModalLogs, modalViewLog]
-      sessionStorage.setItem('modal_view_logs', JSON.stringify(updatedLogs))
+      const updatedLogs = [...existingLogs, modalViewLog]
+      sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
 
       // 모달 열기 로그가 5개 이상이면 서버에 전송
       if (updatedLogs.length >= 5) {
         try {
           // 전송
-          sendUserMetrics(updatedLogs as ModalViewLog[]).then(() => {
-            console.log('모달 열기 로그가 5개가 되어 서버로 전송되었습니다.')
-            sessionStorage.removeItem('modal_view_logs')
+          sendUserMetrics(updatedLogs).then(() => {
+            console.log('사용자 행동 로그가 5개가 되어 서버로 전송되었습니다.')
+            sessionStorage.removeItem('user_actions')
           })
         } catch (error) {
           console.error('모달 열기 로그 서버 저장 중 오류 발생:', error)
@@ -212,8 +204,8 @@ export default function ClothesDetailModal({
         }
 
         // 세션 스토리지에 찜하기 로그 저장 (메인페이지/핫아이템 패턴)
-        const existingLogs: LikeActionLog[] = JSON.parse(
-          sessionStorage.getItem('liked_products') || '[]',
+        const existingLogs: UserActionLog[] = JSON.parse(
+          sessionStorage.getItem('user_actions') || '[]',
         )
 
         // 해당 상품이 이미 찜 목록에 있는지 확인
@@ -221,7 +213,7 @@ export default function ClothesDetailModal({
           (log) => log.productId === data.productId,
         )
 
-        const newLog: LikeActionLog = {
+        const newLog: UserActionLog = {
           userId: member?.memberId || 0,
           timestamp: new Date().toISOString(),
           actionType: isAlreadyLiked ? 'unlike' : 'like',
@@ -230,7 +222,7 @@ export default function ClothesDetailModal({
         }
 
         // filter로 새로운 배열 반환하기 때문에 사용
-        let updatedLogs: LikeActionLog[]
+        let updatedLogs: UserActionLog[]
 
         if (!isAlreadyLiked) {
           // 찜하기: 로그 추가
@@ -243,14 +235,14 @@ export default function ClothesDetailModal({
         }
 
         // 로그를 세션 스토리지에 저장
-        sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
+        sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
 
         // 찜한 상품이 5개 이상이면 서버에 저장
         if (updatedLogs.length >= 5) {
           try {
             await sendUserMetrics(updatedLogs)
             // 저장 후 세션 스토리지 비우기 등 추가 로직
-            sessionStorage.removeItem('liked_products')
+            sessionStorage.removeItem('user_actions')
           } catch (error) {
             console.error('서버 저장 중 오류 발생:', error)
           }
@@ -279,11 +271,11 @@ export default function ClothesDetailModal({
           }
 
           // 세션 스토리지에 찜하기 로그 저장 (메인/핫아이템과 동일 패턴)
-          const existingLogs: LikeActionLog[] = JSON.parse(
-            sessionStorage.getItem('liked_products') || '[]',
+          const existingLogs: UserActionLog[] = JSON.parse(
+            sessionStorage.getItem('user_actions') || '[]',
           )
 
-          const newLog: LikeActionLog = {
+          const newLog: UserActionLog = {
             userId: member?.memberId || 0,
             timestamp: new Date().toISOString(),
             actionType: 'like',
@@ -292,12 +284,12 @@ export default function ClothesDetailModal({
           }
 
           const updatedLogs = [...existingLogs, newLog]
-          sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
+          sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
 
           if (updatedLogs.length >= 5) {
             try {
               await sendUserMetrics(updatedLogs)
-              sessionStorage.removeItem('liked_products')
+              sessionStorage.removeItem('user_actions')
             } catch (error) {
               console.error('서버 저장 중 오류 발생:', error)
             }

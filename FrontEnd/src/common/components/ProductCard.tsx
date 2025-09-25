@@ -83,6 +83,7 @@ const cardStyle = css`
   &:hover {
     transform: translateY(-4px);
     z-index: 1;
+    cursor: pointer;
   }
 `
 

@@ -50,7 +50,7 @@
   overflow: hidden;
   background: var(--bg);
   perspective: var(--perspective);
-
+  margin-top: 10px;
   &__layer,
   &__tread {
     position: absolute;
@@ -89,6 +89,7 @@
     height: 100%;
     transform: translate(-50%, -50%);
     transition: color var(--trans-dur);
+
 
     &-window {
       &:before {

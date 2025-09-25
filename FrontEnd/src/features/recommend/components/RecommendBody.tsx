@@ -15,6 +15,7 @@ import { getProductDetail } from '@/common/clothes_detail/apis/clothesDetailApi'
 import type { ClothesData } from '@/common/clothes_detail/types/clothes'
 import { useAuthStore } from '@/common/auth'
 import NeedLoginToast from '@/common/components/NeedLoginToast'
+import Spinner from '@/common/components/Spinner'
 
 type Product = {
   productId: string
@@ -33,10 +34,10 @@ type LikedProduct = {
   productCategory: string
 }
 
-type LikeActionLog = {
+type UserActionLog = {
   userId: number
   timestamp: string
-  actionType: 'like' | 'unlike'
+  actionType: 'like' | 'unlike' | 'goDetail'
   productId: string | null
   searchTerm: string | null
 }
@@ -50,6 +51,12 @@ export default function RecommendBody() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [showLoginToast, setShowLoginToast] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [page, setPage] = useState(0)
+  const [hasMore, setHasMore] = useState(true)
+  const [styleTagsList, setStyleTagsList] = useState<string[]>([])
+  const productsPerPage = 20 // 한 번에 불러올 상품 수
+  const maxProducts = 100 // 최대 상품 수
 
   // 찜 목록 조회
   const fetchWishlist = useCallback(async () => {
@@ -64,34 +71,94 @@ export default function RecommendBody() {
   }, [])
 
   // 상품 불러오기
-  const fetchProducts = useCallback(async () => {
-    setIsLoading(true)
-    try {
-      const wishlist = await fetchWishlist()
-      const response = await getRecommendedProducts(0, 100)
-      const { recommended_products } = response.data.result
+  const fetchProducts = useCallback(
+    async (pageNum: number, isInitial = false) => {
+      if (isInitial) {
+        setIsLoading(true)
+      } else {
+        setIsLoadingMore(true)
+      }
 
-      const likedIds = new Set(
-        wishlist.map((item: LikedProduct) => item.productId),
-      )
-      const productsWithLikes = recommended_products.map(
-        (product: Product) => ({
-          ...product,
-          liked: likedIds.has(product.productId),
-        }),
-      )
+      try {
+        const wishlist = await fetchWishlist()
+        const response = await getRecommendedProducts(pageNum, productsPerPage)
+        const { recommended_products, styleTags } = response.data.result
 
-      setProducts(productsWithLikes)
-      setIsLoading(false)
-    } catch (err) {
-      console.error('Error fetching recommended products:', err)
-      setIsLoading(false)
-    }
-  }, [fetchWishlist])
+        if (isInitial && styleTags) {
+          const newStyleTagsList = styleTags.map(
+            (tag: [string, number]) => tag[0],
+          )
+          setStyleTagsList(newStyleTagsList)
+        }
+
+        const likedIds = new Set(
+          wishlist.map((item: LikedProduct) => item.productId),
+        )
+
+        // 중복 제거 방어 코드
+        const uniqueMap = new Map<string, Product>()
+        recommended_products.forEach((product: Product) =>
+          uniqueMap.set(product.productId, {
+            ...product,
+            liked: likedIds.has(product.productId),
+          }),
+        )
+        const uniqueProducts = Array.from(uniqueMap.values())
+
+        if (isInitial) {
+          setProducts(uniqueProducts)
+        } else {
+          setProducts((prev) => {
+            // 전체 배열에서 중복 제거
+            const allProducts = [...prev, ...uniqueProducts]
+            const uniqueMap = new Map<string, Product>()
+            allProducts.forEach((p) => uniqueMap.set(p.productId, p))
+            return Array.from(uniqueMap.values())
+          })
+        }
+
+        // 더 불러올 상품이 있는지 확인
+        setHasMore(
+          uniqueProducts.length === productsPerPage &&
+            (pageNum + 1) * productsPerPage < maxProducts,
+        )
+
+        if (isInitial) {
+          setIsLoading(false)
+        } else {
+          setIsLoadingMore(false)
+        }
+      } catch (err) {
+        console.error('Error fetching recommended products:', err)
+        if (isInitial) {
+          setIsLoading(false)
+        } else {
+          setIsLoadingMore(false)
+        }
+      }
+    },
+    [fetchWishlist, productsPerPage],
+  )
 
   useEffect(() => {
-    fetchProducts()
+    fetchProducts(0, true)
   }, [fetchProducts])
+
+  // 스크롤 이벤트 핸들러
+  const handleScroll = useCallback(
+    (e: React.UIEvent<HTMLDivElement>) => {
+      const { scrollTop, clientHeight, scrollHeight } = e.currentTarget
+      if (scrollHeight - scrollTop <= clientHeight * 1.5) {
+        // 스크롤이 하단에 가까워지면
+        if (!isLoadingMore && hasMore) {
+          const nextPage = page + 1
+          setPage(nextPage)
+          fetchProducts(nextPage, false)
+        }
+      }
+    },
+    [fetchProducts, isLoadingMore, hasMore, page],
+  )
 
   // 찜하기, 찜한 상품 정보(id) 세션 저장
   const onToggleLike = async (id: string) => {
@@ -109,13 +176,13 @@ export default function RecommendBody() {
       )
     }
 
-    const existingLogs: LikeActionLog[] = JSON.parse(
-      sessionStorage.getItem('liked_products') || '[]',
+    const existingLogs: UserActionLog[] = JSON.parse(
+      sessionStorage.getItem('user_actions') || '[]',
     )
 
     const isAlreadyLiked = existingLogs.some((log) => log.productId === id)
 
-    const newLog: LikeActionLog = {
+    const newLog: UserActionLog = {
       userId: member?.memberId || 0,
       timestamp: new Date().toISOString(),
       actionType: 'like',
@@ -123,7 +190,7 @@ export default function RecommendBody() {
       searchTerm: null,
     }
 
-    let updatedLogs: LikeActionLog[]
+    let updatedLogs: UserActionLog[]
 
     if (!isAlreadyLiked) {
       updatedLogs = [...existingLogs, newLog]
@@ -131,13 +198,13 @@ export default function RecommendBody() {
       updatedLogs = existingLogs.filter((log) => log.productId !== id)
     }
 
-    sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
+    sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
 
     if (updatedLogs.length >= 5) {
       try {
         await sendUserMetrics(updatedLogs)
         console.log('찜 목록이 5개가 되어 서버로 전송되었습니다.')
-        sessionStorage.removeItem('liked_products')
+        sessionStorage.removeItem('user_actions')
       } catch (error) {
         console.error('서버 저장 중 오류 발생:', error)
       }
@@ -161,6 +228,30 @@ export default function RecommendBody() {
         }
         setSelectedProduct(clothesData)
         setIsModalOpen(true)
+
+        // // 상품 조회 로그 저장
+        // const existingLogs: UserActionLog[] = JSON.parse(
+        //   sessionStorage.getItem('user_actions') || '[]',
+        // )
+        // const newLog: UserActionLog = {
+        //   userId: member?.memberId || 0,
+        //   timestamp: new Date().toISOString(),
+        //   actionType: 'goDetail',
+        //   productId,
+        //   searchTerm: null,
+        // }
+        // const updatedLogs = [...existingLogs, newLog]
+        // sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
+
+        // if (updatedLogs.length >= 5) {
+        //   try {
+        //     await sendUserMetrics(updatedLogs)
+        //     console.log('사용자 행동 로그가 5개가 되어 서버로 전송되었습니다.')
+        //     sessionStorage.removeItem('user_actions')
+        //   } catch (error) {
+        //     console.error('서버 저장 중 오류 발생:', error)
+        //   }
+        // }
         return
       }
     } catch (err) {
@@ -202,7 +293,7 @@ export default function RecommendBody() {
 
   return (
     <>
-      <div css={mainContentStyle}>
+      <div css={mainContentStyle} onScroll={handleScroll}>
         {isLoading ? (
           <>
             <ul css={gridStyle}>
@@ -223,6 +314,11 @@ export default function RecommendBody() {
                 onToggleLike={onToggleLike}
               />
             ))}
+            {isLoadingMore && (
+              <div css={loadingMoreStyle}>
+                <Spinner />
+              </div>
+            )}
           </ul>
         )}
       </div>
@@ -235,9 +331,56 @@ export default function RecommendBody() {
           <p css={descStyle}>
             당신만의
             <br />
-            <span css={gradientTextStyle}>맞춤 스타일</span>로<br />
+            <span css={gradientTextStyle}>맞춤 스타일</span>
+            로<br />
             추천해드려요
           </p>
+          <div css={dividerContainerStyle}>
+            <div css={dividerStyle} />
+            <p css={textTitleStyle}>{member?.memberName}님의 취향은?</p>
+          </div>
+          <div css={styleTagsContainerStyle}>
+            {styleTagsList.map((tag, index) => (
+              <span key={index} css={styleTagStyle}>
+                #{tag}
+              </span>
+            ))}
+          </div>
+          <div css={dividerStyle} />
+          <div css={bgTextContainerStyle}>
+            <div css={[animateTextStyle, leftStyle]}>
+              <span css={scrollingTextStyle}>ON-WEAR&nbsp;</span>
+              <span css={scrollingTextStyle}>ON-WEAR&nbsp;</span>
+              <span css={scrollingTextStyle}>ON-WEAR&nbsp;</span>
+            </div>
+            <div css={animateTextStyle}>
+              <span css={scrollingTextStyle}>GOOD FASHION&nbsp;</span>
+              <span css={scrollingTextStyle}>GOOD FASHION&nbsp;</span>
+              <span css={scrollingTextStyle}>GOOD FASHION&nbsp;</span>
+            </div>
+            <div css={[animateTextStyle, leftStyle]}>
+              <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                STYLE&nbsp;
+              </span>
+              <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                STYLE&nbsp;
+              </span>
+              <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                STYLE&nbsp;
+              </span>
+            </div>
+            <div css={animateTextStyle}>
+              <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                TREND&nbsp;
+              </span>
+              <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                TREND&nbsp;
+              </span>
+              <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                TREND&nbsp;
+              </span>
+            </div>
+          </div>
           <div css={decorStyle}>
             <span css={circleStyle} />
             <span css={lineStyle} />
@@ -269,7 +412,7 @@ const mainContentStyle = css`
   width: 80%;
   height: calc(100vh - 40px);
   overflow-y: scroll;
-  padding: 10px 20px;
+  padding: 30px 20px;
 
   &::-webkit-scrollbar {
     width: 10px;
@@ -312,7 +455,7 @@ const rightContentBoxStyle = css`
   flex-direction: column;
   justify-content: flex-start;
   position: relative;
-  overflow-y: auto;
+  overflow: hidden;
   box-sizing: border-box;
 `
 
@@ -380,6 +523,33 @@ const lineStyle = css`
   background: linear-gradient(90deg, #a8e840, rgba(168, 232, 64, 0.3));
 `
 
+const styleTagsContainerStyle = css`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+`
+
+const styleTagStyle = css`
+  display: inline-block;
+  padding: 6px 12px;
+  background: rgba(168, 232, 64, 0.2);
+  border: 1px solid rgba(168, 232, 64, 0.4);
+  border-radius: 5px;
+  color: #a8e840;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  cursor: default;
+`
+
+const loadingMoreStyle = css`
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+`
+
 const gridStyle = css`
   list-style: none;
   margin: 0;
@@ -397,4 +567,76 @@ const gridStyle = css`
   @media (max-width: 768px) {
     grid-template-columns: 1fr;
   }
+`
+const dividerContainerStyle = css`
+  margin-top: 40px;
+`
+
+const dividerStyle = css`
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(168, 232, 64, 0.8),
+    rgba(168, 232, 64, 0.3),
+    rgba(168, 232, 64, 0.1)
+  );
+  margin-bottom: 20px;
+  margin-top: 15px;
+  box-shadow: 0 1px 2px rgba(168, 232, 64, 0.2);
+`
+
+const textTitleStyle = css`
+  font-size: 25px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -1px;
+  margin: 0;
+`
+
+const bgTextContainerStyle = css`
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  transform: skewY(-5deg);
+  margin: 20px 0;
+  margin-top: 150px;
+  height: 400px;
+`
+
+const animateTextStyle = css`
+  animation: textScrolling 20s linear infinite;
+  will-change: transform;
+  display: block;
+  position: relative;
+  white-space: nowrap;
+
+  @keyframes textScrolling {
+    0% {
+      transform: translate3d(-100%, 0, 0);
+    }
+    100% {
+      transform: translate3d(0%, 0, 0);
+    }
+  }
+`
+
+const leftStyle = css`
+  animation-direction: reverse;
+`
+
+const scrollingTextStyle = css`
+  font-family: 'Montserrat', sans-serif;
+  font-size: 100px;
+  color: transparent;
+  -webkit-text-stroke: 2px #a8e840;
+  text-transform: uppercase;
+  display: inline-block;
+  line-height: 0.75;
+  font-weight: 800;
+  opacity: 0.9;
+  user-select: none;
+  text-shadow:
+    0 0 10px rgba(168, 232, 64, 0.4),
+  filter: drop-shadow(0 0 8px rgba(168, 232, 64, 0.6));
 `
