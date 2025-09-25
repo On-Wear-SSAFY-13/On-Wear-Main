@@ -1,3 +1,5 @@
+/** @jsxImportSource @emotion/react */
+import { css } from '@emotion/react'
 import { useState, useEffect, useCallback, useReducer, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from '@emotion/styled'
@@ -11,6 +13,7 @@ import {
   CategoryTabs,
   HybridScrollGrid,
   UploadModal,
+  ButtonsContainer,
 } from '@/features/fittingroom/components'
 import FittingClothesDetailModal from '@/common/clothes_detail/pages/FittingClothesDetailModal'
 import CodiDetailModal from '@/common/clothes_detail/pages/CodiDetailModal'
@@ -1311,8 +1314,8 @@ const MyPageContent = () => {
         <LeftSection>
           <LeftContentBox>
             <TitleContainer>
-              <HighlightText>Fitting</HighlightText>
-              <TitleText>Room</TitleText>
+              <HighlightText>ON</HighlightText>
+              <TitleText> - WEAR</TitleText>
             </TitleContainer>
             <DescriptionText>
               나에게
@@ -1321,6 +1324,45 @@ const MyPageContent = () => {
               <br />
               입어보세요
             </DescriptionText>
+            <div css={dividerContainerStyle}>
+              <div css={dividerStyle} />
+              <p css={textTitleStyle}>나만의 피팅 경험</p>
+            </div>
+            <div css={dividerStyle} />
+            <div css={bgTextContainerStyle}>
+              <div css={[animateTextStyle, leftStyle]}>
+                <span css={scrollingTextStyle}>ON-WEAR&nbsp;</span>
+                <span css={scrollingTextStyle}>ON-WEAR&nbsp;</span>
+                <span css={scrollingTextStyle}>ON-WEAR&nbsp;</span>
+              </div>
+              <div css={animateTextStyle}>
+                <span css={scrollingTextStyle}>GOOD FASHION&nbsp;</span>
+                <span css={scrollingTextStyle}>GOOD FASHION&nbsp;</span>
+                <span css={scrollingTextStyle}>GOOD FASHION&nbsp;</span>
+              </div>
+              <div css={[animateTextStyle, leftStyle]}>
+                <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                  STYLE&nbsp;
+                </span>
+                <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                  STYLE&nbsp;
+                </span>
+                <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                  STYLE&nbsp;
+                </span>
+              </div>
+              <div css={animateTextStyle}>
+                <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                  TREND&nbsp;
+                </span>
+                <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                  TREND&nbsp;
+                </span>
+                <span css={[scrollingTextStyle, { opacity: 0.2 }]}>
+                  TREND&nbsp;
+                </span>
+              </div>
+            </div>
             <DecorContainer>
               <Circle />
               <Line />
@@ -1361,10 +1403,13 @@ const MyPageContent = () => {
           <TabsContainer>
             <TabButtons activeTab={activeTab} onTabClick={handleTabClick} />
 
-            <CategoryTabs
-              activeCategory={activeCategory}
-              onCategoryClick={handleCategoryClick}
-            />
+            {/* OUTFITS(내 코디) 선택 시 Total, Upper, Lower 버튼 숨김 */}
+            {activeTab === 'wishlist' && (
+              <CategoryTabs
+                activeCategory={activeCategory}
+                onCategoryClick={handleCategoryClick}
+              />
+            )}
           </TabsContainer>
 
           <GridContainer>
@@ -1396,17 +1441,22 @@ const MyPageContent = () => {
               isDeleteMode={uiState.deleteMode.isMode}
               selectedCodiIds={uiState.deleteMode.selectedCodiIds}
               onCodiSelect={handleCodiSelect}
-              // 코디 선택/삭제 버튼 관련 props 추가
-              onSelectClick={handleSelectClick}
-              onSaveClick={handleSaveClick}
-              onCancelClick={handleCancelClick}
-              canSave={canSave}
-              onDeleteClick={handleCodiDeleteClick}
-              onDeleteSaveClick={handleDeleteSaveClick}
-              onDeleteCancelClick={handleDeleteCancelClick}
-              canDelete={canDelete}
             />
           </GridContainer>
+
+          <ButtonsContainer
+            activeTab={activeTab}
+            isSelectionMode={uiState.selection.isMode}
+            isDeleteMode={uiState.deleteMode.isMode}
+            onSelectClick={handleSelectClick}
+            onSaveClick={handleSaveClick}
+            onCancelClick={handleCancelClick}
+            canSave={canSave}
+            onDeleteClick={handleCodiDeleteClick}
+            onDeleteSaveClick={handleDeleteSaveClick}
+            onDeleteCancelClick={handleDeleteCancelClick}
+            canDelete={canDelete}
+          />
         </SidePanel>
       </MainContent>
 
@@ -1453,7 +1503,6 @@ const MyPageContainer = styled.div`
   width: auto;
   min-height: 100vh;
   margin: 0;
-  padding: 16px;
   background: #0f1115;
   border: none;
   border-radius: 0;
@@ -1473,15 +1522,13 @@ const MyPageContainer = styled.div`
 const MainContent = styled.div`
   display: flex;
   width: 100%;
-  height: calc(100vh - 32px);
+  height: calc(100vh);
   min-height: 600px;
   gap: 24px;
   overflow: visible;
-  background: #1a1d23;
+  background: #0f1115;
   border-radius: 0;
   box-shadow: 0 4px 32px rgba(0, 0, 0, 0.3);
-  padding: 16px;
-
   @media (max-width: 1200px) {
     min-height: 500px;
     gap: 16px;
@@ -1495,7 +1542,6 @@ const MainContent = styled.div`
   }
 
   @media (max-width: 768px) {
-    padding: 8px;
     gap: 12px;
     min-height: 350px;
   }
@@ -1520,13 +1566,15 @@ const LeftSection = styled.div`
 `
 
 const LeftContentBox = styled.div`
-  padding: 40px;
+  padding: 20px 20px 20px 20px;
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
 
   @media (max-width: 1200px) {
     padding: 32px;
@@ -1547,17 +1595,18 @@ const LeftContentBox = styled.div`
 
 const TitleContainer = styled.div`
   display: flex;
-  flex-direction: column;
   gap: 8px;
-  align-items: flex-start;
-  margin-bottom: 24px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
 `
 
 const HighlightText = styled.span`
-  font-size: 48px;
+  font-size: 32px;
   font-weight: 800;
   color: #a8e840;
   letter-spacing: -1px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 
   @media (max-width: 1200px) {
     font-size: 42px;
@@ -1577,7 +1626,7 @@ const HighlightText = styled.span`
 `
 
 const TitleText = styled.span`
-  font-size: 48px;
+  font-size: 32px;
   font-weight: 800;
   color: #ffffff;
   letter-spacing: -1px;
@@ -1600,11 +1649,12 @@ const TitleText = styled.span`
 `
 
 const DescriptionText = styled.p`
-  font-size: 24px;
+  font-size: 16px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.9);
-  line-height: 1.5;
+  line-height: 1.4;
   margin: 0;
+  margin-bottom: 20px;
 
   @media (max-width: 1200px) {
     font-size: 22px;
@@ -1628,6 +1678,8 @@ const GradientText = styled.span`
   font-weight: 800;
   position: relative;
   z-index: 1;
+  letter-spacing: -1px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 `
 
 const DecorContainer = styled.div`
@@ -1658,6 +1710,80 @@ const Line = styled.span`
   background: linear-gradient(90deg, #a8e840, rgba(168, 232, 64, 0.3));
 `
 
+// RecommendBody에서 가져온 애니메이션 스타일들
+const dividerContainerStyle = css`
+  margin-top: 40px;
+`
+
+const dividerStyle = css`
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(168, 232, 64, 0.8),
+    rgba(168, 232, 64, 0.3),
+    rgba(168, 232, 64, 0.1)
+  );
+  margin-bottom: 20px;
+  margin-top: 15px;
+  box-shadow: 0 1px 2px rgba(168, 232, 64, 0.2);
+`
+
+const textTitleStyle = css`
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -1px;
+  margin: 0;
+`
+
+const bgTextContainerStyle = css`
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  transform: skewY(-5deg);
+  margin: 20px 0;
+  margin-top: 150px;
+  height: 400px;
+`
+
+const animateTextStyle = css`
+  animation: textScrolling 20s linear infinite;
+  will-change: transform;
+  display: block;
+  position: relative;
+  white-space: nowrap;
+
+  @keyframes textScrolling {
+    0% {
+      transform: translate3d(-100%, 0, 0);
+    }
+    100% {
+      transform: translate3d(0%, 0, 0);
+    }
+  }
+`
+
+const leftStyle = css`
+  animation-direction: reverse;
+`
+
+const scrollingTextStyle = css`
+  font-family: 'Montserrat', sans-serif;
+  font-size: 100px;
+  color: transparent;
+  -webkit-text-stroke: 2px #a8e840;
+  text-transform: uppercase;
+  display: inline-block;
+  line-height: 0.75;
+  font-weight: 800;
+  opacity: 0.9;
+  user-select: none;
+  text-shadow:
+    0 0 10px rgba(168, 232, 64, 0.4),
+  filter: drop-shadow(0 0 8px rgba(168, 232, 64, 0.6));
+`
+
 const ModelSection = styled.div`
   flex: 0 0 40%;
   flex-shrink: 0;
@@ -1665,10 +1791,9 @@ const ModelSection = styled.div`
   display: flex;
   flex-direction: column;
   position: relative;
+  padding-top: 25px;
+  padding-bottom: 25px;
   min-width: 280px;
-  background: #2c3038;
-  border-radius: 0;
-  border: 1px solid #404650;
   overflow: hidden;
   transition: all 0.3s ease;
 
@@ -1764,13 +1889,14 @@ const SidePanel = styled.div`
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #2c3038;
-  border-radius: 0;
-  border: 1px solid #404650;
+  padding-top: 25px;
+  padding-bottom: 25px;
   position: relative;
   min-width: 400px;
-  overflow: hidden;
+  overflow: visible;
   transition: all 0.3s ease;
+  align-items: center; /* SidePanel 내부 요소들을 중앙 정렬 */
+  justify-content: flex-start; /* 위쪽부터 배치 */
 
   &:hover {
     box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
@@ -1781,29 +1907,40 @@ const SidePanel = styled.div`
     width: 100%;
     margin-top: 0;
     padding: 16px;
+    align-items: center; /* 모바일에서도 중앙 정렬 유지 */
   }
 
   @media (max-width: 768px) {
     padding: 12px;
+    align-items: center; /* 작은 화면에서도 중앙 정렬 유지 */
   }
 `
 
 const TabsContainer = styled.div`
   flex-shrink: 0;
   z-index: 10;
-  background: #2c3038;
+  background: #0f1115;
   border-bottom: 1px solid #404650;
-  padding: 16px 16px 12px 16px;
+  padding: 16px 50px 12px 0px; /* GridContainer와 동일한 우측 여백 적용 */
   margin: 0;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* 중앙 정렬 */
+  justify-content: center;
+  width: 100%; /* 전체 너비 확보 */
+  max-width: 100%; /* 부모 컨테이너 너비를 초과하지 않도록 제한 */
+  text-align: center; /* 하위 요소들까지 중앙 정렬 */
 
   @media (max-width: 768px) {
-    padding: 8px;
+    padding: 8px 40px 8px 0px; /* 모바일에서도 우측 여백 유지 */
     margin: 0;
+    width: 100%;
   }
 
   @media (max-width: 480px) {
-    padding: 0.8%;
+    padding: 0.8% 35px 0.8% 0px; /* 작은 화면에서도 우측 여백 유지 */
+    width: 100%;
   }
 `
 
@@ -1811,30 +1948,35 @@ const GridContainer = styled.div`
   flex: 1;
   position: relative;
   overflow-y: auto;
+  overflow-x: visible; /* 페이지네이션 바가 잘리지 않도록 수평 오버플로 허용 */
   max-height: 100%;
   min-height: 100px;
   padding: 16px;
-  background: #2c3038;
+  padding-right: 50px; /* 페이지네이션 바를 위한 추가 여백 */
+  padding-bottom: 0; /* 하단 패딩 제거 - ButtonsContainer와 분리됨 */
+  background: #0f1115;
   margin: 0;
+  width: 100%; /* GridContainer가 SidePanel의 전체 너비를 사용하도록 설정 */
+  align-self: stretch; /* SidePanel의 중앙 정렬에 영향받지 않고 전체 너비 사용 */
 
   @media (min-width: 1440px) {
     min-height: 200px;
-    padding: 2% 1.5%;
+    padding: 2% 50px 0 1.5%; /* 하단 패딩 제거 */
   }
 
   @media (min-width: 1200px) and (max-width: 1439px) {
     min-height: 175px;
-    padding: 1.8% 1.5%;
+    padding: 1.8% 45px 0 1.5%; /* 하단 패딩 제거 */
   }
 
   @media (max-width: 768px) {
     min-height: 120px;
-    padding: 1%;
+    padding: 1% 40px 0 1%; /* 하단 패딩 제거 */
   }
 
   @media (max-width: 480px) {
     min-height: 100px;
-    padding: 0.8%;
+    padding: 0.8% 35px 0 0.8%; /* 하단 패딩 제거 */
   }
 `
 

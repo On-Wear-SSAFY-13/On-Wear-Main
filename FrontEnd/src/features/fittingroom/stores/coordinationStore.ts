@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import { getCoordination } from '@/features/fittingroom/apis/coordinationApi'
 import {
   type CoordinationItem,
@@ -73,79 +72,69 @@ const transformCoordinationData = (
   return result
 }
 
-export const useCoordinationStore = create<CoordinationState>()(
-  persist(
-    (set) => ({
-      // 초기 상태
-      coordinationItems: [],
-      rawCoordinationData: [],
-      isLoading: false,
-      error: null,
-      activeCategory: 'Total',
+export const useCoordinationStore = create<CoordinationState>()((set) => ({
+  // 초기 상태
+  coordinationItems: [],
+  rawCoordinationData: [],
+  isLoading: false,
+  error: null,
+  activeCategory: 'Total',
 
-      // 내 코디 목록 조회
-      fetchCoordination: async () => {
-        set({ isLoading: true, error: null })
+  // 내 코디 목록 조회
+  fetchCoordination: async () => {
+    set({ isLoading: true, error: null })
 
-        try {
-          const response = await getCoordination()
+    try {
+      const response = await getCoordination()
 
-          if (response.success) {
-            const coordinations = response.data || []
-            const transformedItems = transformCoordinationData(coordinations)
+      if (response.success) {
+        const coordinations = response.data || []
+        const transformedItems = transformCoordinationData(coordinations)
 
-            set({
-              rawCoordinationData: coordinations,
-              coordinationItems: transformedItems,
-              isLoading: false,
-              error: null,
-            })
-          } else {
-            throw {
-              code: response.code,
-              message: response.message,
-              isApiError: true,
-            }
-          }
-        } catch (error: unknown) {
-          console.error('코디 목록 조회 실패:', error)
-
-          // Axios 에러에서 백엔드 메시지 추출 또는 기본 메시지 사용
-          let errorMessage = '내 코디 목록을 불러올 수 없습니다.'
-
-          if (error && typeof error === 'object' && 'response' in error) {
-            const axiosError = error as {
-              response?: { data?: { message?: string } }
-            }
-            if (axiosError.response?.data?.message) {
-              errorMessage = axiosError.response.data.message
-            }
-          }
-
-          set({
-            error: errorMessage,
-            isLoading: false,
-            coordinationItems: [],
-            rawCoordinationData: [],
-          })
+        set({
+          rawCoordinationData: coordinations,
+          coordinationItems: transformedItems,
+          isLoading: false,
+          error: null,
+        })
+      } else {
+        throw {
+          code: response.code,
+          message: response.message,
+          isApiError: true,
         }
-      },
+      }
+    } catch (error: unknown) {
+      console.error('코디 목록 조회 실패:', error)
 
-      // 카테고리 설정
-      setCategory: (category: CategoryType) => {
-        set({ activeCategory: category })
-      },
+      // Axios 에러에서 백엔드 메시지 추출 또는 기본 메시지 사용
+      let errorMessage = '내 코디 목록을 불러올 수 없습니다.'
 
-      // 에러 초기화
-      clearError: () => {
-        set({ error: null })
-      },
-    }),
-    {
-      name: 'coordination-storage',
-      partialize: (state) => ({
-        activeCategory: state.activeCategory,
-      }),
-    },
-  ),
-)
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosError = error as {
+          response?: { data?: { message?: string } }
+        }
+        if (axiosError.response?.data?.message) {
+          errorMessage = axiosError.response.data.message
+        }
+      }
+
+      set({
+        error: errorMessage,
+        isLoading: false,
+        coordinationItems: [],
+        rawCoordinationData: [],
+      })
+    }
+  },
+
+  // 카테고리 설정
+  setCategory: (category: CategoryType) => {
+    set({ activeCategory: category })
+  },
+
+  // 에러 초기화
+  clearError: () => {
+    set({ error: null })
+  },
+}))

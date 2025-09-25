@@ -41,41 +41,43 @@ const CategoryTabContainer = styled.div`
   justify-content: center;
   align-items: center;
   gap: 12px;
-  margin-bottom: 10px;
+  margin: 0 auto 10px auto; /* 중앙 정렬 강화를 위한 margin 추가 */
   padding: 6px 0;
   background: transparent;
+  width: 100%; /* 전체 너비 활용 */
+  text-align: center; /* 하위 요소 중앙 정렬 */
 
   /* 큰 화면 (height ≥ 1200px) - 4K, 큰 모니터 */
   @media (min-height: 1200px) {
-    margin-bottom: 16px;
+    margin: 0 auto 16px auto; /* 중앙 정렬 유지 */
     padding: 8px 0;
     gap: 16px;
   }
 
   /* 중간 화면 (height: 900px-1199px) - QHD, 큰 노트북 */
   @media (min-height: 900px) and (max-height: 1199px) {
-    margin-bottom: 12px;
+    margin: 0 auto 12px auto; /* 중앙 정렬 유지 */
     padding: 6px 0;
     gap: 14px;
   }
 
   /* 표준 화면 (height: 768px-899px) - FHD, 표준 노트북 */
   @media (min-height: 768px) and (max-height: 899px) {
-    margin-bottom: 8px; /* FHD에서 더 컴팩트하게 */
+    margin: 0 auto 8px auto; /* 중앙 정렬 유지 */
     padding: 4px 0;
     gap: 12px;
   }
 
   /* 작은 화면 (height < 768px) - HD, 작은 노트북, 태블릿 */
   @media (max-height: 767px) {
-    margin-bottom: 6px;
+    margin: 0 auto 6px auto; /* 중앙 정렬 유지 */
     padding: 4px 0;
     gap: 10px;
   }
 
   /* 모바일 너비 추가 고려 */
   @media (max-width: 480px) {
-    margin-bottom: 8px;
+    margin: 0 auto 8px auto; /* 중앙 정렬 유지 */
     padding: 4px 0;
     gap: 8px;
     flex-direction: column;
@@ -89,6 +91,8 @@ const CategoryTabButtons = styled.div`
   gap: 10px;
   align-items: center;
   justify-content: center;
+  width: 100%; /* 전체 너비 활용 */
+  margin: 0 auto; /* 추가 중앙 정렬 */
 
   /* 큰 화면 (width ≥ 1200px) - 4K, 큰 모니터 */
   @media (min-width: 1200px) {

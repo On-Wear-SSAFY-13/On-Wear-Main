@@ -76,15 +76,6 @@ interface HybridScrollGridProps {
   isDeleteMode?: boolean
   selectedCodiIds?: number[]
   onCodiSelect?: (coordinationId: number) => void
-  // 코디 선택/삭제 버튼 관련 props
-  onSelectClick?: () => void
-  onSaveClick?: () => void
-  onCancelClick?: () => void
-  canSave?: boolean
-  onDeleteClick?: () => void
-  onDeleteSaveClick?: () => void
-  onDeleteCancelClick?: () => void
-  canDelete?: boolean
 }
 
 const HybridScrollGrid = ({
@@ -106,20 +97,18 @@ const HybridScrollGrid = ({
   isDeleteMode = false,
   selectedCodiIds = [],
   onCodiSelect,
-  onSelectClick,
-  onSaveClick,
-  onCancelClick,
-  canSave = false,
-  onDeleteClick,
-  onDeleteSaveClick,
-  onDeleteCancelClick,
-  canDelete = false,
 }: HybridScrollGridProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const pageInfoRef = useRef<HTMLDivElement>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [isAnimating, setIsAnimating] = useState(false)
+  const [isInitialized, setIsInitialized] = useState(false)
   const pageInfoTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+
+  // Refs for stable Observer access to current values
+  const currentPageRef = useRef(1)
+  const totalPagesRef = useRef(1)
+  const isAnimatingRef = useRef(false)
 
   // 반응형 페이지당 아이템 수 계산 (4개씩 한 줄로 유지)
   const [itemsPerPage, setItemsPerPage] = useState(8)
@@ -238,6 +227,19 @@ const HybridScrollGrid = ({
 
   const totalPages = pages.length || 1
 
+  // Update refs when state changes to provide stable access for Observer
+  useEffect(() => {
+    currentPageRef.current = currentPage
+  }, [currentPage])
+
+  useEffect(() => {
+    totalPagesRef.current = totalPages
+  }, [totalPages])
+
+  useEffect(() => {
+    isAnimatingRef.current = isAnimating
+  }, [isAnimating])
+
   // PageInfo 자동 표시/숨김 함수
   const showPageInfoTemporarily = useCallback(() => {
     const pageInfo = pageInfoRef.current
@@ -323,40 +325,146 @@ const HybridScrollGrid = ({
             },
           },
         )
+      } else {
+        // 대상 페이지를 찾지 못한 경우에도 애니메이션 상태를 리셋
+        console.warn(`Page ${pageNumber} not found, resetting animation state`)
+        setIsAnimating(false)
       }
     },
     [isAnimating, currentPage, showPageInfoTemporarily],
   )
 
-  // 다음/이전 페이지로 이동
-  const nextPage = useCallback(() => {
-    const next = currentPage >= totalPages ? 1 : currentPage + 1
-    goToPage(next)
-  }, [currentPage, totalPages, goToPage])
-
-  const prevPage = useCallback(() => {
-    const prev = currentPage <= 1 ? totalPages : currentPage - 1
-    goToPage(prev)
-  }, [currentPage, totalPages, goToPage])
-
-  // GSAP Observer로 스크롤 감지 (HybridScrollGrid 컨테이너 내에서만)
+  // GSAP Observer - 초기화 완료 후에만 생성하여 첫 페이지 스크롤 문제 해결
   useEffect(() => {
-    if (totalPages <= 1 || !containerRef.current) return
+    if (!isInitialized || totalPages <= 1 || !containerRef.current) return
 
-    const observer = Observer.create({
-      target: containerRef.current, // window 대신 컨테이너로 제한
-      type: 'wheel,touch,pointer',
-      wheelSpeed: -1,
-      onDown: () => !isAnimating && prevPage(),
-      onUp: () => !isAnimating && nextPage(),
-      tolerance: 10,
-      preventDefault: true,
-    })
+    const container = containerRef.current
 
-    return () => observer.kill()
-  }, [currentPage, totalPages, isAnimating, prevPage, nextPage])
+    // 모든 초기화가 완료된 후 Observer 생성
+    const timer = setTimeout(() => {
+      const observer = Observer.create({
+        target: container,
+        type: 'wheel,touch,pointer',
+        wheelSpeed: -1,
+        onDown: () => {
+          // 직접 구현으로 안정성 확보
+          if (isAnimatingRef.current || totalPagesRef.current <= 1) return
 
-  // 초기 설정
+          const prev =
+            currentPageRef.current <= 1
+              ? totalPagesRef.current
+              : currentPageRef.current - 1
+
+          // 직접 애니메이션 실행
+          if (isAnimatingRef.current || prev === currentPageRef.current) return
+
+          const previousPage = currentPageRef.current
+          isAnimatingRef.current = true
+          currentPageRef.current = prev
+          setCurrentPage(prev)
+          setIsAnimating(true)
+
+          // GSAP 애니메이션
+          const allPages = container.querySelectorAll('.page-section')
+          allPages.forEach((page, index) => {
+            if (index === previousPage - 1) {
+              gsap.to(page, {
+                autoAlpha: 0,
+                duration: 0.5,
+                ease: 'power2.inOut',
+              })
+            }
+          })
+
+          const targetPage = container.querySelector(
+            `.page-section:nth-child(${prev})`,
+          )
+          if (targetPage) {
+            gsap.fromTo(
+              targetPage,
+              { autoAlpha: 0, y: 50 },
+              {
+                autoAlpha: 1,
+                y: 0,
+                duration: 0.8,
+                ease: 'power2.out',
+                delay: 0.2,
+                onComplete: () => {
+                  isAnimatingRef.current = false
+                  setIsAnimating(false)
+                },
+              },
+            )
+          } else {
+            isAnimatingRef.current = false
+            setIsAnimating(false)
+          }
+        },
+        onUp: () => {
+          // 직접 구현으로 안정성 확보
+          if (isAnimatingRef.current || totalPagesRef.current <= 1) return
+
+          const next =
+            currentPageRef.current >= totalPagesRef.current
+              ? 1
+              : currentPageRef.current + 1
+
+          // 직접 애니메이션 실행
+          if (isAnimatingRef.current || next === currentPageRef.current) return
+
+          const previousPage = currentPageRef.current
+          isAnimatingRef.current = true
+          currentPageRef.current = next
+          setCurrentPage(next)
+          setIsAnimating(true)
+
+          // GSAP 애니메이션
+          const allPages = container.querySelectorAll('.page-section')
+          allPages.forEach((page, index) => {
+            if (index === previousPage - 1) {
+              gsap.to(page, {
+                autoAlpha: 0,
+                duration: 0.5,
+                ease: 'power2.inOut',
+              })
+            }
+          })
+
+          const targetPage = container.querySelector(
+            `.page-section:nth-child(${next})`,
+          )
+          if (targetPage) {
+            gsap.fromTo(
+              targetPage,
+              { autoAlpha: 0, y: 50 },
+              {
+                autoAlpha: 1,
+                y: 0,
+                duration: 0.8,
+                ease: 'power2.out',
+                delay: 0.2,
+                onComplete: () => {
+                  isAnimatingRef.current = false
+                  setIsAnimating(false)
+                },
+              },
+            )
+          } else {
+            isAnimatingRef.current = false
+            setIsAnimating(false)
+          }
+        },
+        tolerance: 10,
+        preventDefault: true,
+      })
+
+      return () => observer.kill()
+    }, 200) // 초기화 완료 후 추가 지연
+
+    return () => clearTimeout(timer)
+  }, [isInitialized, totalPages]) // 초기화 완료와 totalPages에만 의존
+
+  // 초기 설정 - 완료 후 초기화 상태 업데이트
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
@@ -371,12 +479,22 @@ const HybridScrollGrid = ({
     })
 
     setCurrentPage(1)
+
+    // 초기 설정 완료 후 초기화 상태 업데이트 (약간의 지연 후)
+    const timer = setTimeout(() => {
+      setIsInitialized(true)
+    }, 300)
+
+    return () => clearTimeout(timer)
   }, [pages])
 
-  // 탭/카테고리 변경 시 첫 페이지로 이동 및 PageInfo 표시
+  // 탭/카테고리 변경 시 첫 페이지로 이동 및 초기화 재설정
   useEffect(() => {
     if (totalPages > 0) {
+      // 초기화 상태 재설정
+      setIsInitialized(false)
       setCurrentPage(1)
+
       const container = containerRef.current
       if (container) {
         const allPages = container.querySelectorAll('.page-section')
@@ -387,8 +505,9 @@ const HybridScrollGrid = ({
           })
         })
 
-        // 탭/카테고리 변경 후 PageInfo 표시
+        // 탭/카테고리 변경 후 초기화 완료 및 PageInfo 표시
         setTimeout(() => {
+          setIsInitialized(true)
           showPageInfoTemporarily()
         }, 300)
       }
@@ -747,71 +866,6 @@ const HybridScrollGrid = ({
         </PageText>
         <ItemsText>총 {filteredItems.length}개 상품</ItemsText>
       </PageInfo>
-
-      {/* 코디 선택/삭제 버튼들 - 중앙 하단에 위치 */}
-      <CoordinationActionsContainer>
-        {activeTab === 'wishlist' ? (
-          // 찜목록 탭: 코디 선택 버튼만 표시
-          isSelectionMode ? (
-            <ActionButtonGroup>
-              <CoordinationActionButton
-                onClick={onSaveClick}
-                disabled={!canSave}
-                colorIndex={1}
-                width="100px"
-              >
-                코디 저장
-              </CoordinationActionButton>
-              <CoordinationActionButton
-                onClick={onCancelClick}
-                disabled={false}
-                colorIndex={1}
-                width="80px"
-              >
-                취소
-              </CoordinationActionButton>
-            </ActionButtonGroup>
-          ) : (
-            <CoordinationActionButton
-              onClick={onSelectClick}
-              disabled={false}
-              colorIndex={1}
-              width="120px"
-            >
-              코디 선택
-            </CoordinationActionButton>
-          )
-        ) : // 내 코디 탭: 코디 삭제 버튼 표시
-        isDeleteMode ? (
-          <ActionButtonGroup>
-            <CoordinationActionButton
-              onClick={onDeleteSaveClick}
-              disabled={!canDelete}
-              colorIndex={2}
-              width="100px"
-            >
-              삭제
-            </CoordinationActionButton>
-            <CoordinationActionButton
-              onClick={onDeleteCancelClick}
-              disabled={false}
-              colorIndex={1}
-              width="80px"
-            >
-              취소
-            </CoordinationActionButton>
-          </ActionButtonGroup>
-        ) : (
-          <CoordinationActionButton
-            onClick={onDeleteClick}
-            disabled={false}
-            colorIndex={2}
-            width="120px"
-          >
-            코디 삭제
-          </CoordinationActionButton>
-        )}
-      </CoordinationActionsContainer>
     </HybridContainer>
   )
 }
@@ -821,131 +875,131 @@ const HybridContainer = styled.div`
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 300px;
+  min-height: 450px; /* 상품 출력 부분 세로 영역 확장 (300px → 450px) */
   max-height: none; /* 높이 제한 제거 */
   overflow: visible; /* 스크롤 제거 */
   background: transparent;
   margin-top: 16px;
+  padding-right: 60px; /* PageSidebar 영역을 고려한 우측 여백 확보 (20px → 60px) */
 
-  /* 대형 디스플레이에서 적정 높이 확보 */
+  /* 대형 디스플레이에서 더 큰 높이 확보 */
   @media (min-width: 1440px) {
-    min-height: 400px;
+    min-height: 600px; /* 대형 화면에서 더 큰 세로 영역 (400px → 600px) */
   }
 
   @media (min-width: 1200px) and (max-width: 1439px) {
-    min-height: 350px;
+    min-height: 550px; /* 중간 화면에서 더 큰 세로 영역 (350px → 550px) */
   }
 
   /* 반응형 최소 높이 조정 */
   @media (max-width: 768px) {
-    min-height: 300px;
+    min-height: 400px; /* 태블릿에서 더 큰 세로 영역 (300px → 400px) */
+    padding-right: 15px; /* 모바일에서 더 작은 여백 */
   }
 
   @media (max-width: 480px) {
-    min-height: 250px;
+    min-height: 350px; /* 모바일에서 더 큰 세로 영역 (250px → 350px) */
+    padding-right: 12px; /* 작은 화면에서 최소 여백 */
   }
 `
 
 const PageSection = styled.div`
-  position: relative;
+  position: absolute; /* 모든 페이지 동일한 absolute positioning */
+  top: 0;
+  left: 0;
+  right: 0;
   width: 100%;
-  height: auto;
-  min-height: 200px; /* 상품 그리드에 맞는 최소 높이 */
+  height: 100%; /* 모든 페이지가 부모 컨테이너 전체 높이 활용 */
+  min-height: 450px; /* HybridContainer와 일치하는 최소 높이 */
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 0;
   visibility: hidden;
-  padding: 5px 10px 10px 10px; /* 패딩 최소화 */
+  padding: 8px 10px 15px 10px; /* 세로 패딩 증가로 더 많은 공간 확보 */
+  box-sizing: border-box; /* 패딩을 포함한 정확한 크기 계산 */
+  flex-shrink: 0; /* 페이지 크기가 축소되지 않도록 보장 */
 
-  /* 페이지 간 전환 시 겹침 방지 */
-  &:first-of-type {
-    position: relative;
-  }
+  /* 첫 번째 페이지도 다른 페이지들과 동일한 스타일 적용 - positioning 통일 */
 
-  &:not(:first-of-type) {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-  }
-
-  /* 대형 디스플레이에서 적정 높이 확보 */
+  /* 대형 디스플레이에서 더 큰 높이 확보 - HybridContainer와 일치 */
   @media (min-width: 1440px) {
-    min-height: 250px;
-    padding: 8px 12px 12px 12px;
+    min-height: 600px; /* HybridContainer와 동일한 높이 */
+    padding: 12px 12px 20px 12px;
   }
 
   @media (min-width: 1200px) and (max-width: 1439px) {
-    min-height: 225px;
-    padding: 6px 11px 11px 11px;
+    min-height: 550px; /* HybridContainer와 동일한 높이 */
+    padding: 10px 11px 18px 11px;
   }
 
-  /* 반응형 최소 높이 조정 */
+  /* 반응형 최소 높이 조정 - HybridContainer와 일치 */
   @media (max-width: 768px) {
-    min-height: 180px;
-    padding: 4px 8px 8px 8px;
+    min-height: 400px; /* HybridContainer와 동일한 높이 */
+    padding: 6px 8px 12px 8px;
   }
 
   @media (max-width: 480px) {
-    min-height: 150px;
-    padding: 3px 6px 6px 6px;
+    min-height: 350px; /* HybridContainer와 동일한 높이 */
+    padding: 5px 6px 10px 6px;
   }
 `
 
 const ProductGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  padding: 0px 16px 0px 0;
-  max-width: 100%;
+  gap: 18px; /* 상품 카드 크기 증가에 따른 gap 조정 (16px → 18px) */
+  padding: 0px 70px 0px 0; /* PageSidebar와의 겹침 방지를 위한 우측 여백 확대 (40px → 70px) */
+  max-width: 1450px; /* 그리드 최대 너비 추가 확장 (1400px → 1450px) */
   width: 100%;
   align-items: stretch;
   justify-items: center;
+  justify-content: space-between; /* 공간 효율적 활용 */
   isolation: isolate;
+  margin: 0 auto; /* 중앙 정렬 */
+  box-sizing: border-box; /* 일관된 크기 계산 */
+  min-height: 100%; /* 모든 페이지에서 동일한 최소 높이 */
 
-  /* 1300px 기준 정상 크기 유지 - 대형 화면에서도 그 이상 커지지 않도록 제한 */
-  @media (min-width: 1301px) {
-    grid-template-columns: repeat(
-      4,
-      minmax(auto, 160px)
-    ); /* 1300px에서의 상품 크기 기준 고정 */
-    justify-content: center;
-    gap: 12px;
-    padding: 0px 12px 0px 0;
-    max-width: 1300px; /* 그리드 전체 최대 너비 제한 */
-    margin: 0 auto; /* 중앙 정렬 */
+  /* 대형 디스플레이에서 최적화된 레이아웃 */
+  @media (min-width: 1401px) {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px; /* 큰 화면에서 더 넓은 간격 */
+    padding: 0px 40px 0px 0; /* 충분한 우측 여백 유지 */
   }
 
-  @media (min-width: 1200px) and (max-width: 1300px) {
-    gap: 12px;
-    padding: 0px 12px 0px 0;
+  @media (min-width: 1200px) and (max-width: 1400px) {
+    gap: 16px;
+    padding: 0px 35px 0px 0; /* 축소된 사이드바에 맞춰 적절한 여백 (28px → 35px) */
+    max-width: 1350px; /* 중간 크기 화면에서 적절한 너비 */
   }
 
   @media (max-width: 1024px) {
     grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    padding: 0px 8px 0px 0;
+    gap: 16px;
+    padding: 0px 30px 0px 0; /* 태블릿에서 적절한 여백 (25px → 30px) */
+    max-width: 1200px;
   }
 
   @media (max-width: 768px) {
     grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    padding: 0px 4px 0px 0;
+    gap: 14px;
+    padding: 0px 25px 0px 0; /* 모바일에서 적절한 여백 (20px → 25px) */
+    max-width: 100%;
   }
 
   @media (max-width: 480px) {
     grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    padding: 0px 2px 0px 0;
+    gap: 12px;
+    padding: 0px 22px 0px 0; /* 작은 화면에서 적절한 여백 (18px → 22px) */
+    max-width: 100%;
   }
 `
 
 const ClothingItemCard = styled.div<{ $isCheckboxMode?: boolean }>`
   position: relative;
   width: 100%;
-  max-width: 160px; /* 1300px 화면에서의 정상 크기 기준 고정 */
-  max-height: 213px; /* 모든 카드 통일 (160px * 4/3 = 213px) */
+  max-width: 210px; /* 상품 이미지 크기 증가로 첫 페이지와 다른 페이지 일관성 확보 (180px → 210px) */
+  max-height: 280px; /* 비율에 맞춰 높이도 증가 (210px * 4/3 = 280px) */
   aspect-ratio: 3/4; /* 모든 카드 3:4 비율 통일 (찜목록과 동일) */
   overflow: hidden; /* visible에서 hidden으로 변경하여 이미지 잘림 방지 */
   cursor: ${({ $isCheckboxMode }) => ($isCheckboxMode ? 'pointer' : 'default')};
@@ -966,23 +1020,23 @@ const ClothingItemCard = styled.div<{ $isCheckboxMode?: boolean }>`
   }
 
   @media (max-width: 1200px) {
-    max-width: 140px;
-    max-height: 187px;
+    max-width: 195px; /* 일관성을 위한 크기 증가 (170px → 195px) */
+    max-height: 260px;
   }
 
   @media (max-width: 1024px) {
-    max-width: 130px;
-    max-height: 173px;
+    max-width: 175px; /* 일관성을 위한 크기 증가 (150px → 175px) */
+    max-height: 233px;
   }
 
   @media (max-width: 768px) {
-    max-width: 120px;
-    max-height: 160px;
+    max-width: 160px; /* 일관성을 위한 크기 증가 (140px → 160px) */
+    max-height: 213px;
   }
 
   @media (max-width: 480px) {
-    max-width: 100px;
-    max-height: 133px;
+    max-width: 135px; /* 일관성을 위한 크기 증가 (120px → 135px) */
+    max-height: 180px;
   }
 `
 
@@ -1207,68 +1261,86 @@ const RetryButton = styled.button`
 
 const PageSidebar = styled.div`
   position: absolute;
-  right: 0px;
+  right: 8px; /* 더 오른쪽으로 이동 */
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(-50%); /* Y축만 중앙 정렬 */
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px 8px;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 24px;
-  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+  gap: 8px; /* 간격 축소 (10px → 8px) */
+  padding: 12px 5px;
+  background: linear-gradient(
+    135deg,
+    rgba(45, 52, 64, 0.95) 0%,
+    rgba(32, 38, 48, 0.95) 100%
+  );
+  border-radius: 18px; /* 반지름 축소 (24px → 18px) */
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(10px);
-  z-index: 10;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  z-index: 1000; /* z-index를 더 높게 설정 */
+  opacity: 1;
+  visibility: visible;
+  width: 16px; /* 폭을 절반으로 축소 (32px → 16px) */
 
   @media (max-width: 768px) {
-    right: 0px;
-    padding: 12px 6px;
-    gap: 8px;
-    border-radius: 20px;
+    right: 6px; /* 더 오른쪽으로 이동 */
+    transform: translateY(-50%);
+    padding: 8px 4px; /* 패딩 축소 (12px 6px → 8px 4px) */
+    gap: 6px; /* 간격 축소 (8px → 6px) */
+    border-radius: 14px; /* 반지름 축소 (20px → 14px) */
+    width: 12px; /* 모바일에서 더 작게 (기존 16px → 12px) */
   }
 
   @media (max-width: 480px) {
-    right: 0px;
-    padding: 10px 5px;
-    gap: 6px;
-    border-radius: 16px;
+    right: 4px; /* 더 오른쪽으로 이동 */
+    transform: translateY(-50%);
+    padding: 6px 3px; /* 패딩 축소 (10px 5px → 6px 3px) */
+    gap: 4px; /* 간격 축소 (6px → 4px) */
+    border-radius: 12px; /* 반지름 축소 (16px → 12px) */
+    width: 10px; /* 작은 화면에서 더 작게 (기존 12px → 10px) */
   }
 `
 
 const PageIndicatorBar = styled.button<{ $isActive: boolean }>`
-  width: 4px;
-  height: 32px;
+  width: 4px; /* 폭 축소 (6px → 4px) */
+  height: 28px; /* 높이 축소 (36px → 28px) */
   border: none;
-  border-radius: 2px;
+  border-radius: 2px; /* 반지름 축소 (3px → 2px) */
   background: ${(props) =>
     props.$isActive
-      ? 'linear-gradient(180deg, #007bff 0%, #0056b3 100%)'
-      : 'rgba(200, 200, 200, 0.6)'};
+      ? 'linear-gradient(180deg, #a8e840 0%, rgba(168, 232, 64, 0.9) 100%)'
+      : 'rgba(255, 255, 255, 0.4)'};
   cursor: pointer;
   transition: all 0.3s ease;
   position: relative;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  border: 1px solid
+    ${(props) =>
+      props.$isActive ? 'rgba(168, 232, 64, 0.8)' : 'rgba(255, 255, 255, 0.2)'};
 
   &:hover:not(:disabled) {
     background: ${(props) =>
       props.$isActive
-        ? 'linear-gradient(180deg, #0056b3 0%, #004494 100%)'
-        : 'rgba(150, 150, 150, 0.8)'};
-    transform: scaleX(1.2);
+        ? 'linear-gradient(180deg, #a8e840 0%, rgba(168, 232, 64, 0.95) 100%)'
+        : 'rgba(255, 255, 255, 0.6)'};
+    transform: scaleX(1.3);
+    box-shadow: 0 4px 12px rgba(168, 232, 64, 0.4);
+    border-color: rgba(168, 232, 64, 0.8);
   }
 
   &:disabled {
-    opacity: 0.4;
+    opacity: 0.3;
     cursor: not-allowed;
   }
 
   @media (max-width: 768px) {
-    width: 3px;
-    height: 28px;
+    width: 2px; /* 모바일에서 더 작게 (3px → 2px) */
+    height: 22px; /* 높이 축소 (28px → 22px) */
   }
 
   @media (max-width: 480px) {
-    width: 3px;
-    height: 24px;
+    width: 2px; /* 작은 화면에서 동일 (3px → 2px) */
+    height: 18px; /* 높이 축소 (24px → 18px) */
   }
 `
 
@@ -1548,181 +1620,5 @@ const MemoizedLowerHalf = memo<{
 })
 
 MemoizedLowerHalf.displayName = 'MemoizedLowerHalf'
-
-// 코디 선택/삭제 버튼 컨테이너 - 최하단에 투명한 형태로 위치
-const CoordinationActionsContainer = styled.div`
-  position: absolute;
-  bottom: 0; /* 컨테이너 맨 아래에 완전히 붙임 */
-  left: 0;
-  right: 0;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 8px 20px; /* 상하 패딩 축소 */
-  padding-bottom: 20px;
-  background: transparent; /* 배경 투명화 */
-  z-index: 1001; /* PageInfo보다 위에 */
-  min-height: 40px; /* 높이 축소 */
-
-  @media (max-width: 768px) {
-    padding: 6px 18px; /* 상하 패딩 축소 */
-    gap: 10px;
-    min-height: 36px; /* 높이 축소 */
-  }
-
-  @media (max-width: 480px) {
-    padding: 4px 16px; /* 상하 패딩 축소 */
-    gap: 8px;
-    min-height: 32px; /* 높이 축소 */
-  }
-`
-
-// 액션 버튼 그룹
-const ActionButtonGroup = styled.div`
-  display: flex;
-  gap: 6px; /* 간격 축소 */
-  align-items: center;
-
-  @media (max-width: 767px) {
-    gap: 4px;
-  }
-
-  @media (max-width: 480px) {
-    gap: 2px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-`
-
-// 코디 액션 버튼 인터페이스
-interface CoordinationActionButtonProps {
-  children: React.ReactNode
-  onClick?: () => void
-  disabled?: boolean
-  colorIndex?: number
-  width?: string
-  className?: string
-  title?: string
-}
-
-// 코디 액션 버튼 컴포넌트
-const CoordinationActionButton = ({
-  children,
-  onClick,
-  disabled = false,
-  colorIndex = 0,
-  width = '140px',
-  className,
-  title,
-}: CoordinationActionButtonProps) => {
-  return (
-    <StyledCoordinationActionButton
-      onClick={onClick}
-      disabled={disabled}
-      colorIndex={colorIndex}
-      width={width}
-      className={className}
-      title={title}
-    >
-      {children}
-    </StyledCoordinationActionButton>
-  )
-}
-
-interface StyledCoordinationActionButtonProps {
-  colorIndex: number
-  width: string
-}
-
-const StyledCoordinationActionButton = styled.button<StyledCoordinationActionButtonProps>`
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 20px; /* 상하 패딩 축소 */
-  margin: 0;
-  color: #ffffff;
-  text-decoration: none;
-  text-transform: uppercase;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  letter-spacing: 1.5px;
-  overflow: hidden;
-  background: ${(props) => getCleanButtonColor(props.colorIndex)};
-  border: none;
-  cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
-  width: ${(props) => props.width};
-  height: 36px; /* 높이 축소 */
-  font-size: 11px;
-  font-family: 'NanumSquare', sans-serif;
-  font-weight: 700;
-  opacity: ${(props) => (props.disabled ? 0.5 : 1)};
-  pointer-events: ${(props) => (props.disabled ? 'none' : 'auto')};
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
-  white-space: nowrap;
-  min-width: 80px;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-
-  &:hover:not(:disabled) {
-    background: ${(props) => getCleanButtonHoverColor(props.colorIndex)};
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-    transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.2);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(-1px);
-    transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  &:focus {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(108, 117, 125, 0.4);
-  }
-
-  @media (max-width: 768px) {
-    padding: 8px 16px; /* 상하 패딩 축소 */
-    height: 32px; /* 높이 축소 */
-    font-size: 10px;
-    letter-spacing: 1.2px;
-    min-width: 70px;
-  }
-
-  @media (max-width: 480px) {
-    padding: 6px 12px; /* 상하 패딩 축소 */
-    height: 28px; /* 높이 축소 */
-    font-size: 9px;
-    letter-spacing: 1px;
-    min-width: 60px;
-    max-width: 90px;
-  }
-`
-
-// 버튼 색상 함수들
-const getCleanButtonColor = (index: number): string => {
-  const colors = [
-    '#6c757d', // 기본 회색
-    '#3b82f6', // 파란색 (코디 선택용)
-    '#dc3545', // 빨간색 (삭제용)
-    '#28a745', // 초록색 (저장용)
-    '#ffc107', // 노란색
-    '#17a2b8', // 청록색
-  ]
-  return colors[index % colors.length]
-}
-
-const getCleanButtonHoverColor = (index: number): string => {
-  const colors = [
-    '#5a6268', // 기본 회색 호버
-    '#2563eb', // 파란색 호버
-    '#c82333', // 빨간색 호버
-    '#218838', // 초록색 호버
-    '#e0a800', // 노란색 호버
-    '#138496', // 청록색 호버
-  ]
-  return colors[index % colors.length]
-}
 
 export default HybridScrollGrid

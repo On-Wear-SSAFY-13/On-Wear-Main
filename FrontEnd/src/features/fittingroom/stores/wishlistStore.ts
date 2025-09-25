@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import { getWishlist } from '@/features/fittingroom/apis/wishlistApi'
 import {
   type WishlistItem,
@@ -53,79 +52,68 @@ const mapCategoryToType = (category: string): string => {
   }
 }
 
-export const useWishlistStore = create<WishlistState>()(
-  persist(
-    (set) => ({
-      // 초기 상태
-      wishlistItems: [],
-      rawWishlistData: [],
-      isLoading: false,
-      error: null,
-      activeCategory: 'Total',
+export const useWishlistStore = create<WishlistState>()((set) => ({
+  // 초기 상태
+  wishlistItems: [],
+  rawWishlistData: [],
+  isLoading: false,
+  error: null,
+  activeCategory: 'Total',
 
-      // 찜목록 조회
-      fetchWishlist: async () => {
-        set({ isLoading: true, error: null })
+  // 찜목록 조회
+  fetchWishlist: async () => {
+    set({ isLoading: true, error: null })
 
-        try {
-          const response = await getWishlist()
+    try {
+      const response = await getWishlist()
 
-          if (response.success) {
-            const transformedItems = transformWishlistData(response.data)
+      if (response.success) {
+        const transformedItems = transformWishlistData(response.data)
 
-            set({
-              rawWishlistData: response.data,
-              wishlistItems: transformedItems,
-              isLoading: false,
-              error: null,
-            })
-          } else {
-            throw {
-              code: response.code,
-              message: response.message,
-              isApiError: true,
-            }
-          }
-        } catch (error: unknown) {
-          console.error('찜목록 조회 실패:', error)
-
-          // Axios 에러에서 백엔드 메시지 추출 또는 기본 메시지 사용
-          let errorMessage = '찜목록을 불러올 수 없습니다.'
-
-          if (error && typeof error === 'object' && 'response' in error) {
-            const axiosError = error as {
-              response?: { data?: { message?: string } }
-            }
-            if (axiosError.response?.data?.message) {
-              errorMessage = axiosError.response.data.message
-            }
-          }
-
-          set({
-            error: errorMessage,
-            isLoading: false,
-            wishlistItems: [],
-            rawWishlistData: [],
-          })
+        set({
+          rawWishlistData: response.data,
+          wishlistItems: transformedItems,
+          isLoading: false,
+          error: null,
+        })
+      } else {
+        throw {
+          code: response.code,
+          message: response.message,
+          isApiError: true,
         }
-      },
+      }
+    } catch (error: unknown) {
+      console.error('찜목록 조회 실패:', error)
 
-      // 카테고리 설정
-      setCategory: (category: CategoryType) => {
-        set({ activeCategory: category })
-      },
+      // Axios 에러에서 백엔드 메시지 추출 또는 기본 메시지 사용
+      let errorMessage = '찜목록을 불러올 수 없습니다.'
 
-      // 에러 초기화
-      clearError: () => {
-        set({ error: null })
-      },
-    }),
-    {
-      name: 'wishlist-storage',
-      partialize: (state) => ({
-        activeCategory: state.activeCategory,
-        // 실제 데이터는 캐시하지 않고 항상 서버에서 최신 데이터를 가져오도록 함
-      }),
-    },
-  ),
-)
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosError = error as {
+          response?: { data?: { message?: string } }
+        }
+        if (axiosError.response?.data?.message) {
+          errorMessage = axiosError.response.data.message
+        }
+      }
+
+      set({
+        error: errorMessage,
+        isLoading: false,
+        wishlistItems: [],
+        rawWishlistData: [],
+      })
+    }
+  },
+
+  // 카테고리 설정
+  setCategory: (category: CategoryType) => {
+    set({ activeCategory: category })
+  },
+
+  // 에러 초기화
+  clearError: () => {
+    set({ error: null })
+  },
+}))

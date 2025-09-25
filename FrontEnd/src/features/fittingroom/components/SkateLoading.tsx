@@ -469,7 +469,6 @@ const containerStyle = css`
   justify-content: center;
   align-items: center;
   z-index: 20;
-  border-radius: 8px;
 `
 
 const loadingStyle = css`
