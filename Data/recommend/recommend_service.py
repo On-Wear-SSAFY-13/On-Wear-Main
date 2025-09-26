@@ -1,14 +1,11 @@
 import random
-import os
+import numpy as np
+from datetime import datetime
 from typing import Counter
 
-import numpy as np
 from utils.chroma import get_results_from_chromadb
 from utils.mongo import connect_collection
 from utils.redis import get_user_history
-from dotenv import load_dotenv
-
-load_dotenv()
 
 products_col = connect_collection("products")
 vectors_col = connect_collection("new_products_vector")
@@ -37,14 +34,16 @@ def get_pid_to_vec(ordered_docs):
     return pid_to_vec
 
 
-def calculate_time_weighted_score(user_history):
-    deltas = [
-        user_history[i][1] - user_history[i - 1][1] for i in range(1, len(user_history))
-    ]
-    recency_scores = [1 / d if d > 0 else 1e9 for d in deltas]
-    recency_scores.insert(0, recency_scores[0])
+def softmax(recency_scores):
+    scores = np.array(recency_scores)
+    exp_scores = np.exp(scores - np.max(scores))
+    return exp_scores / np.sum(exp_scores)
 
-    return recency_scores
+
+def calculate_time_weighted_score(user_history):
+    current_time = datetime.utcnow().timestamp()
+    recency_scores = [-(current_time - e) for _, e in user_history]
+    return softmax(recency_scores)
 
 
 def calculate_user_vector(user_history, pid_to_vec, recency_scores):
