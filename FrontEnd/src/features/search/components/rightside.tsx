@@ -2,7 +2,7 @@ import styled from '@emotion/styled'
 import FilterSection from '@/features/search/components/FilterSection'
 import { type SortOption } from '@/features/search/components/SortFilter'
 
-interface RigntSideProps {
+interface RightSideProps {
   priceRanges: { min: number; max: number }[]
   onPriceRangesChange: (ranges: { min: number; max: number }[]) => void
   selectedBrands: string[]
@@ -17,7 +17,7 @@ interface RigntSideProps {
   availableStyles: string[]
 }
 
-export default function RigntSide(props: RigntSideProps) {
+export default function RightSide(props: RightSideProps) {
   return (
     <RightSidebar>
       <SidebarContent>

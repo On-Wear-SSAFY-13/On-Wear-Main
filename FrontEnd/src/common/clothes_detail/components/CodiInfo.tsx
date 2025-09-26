@@ -159,7 +159,7 @@ const sliderButtonStyle = css`
   background: transparent;
   cursor: pointer;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13px;
   color: #adb5bd;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -208,6 +208,7 @@ const rowStyle = css`
 
 const labelStyle = css`
   font-weight: 800;
+  font-size: 17px;
   color: #a8e840;
   min-width: 60px;
   border-bottom: 1px solid #2a2a2a;
@@ -219,6 +220,7 @@ const textStyle = css`
   color: #e6e8eb;
   text-align: right;
   font-weight: 700;
+  font-size: 13px;
   flex: 1;
   white-space: normal; /* 여러 줄 허용 */
   word-break: keep-all; /* 한국어 단어 단위로 줄바꿈 */
@@ -227,8 +229,8 @@ const textStyle = css`
 
 const priceStyle = css`
   color: #ffffff;
-  font-weight: 800;
-  font-size: 1.1em;
+  font-weight: 700;
+  font-size: 14px;
   text-align: right;
   flex: 1;
 `
@@ -237,6 +239,7 @@ const linkStyle = css`
   color: #60a5fa;
   text-decoration: none;
   text-align: right;
+  font-size: 13px;
   flex: 1;
   white-space: normal;
   word-break: break-all; /* URL은 중간 분할 허용 */
@@ -268,14 +271,14 @@ const tagStyle = css`
   padding: 6px 12px;
   border-radius: 4px;
   border: 1px solid #2a2a2a;
-  font-size: 0.85em;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  min-height: 28px;
+  min-height: 30px;
   line-height: 1;
   transition:
     box-shadow 0.2s ease,

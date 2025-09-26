@@ -409,9 +409,8 @@ const closeButtonStyle = css`
     text-shadow 0.2s ease;
 
   &:hover {
-    color: #60a5fa;
+    color: #666; /* 회색 */
     transform: scale(1.05);
-    text-shadow: 0 0 8px rgba(96, 165, 250, 0.6);
   }
 `
 

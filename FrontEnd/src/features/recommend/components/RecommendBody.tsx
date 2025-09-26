@@ -427,9 +427,9 @@ export default function RecommendBody() {
 
 const mainContentStyle = css`
   width: 80%;
-  height: calc(100vh - 40px);
+  height: 100vh;
   overflow-y: scroll;
-  padding: 30px 20px;
+  padding: 35px 28px;
 
   &::-webkit-scrollbar {
     width: 10px;
@@ -569,8 +569,8 @@ const loadingMoreStyle = css`
 
 const scrollToTopButtonStyle = css`
   position: fixed;
-  top: 92%;
-  bottom: 24px;
+  right: 280px;
+  bottom: 20px;
   z-index: 2000;
   width: 48px;
   height: 48px;

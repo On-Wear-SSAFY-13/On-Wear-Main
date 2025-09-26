@@ -72,7 +72,6 @@ export default function ClothesInfo({
           </div>
         </div>
       )}
-
       <hr css={dividerStyle} />
 
       {/* 액션 버튼들 */}
@@ -105,6 +104,7 @@ const firstDividerStyle = css`
   height: 1px;
   background: #2a2a2a;
   margin-right: 20px;
+  margin-bottom: 50px;
 `
 
 const dividerStyle = css`
@@ -129,6 +129,7 @@ const rowStyle = css`
 
 const labelStyle = css`
   font-weight: 800;
+  font-size: 17px;
   color: #a8e840;
   min-width: 60px;
   border-bottom: 1px solid #2a2a2a;
@@ -140,6 +141,7 @@ const textStyle = css`
   color: #e6e8eb;
   text-align: right;
   font-weight: 700;
+  font-size: 13px;
   flex: 1;
   white-space: normal; /* 여러 줄 허용 */
   word-break: keep-all; /* 한국어 단어 단위로 줄바꿈 */
@@ -148,8 +150,8 @@ const textStyle = css`
 
 const priceStyle = css`
   color: #ffffff;
-  font-weight: 800;
-  font-size: 1.1em;
+  font-weight: 700;
+  font-size: 14px;
   text-align: right;
   flex: 1;
 `
@@ -158,7 +160,9 @@ const linkStyle = css`
   color: #60a5fa;
   text-decoration: none;
   text-align: right;
+  font-size: 13px;
   flex: 1;
+  margin-bottom: 50px;
   white-space: normal; /* 여러 줄 허용 */
   word-break: break-all; /* URL은 중간 분할 허용 */
   overflow-wrap: anywhere; /* 특수문자/긴 토큰 안전 분할 */
@@ -189,14 +193,14 @@ const tagStyle = css`
   padding: 6px 12px;
   border-radius: 4px;
   border: 1px solid #2a2a2a;
-  font-size: 0.85em;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  min-height: 28px;
+  min-height: 30px;
   line-height: 1;
   transition:
     box-shadow 0.2s ease,
@@ -221,7 +225,7 @@ const actionButtonStyle = css`
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
-  font-size: 0.95em;
+  font-size: 16px;
 `
 
 const likeButtonStyle = css`

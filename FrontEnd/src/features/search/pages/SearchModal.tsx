@@ -335,7 +335,7 @@ const ModalOverlay = styled.div`
 
 const ModalContent = styled.div`
   background: #0f1115;
-  border-radius: 5px;
+  border-radius: 3px;
   width: 95%;
   max-width: 700px;
   max-height: 80vh;

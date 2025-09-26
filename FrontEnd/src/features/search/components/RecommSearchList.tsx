@@ -10,7 +10,7 @@ import {
   ErrorContainer,
   ErrorText,
   RetryButton,
-} from './SearchItemStyles'
+} from '@/features/search/components/SearchItemStyles'
 import {
   getRecommendedProductsForSearch,
   extractSearchKeywords,

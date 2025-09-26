@@ -442,7 +442,7 @@ const containerStyle = css`
 
 const mainContentStyle = css`
   width: 80%;
-  height: calc(100vh - 40px);
+  height: 100vh;
   overflow-y: scroll;
   &::-webkit-scrollbar {
     width: 10px;
@@ -475,8 +475,8 @@ const errorStyle = css`
 const sliderContainerStyle = css`
   position: relative;
   width: 80%; /* 3:1 비율로 변경 */
-  height: calc(100vh - 40px);
-  padding: 40px 20px;
+  height: 100vh;
+  padding: 0 20px;
   overflow-y: scroll;
 
   /* 스크롤바 스타일링 */

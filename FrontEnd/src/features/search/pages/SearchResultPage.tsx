@@ -5,8 +5,8 @@ import { X, ChevronUp } from 'lucide-react'
 import PopularSearchList from '@/features/search/components/PopularSearchList'
 import RecommSearchList from '@/features/search/components/RecommSearchList'
 import SearchHeader from '@/features/search/components/SearchHeader'
-// FilterSection is used inside RigntSide component
-import RigntSide from '@/features/search/components/rigntside'
+// FilterSection is used inside RightSide component
+import RightSide from '@/features/search/components/rightside'
 import ActiveFilters from '@/features/search/components/ActiveFilters'
 import ProductGrid from '@/features/search/components/ProductGrid'
 import { SectionTitle } from '@/features/search/components/SearchItemStyles'
@@ -829,7 +829,7 @@ export default function SearchResultPage() {
       </MainContent>
 
       {/* 우측 필터 사이드바 */}
-      <RigntSide
+      <RightSide
         priceRanges={priceRanges}
         onPriceRangesChange={handlePriceRangesChange}
         selectedBrands={selectedBrands}
@@ -879,7 +879,7 @@ const Container = styled.div`
   bottom: 0;
   max-width: none;
   margin: 0;
-  padding: 0 0 20px 20px;
+  padding: 0 0 20px 0;
   background: #0f1115;
   overflow-y: hidden;
   display: flex;
@@ -919,7 +919,7 @@ const MainContent = styled.div`
   }
 `
 
-// Sidebar styles moved to RigntSide component
+// Sidebar styles moved to RightSide component
 
 const SearchBar = styled.div<{ isExpanded: boolean }>`
   position: relative;
@@ -1057,8 +1057,8 @@ const Column = styled.div`
 
 const ScrollToTopButton = styled.button`
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  bottom: 20px;
+  right: 280px;
   width: 48px;
   height: 48px;
   background: #1a1a1a;
@@ -1073,7 +1073,7 @@ const ScrollToTopButton = styled.button`
     0 4px 12px rgba(0, 0, 0, 0.3),
     0 0 20px rgba(168, 232, 64, 0.3);
   transition: all 0.3s ease;
-  z-index: 1000;
+  z-index: 2000;
 
   &:hover {
     background: #0f1115;

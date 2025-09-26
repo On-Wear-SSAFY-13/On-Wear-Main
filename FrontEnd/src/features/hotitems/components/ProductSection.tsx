@@ -98,7 +98,6 @@ const productSectionStyle = css`
   background: transparent;
   border: none;
   border-radius: 0; /* 네모 박스 */
-  padding: 8px;
 `
 
 const productGridStyle = css`

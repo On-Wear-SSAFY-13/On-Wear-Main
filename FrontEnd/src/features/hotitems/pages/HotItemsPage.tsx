@@ -737,8 +737,8 @@ const dividerStyle = css`
 
 const scrollToTopButtonStyle = css`
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  bottom: 20px;
+  right: 280px;
   width: 48px;
   height: 48px;
   background: #1a1a1a;
@@ -753,7 +753,7 @@ const scrollToTopButtonStyle = css`
     0 4px 12px rgba(0, 0, 0, 0.3),
     0 0 20px rgba(168, 232, 64, 0.3);
   transition: all 0.3s ease;
-  z-index: 1000;
+  z-index: 2000;
 
   &:hover {
     background: #0f1115;

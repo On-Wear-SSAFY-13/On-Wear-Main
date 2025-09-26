@@ -12,7 +12,7 @@ import {
   ErrorContainer,
   ErrorText,
   RetryButton,
-} from './SearchItemStyles'
+} from '@/features/search/components/SearchItemStyles'
 
 interface PopularSearchListProps {
   onSearch?: (query: string) => void
