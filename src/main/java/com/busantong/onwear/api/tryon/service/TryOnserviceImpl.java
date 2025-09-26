@@ -20,12 +20,10 @@ import com.busantong.onwear.global.security.jwt.dto.CustomUserDetails;
 import com.busantong.onwear.global.support.AiModelClient;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
-@Slf4j
 public class TryOnserviceImpl implements TryOnService {
 
 	private final MannequinRepository mannequinRepository;
@@ -35,8 +33,6 @@ public class TryOnserviceImpl implements TryOnService {
 
 	@Override
 	public TryOnResponseDto createTryOnImage(CustomUserDetails userDetails, TryOnRequestDto requestDto) {
-		// 측정 시작 시간
-		Long startTime = System.currentTimeMillis();
 
 		if (userDetails == null) {
 			throw new BaseException(BaseResponseStatus.NEED_LOGIN);
@@ -69,19 +65,17 @@ public class TryOnserviceImpl implements TryOnService {
 
 		// 캐시 키 미리 정의
 		String fullCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinImageUrl, upperId, lowerId);
-		String upperCacheKey =  CacheKeyUtil.makeKey(aiVersion, mannequinImageUrl, upperId, null);
+		String upperCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinImageUrl, upperId, null);
 		String lowerCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinImageUrl, null, lowerId);
 
 		// 상,하의 모두 캐싱된 이미지가 있는 경우
 		Optional<String> cachedFullImage = fittingCacheService.getCachedImage(fullCacheKey);
 		if (cachedFullImage.isPresent()) {
-			log.info("============= Full 캐싱된 경우 소요 시간: {} ms =============", System.currentTimeMillis() - startTime);
 			return new TryOnResponseDto(cachedFullImage.get());
 		}
 
-		// 캐싱과 관련된 여러 시나리오에서 최종 생성될 이미지 url 담을 변수
+		// 캐싱과 관련된 여러 시나리오에서 최종 생성될 이미지 url
 		String generatedImageUrl;
-		Long aiStartTime = System.currentTimeMillis();
 		// 요청이 상,하의를 모두 입는 요청인지 단벌만 입는 요청인지 판단하는 변수
 		boolean isSetRequest = (upper != null && lower != null);
 
@@ -94,7 +88,6 @@ public class TryOnserviceImpl implements TryOnService {
 				cachedUpperImage.get(), // 캐싱된 이미지를 새로운 마네킹 이미지로 사용
 				null, lower.getThumbnail(),
 				null, productService.getProductDescription(lowerId));
-			log.info("마네킹 + 상의 캐싱된 상태에서의 소요 시간 : {} ms ", (System.currentTimeMillis() - aiStartTime));
 		} else {
 			Optional<String> cachedLowerImage = fittingCacheService.getCachedImage(lowerCacheKey);
 
@@ -104,7 +97,6 @@ public class TryOnserviceImpl implements TryOnService {
 					cachedLowerImage.get(),
 					upper.getThumbnail(), null,
 					productService.getProductDescription(upperId), null);
-				log.info("마네킹 + 하의 캐싱된 상태에서의 소요 시간 : {} ms ", (System.currentTimeMillis() - aiStartTime));
 
 			} else {
 				generatedImageUrl = aiModelClient.generateTryOnImage(
@@ -113,7 +105,6 @@ public class TryOnserviceImpl implements TryOnService {
 					(lower != null) ? lower.getThumbnail() : null,
 					productService.getProductDescription(upperId),
 					productService.getProductDescription(lowerId));
-				log.info("캐싱 없이 시착까지 걸린 소요 시간 : {} ms ", (System.currentTimeMillis() - aiStartTime));
 
 				if (upper != null && lower == null) {
 					fittingCacheService.putCachedImage(upperCacheKey, generatedImageUrl);
@@ -128,7 +119,6 @@ public class TryOnserviceImpl implements TryOnService {
 		if (isSetRequest) {
 			fittingCacheService.putCachedImage(fullCacheKey, generatedImageUrl);
 		}
-		log.info("이미지 생성 및 캐시 저장까지 걸린 소요 시간 : {} ms ", (System.currentTimeMillis() - startTime));
 		return new TryOnResponseDto(generatedImageUrl);
 	}
 }
