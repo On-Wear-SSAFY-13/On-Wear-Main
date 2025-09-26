@@ -16,7 +16,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.busantong.onwear.api.mannequin.domain.Mannequin;
 import com.busantong.onwear.api.mannequin.repository.MannequinRepository;
 import com.busantong.onwear.api.member.domain.Member;
+import com.busantong.onwear.api.product.domain.Product;
 import com.busantong.onwear.api.product.service.ProductService;
+import com.busantong.onwear.api.tryon.domain.CacheKeyUtil;
 import com.busantong.onwear.api.tryon.dto.TryOnRequestDto;
 import com.busantong.onwear.global.exception.BaseException;
 import com.busantong.onwear.global.response.BaseResponseStatus;
@@ -40,11 +42,21 @@ class TryOnserviceImplTest {
 
 	private Member member;
 	private CustomUserDetails userDetails;
+	private Mannequin mannequin;
+	private final String mannequinUrl = "http://mannequin.url/image.png";
+	private final String upperId = "U001";
+	private final String lowerId = "L001";
+	private final Long aiVersion = 1L;
 
 	@BeforeEach
 	void setUp() {
 		member = Member.builder().id(1L).build();
 		userDetails = new CustomUserDetails(member);
+
+		mannequin = mock(Mannequin.class);
+		given(mannequin.getId()).willReturn(1L);
+		given(mannequin.getMember()).willReturn(member);
+		given(mannequin.getMannequinImageUrl()).willReturn(mannequinUrl);
 	}
 
 	@Test
@@ -81,7 +93,6 @@ class TryOnserviceImplTest {
 		// given: 다른 사용자의 마네킹 ID를 포함한 요청을 준비
 		Long mannequinId = 1L;
 		Member otherMember = Member.builder().id(2L).build();
-		// Mannequin 객체를 mock으로 생성하고, getMember()가 다른 사용자를 반환하도록 설정
 		Mannequin otherMannequin = mock(Mannequin.class);
 		given(otherMannequin.getMember()).willReturn(otherMember);
 
@@ -101,12 +112,7 @@ class TryOnserviceImplTest {
 	void createTryOnImage_NoProductIds_ShouldThrowException() {
 		// given: 상의, 하의 ID가 모두 null인 요청을 준비
 		Long mannequinId = 1L;
-		// Mannequin 객체를 mock으로 생성하고, getMember()가 현재 사용자를 반환하도록 설정
-		Mannequin mannequin = mock(Mannequin.class);
-		given(mannequin.getMember()).willReturn(member);
-
 		TryOnRequestDto requestDto = new TryOnRequestDto(mannequinId, null, null);
-
 		given(mannequinRepository.findById(mannequinId)).willReturn(Optional.of(mannequin));
 
 		// when & then: PRODUCT_COUNT_INVALID 예외가 발생하는지 확인
@@ -114,5 +120,85 @@ class TryOnserviceImplTest {
 			tryOnService.createTryOnImage(userDetails, requestDto)
 		);
 		assertEquals(BaseResponseStatus.PRODUCT_COUNT_INVALID, exception.getStatus());
+	}
+
+	@Test
+	@DisplayName("가상 시착 생성 - [Full Cache Hit] 모든 정보가 캐시에 있을 경우 AI 호출 없이 즉시 반환")
+	void createTryOnImage_FullCacheHit_ShouldReturnCachedImage() {
+		// given
+		TryOnRequestDto requestDto = new TryOnRequestDto(1L, upperId, lowerId);
+		String fullCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, upperId, lowerId);
+		String cachedUrl = "http://cache.url/full-set.png";
+
+		given(mannequinRepository.findById(1L)).willReturn(Optional.of(mannequin));
+		given(aiModelClient.getVersion()).willReturn(aiVersion);
+		given(fittingCacheService.getCachedImage(fullCacheKey)).willReturn(Optional.of(cachedUrl));
+
+		// when
+		tryOnService.createTryOnImage(userDetails, requestDto);
+
+		// then
+		verify(aiModelClient, never()).generateTryOnImage(any(), any(), any(), any(), any());
+		verify(fittingCacheService, never()).putCachedImage(any(), any());
+	}
+
+	@Test
+	@DisplayName("가상 시착 생성 - [Partial Cache Hit] 상의 캐시만 있을 경우, AI에 캐시 이미지와 하의 정보를 보내 호출")
+	void createTryOnImage_PartialUpperCacheHit_ShouldCallAiWithCachedImage() {
+		// given
+		TryOnRequestDto requestDto = new TryOnRequestDto(1L, upperId, lowerId);
+		String upperOnlyCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, upperId, null);
+		String cachedUpperUrl = "http://cache.url/upper-only.png";
+		Product lowerProduct = mock(Product.class);
+		given(lowerProduct.getThumbnail()).willReturn("http://lower.url/image.png");
+
+		given(mannequinRepository.findById(1L)).willReturn(Optional.of(mannequin));
+		given(aiModelClient.getVersion()).willReturn(aiVersion);
+		given(productService.findProductById(lowerId)).willReturn(lowerProduct);
+		given(fittingCacheService.getCachedImage(any())).willReturn(Optional.empty());
+		given(fittingCacheService.getCachedImage(upperOnlyCacheKey)).willReturn(Optional.of(cachedUpperUrl));
+		given(aiModelClient.generateTryOnImage(any(), any(), any(), any(), any())).willReturn("some-generated-url");
+
+		// when
+		tryOnService.createTryOnImage(userDetails, requestDto);
+
+		// then
+		verify(aiModelClient, times(1)).generateTryOnImage(
+			eq(cachedUpperUrl),
+			isNull(),
+			eq(lowerProduct.getThumbnail()),
+			isNull(),
+			any()
+		);
+	}
+
+	@Test
+	@DisplayName("가상 시착 생성 - [Cache Miss] 캐시가 전혀 없을 경우, 원본 마네킹 이미지로 AI 호출 후 단벌 캐시 저장")
+	void createTryOnImage_CacheMiss_ForSingleItem_ShouldCallAiAndCacheResult() {
+		// given
+		TryOnRequestDto requestDto = new TryOnRequestDto(1L, null, lowerId);
+		String lowerOnlyCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, null, lowerId);
+		String generatedUrl = "http://generated.url/lower-only.png";
+		Product lowerProduct = mock(Product.class);
+		given(lowerProduct.getThumbnail()).willReturn("http://lower.url/image.png");
+
+		given(mannequinRepository.findById(1L)).willReturn(Optional.of(mannequin));
+		given(aiModelClient.getVersion()).willReturn(aiVersion);
+		given(productService.findProductById(lowerId)).willReturn(lowerProduct);
+		given(fittingCacheService.getCachedImage(any())).willReturn(Optional.empty());
+		given(aiModelClient.generateTryOnImage(any(), any(), any(), any(), any())).willReturn(generatedUrl);
+
+		// when
+		tryOnService.createTryOnImage(userDetails, requestDto);
+
+		// then
+		verify(aiModelClient, times(1)).generateTryOnImage(
+			eq(mannequinUrl),
+			isNull(),
+			eq(lowerProduct.getThumbnail()),
+			any(),
+			any()
+		);
+		verify(fittingCacheService, times(1)).putCachedImage(eq(lowerOnlyCacheKey), eq(generatedUrl));
 	}
 }
