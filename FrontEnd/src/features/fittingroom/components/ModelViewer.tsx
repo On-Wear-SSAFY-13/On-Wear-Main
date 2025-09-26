@@ -51,7 +51,8 @@ const ModelViewer = ({
             key={index}
             $imageUrl={image}
             $isActive={index === currentAvatarIndex}
-            onClick={() => onThumbnailClick(index)}
+            $isLoading={!image} // 빈 문자열이면 로딩 상태로 표시
+            onClick={() => image && onThumbnailClick(index)} // 이미지가 있을 때만 클릭 가능
           />
         ))}
       </PhotoGallery>
@@ -141,28 +142,62 @@ const PhotoThumbnail = styled.div<{
   $isEmpty?: boolean
   $imageUrl?: string
   $isActive?: boolean
+  $isLoading?: boolean
 }>`
   width: 32px;
   height: 43px;
-  background-color: ${(props) => (props.$isEmpty ? '#ffffff' : '#e0e0e0')};
-  background-image: ${(props) =>
-    props.$isEmpty
-      ? 'none'
-      : props.$imageUrl
-        ? `url(${props.$imageUrl})`
-        : `url(${defaultMannequinImage})`};
+  background-color: ${(props) =>
+    props.$isLoading ? '#f0f0f0' : props.$isEmpty ? '#ffffff' : '#e0e0e0'};
+  background-image: ${(props) => {
+    if (props.$isLoading) return 'none'
+    if (props.$isEmpty) return 'none'
+    if (props.$imageUrl) return `url(${props.$imageUrl})`
+    return `url(${defaultMannequinImage})`
+  }};
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
   border: 2px solid
-    ${(props) => (props.$isActive ? '#404040' : 'rgba(0, 0, 0, 0.69)')};
+    ${(props) =>
+      props.$isLoading
+        ? '#d0d0d0'
+        : props.$isActive
+          ? '#404040'
+          : 'rgba(0, 0, 0, 0.69)'};
   border-radius: 5px;
-  cursor: pointer;
+  cursor: ${(props) => (props.$isLoading ? 'default' : 'pointer')};
   transition: border-color 0.2s ease;
+  opacity: ${(props) => (props.$isLoading ? 0.6 : 1)};
 
   &:hover {
-    border-color: #404040;
+    border-color: ${(props) => (props.$isLoading ? '#d0d0d0' : '#404040')};
   }
+
+  /* 로딩 상태일 때 점점이 애니메이션 효과 */
+  ${(props) =>
+    props.$isLoading &&
+    `
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      margin: -6px 0 0 -6px;
+      border: 2px solid #ccc;
+      border-top-color: #666;
+      border-radius: 50%;
+      animation: thumbnail-loading 1s infinite linear;
+    }
+
+    @keyframes thumbnail-loading {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  `}
 `
 
 export default ModelViewer

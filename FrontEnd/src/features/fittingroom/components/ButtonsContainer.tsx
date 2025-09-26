@@ -13,6 +13,10 @@ interface ButtonsContainerProps {
   onDeleteSaveClick?: () => void
   onDeleteCancelClick?: () => void
   canDelete?: boolean
+  // 시착 중인 아이템 관련 props
+  hasTryOnItems?: boolean
+  onTryOnSaveClick?: () => void
+  canTryOnSave?: boolean
 }
 
 const ButtonsContainer = memo(
@@ -28,12 +32,16 @@ const ButtonsContainer = memo(
     onDeleteSaveClick,
     onDeleteCancelClick,
     canDelete = false,
+    hasTryOnItems = false,
+    onTryOnSaveClick,
+    canTryOnSave = false,
   }: ButtonsContainerProps) => {
     return (
       <CoordinationActionsContainer>
         {activeTab === 'wishlist' ? (
-          // 찜목록 탭: 코디 선택 버튼만 표시
+          // 찜목록 탭
           isSelectionMode ? (
+            // 선택 모드일 때: 코디 저장, 취소 버튼
             <ActionButtonGroup>
               <CoordinationActionButton
                 onClick={onSaveClick}
@@ -52,7 +60,28 @@ const ButtonsContainer = memo(
                 취소
               </CoordinationActionButton>
             </ActionButtonGroup>
+          ) : hasTryOnItems ? (
+            // 시착 중인 아이템이 있을 때: 코디 선택, 시착 저장 버튼
+            <ActionButtonGroup>
+              <CoordinationActionButton
+                onClick={onSelectClick}
+                disabled={false}
+                colorIndex={1}
+                width="100px"
+              >
+                코디 선택
+              </CoordinationActionButton>
+              <CoordinationActionButton
+                onClick={onTryOnSaveClick}
+                disabled={!canTryOnSave}
+                colorIndex={1}
+                width="100px"
+              >
+                코디 저장
+              </CoordinationActionButton>
+            </ActionButtonGroup>
           ) : (
+            // 기본 상태: 코디 선택 버튼만
             <CoordinationActionButton
               onClick={onSelectClick}
               disabled={false}

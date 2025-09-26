@@ -68,10 +68,12 @@ export const useWishlistStore = create<WishlistState>()((set) => ({
       const response = await getWishlist()
 
       if (response.success) {
-        const transformedItems = transformWishlistData(response.data)
+        // 데이터를 최신순으로 정렬 (productId를 기준으로 내림차순)
+        const sortedRawData = [...response.data].reverse()
+        const transformedItems = transformWishlistData(sortedRawData)
 
         set({
-          rawWishlistData: response.data,
+          rawWishlistData: sortedRawData,
           wishlistItems: transformedItems,
           isLoading: false,
           error: null,

@@ -257,9 +257,7 @@ const MyPageContent = () => {
     uiState.deleteMode.isMode,
     uiState.deleteMode.selectedCodiIds,
   ])
-  const [mannequinImage, setMannequinImage] = useState<string>(
-    defaultMannequinImage,
-  )
+  const [mannequinImage, setMannequinImage] = useState<string>('')
   const [originalMannequinImage, setOriginalMannequinImage] = useState<string>(
     defaultMannequinImage,
   )
@@ -304,7 +302,13 @@ const MyPageContent = () => {
   const [selectedMannequinIndex, setSelectedMannequinIndex] = useState(0)
 
   // 마네킹 이미지 표시용 배열 (4개 고정) - useMemo로 최적화
+  // 깜빡임 방지를 위해 데이터 로딩 전까지는 빈 문자열 사용
   const mannequinImages = useMemo(() => {
+    // 마네킹 데이터가 아직 로딩되지 않았다면 빈 문자열 배열 반환
+    if (mannequins.length === 0) {
+      return ['', '', '', '']
+    }
+
     return Array.from({ length: 4 }, (_, i) => {
       const mannequin = mannequins[i]
       return mannequin &&
@@ -333,12 +337,15 @@ const MyPageContent = () => {
         })
         setOriginalMannequinImages(initialImages)
 
-        // 첫 번째 마네킹을 기본 선택 및 이미지 설정
+        // 첫 번째 마네킹을 기본 선택 및 이미지 즉시 설정 (깜빡임 방지)
         if (result.data.length > 0 && result.data[0]) {
           setSelectedMannequinIndex(0)
-          if (result.data[0].mannequinImageUrl !== 'default_mannequin_image') {
-            setMannequinImage(result.data[0].mannequinImageUrl)
-          }
+          const firstMannequinImage =
+            result.data[0].mannequinImageUrl !== 'default_mannequin_image'
+              ? result.data[0].mannequinImageUrl
+              : defaultMannequinImage
+          setMannequinImage(firstMannequinImage)
+          setOriginalMannequinImage(firstMannequinImage)
         }
       }
     } catch (error) {
@@ -685,40 +692,13 @@ const MyPageContent = () => {
   const handleTryOn = async (itemId: string, itemType: string) => {
     if (uiState.loading.tryOn) return
 
+    // 실패시 되돌리기 위해 원래 상태 저장
+    const originalTryOnState = { ...uiState.tryOn.currentItems }
+
     try {
       uiDispatch({ type: 'SET_LOADING', key: 'tryOn', value: true })
 
-      handleFirstTryOn()
-
-      const selectedMannequin = mannequins[selectedMannequinIndex]
-      if (!selectedMannequin) {
-        warning('마네킹 선택 필요', '마네킹을 선택해주세요.')
-        return
-      }
-
-      const tryOnData = prepareTryOnData(itemId, itemType, selectedMannequin)
-
-      // 시착하기 API 호출
-      const response = await tryOnClothes(tryOnData)
-
-      // 마네킹 이미지 즉시 업데이트 - data 객체에서 찾기
-      const imageUrl =
-        response.data?.UnionImageUrl ||
-        response.data?.unionImageUrl ||
-        response.data?.imageUrl ||
-        response.data?.image_url ||
-        response.UnionImageUrl ||
-        response.unionImageUrl ||
-        response.imageUrl ||
-        response.image_url
-
-      if (!imageUrl) {
-        throw new Error(
-          'AI 이미지 URL을 받지 못했습니다. 서버 응답을 확인해주세요.',
-        )
-      }
-
-      // 현재 시착된 아이템 상태 업데이트
+      // 즉시 하이라이팅을 위해 시착 버튼 클릭 시점에 상태 업데이트
       if (itemType === 'full') {
         const coordinationId = parseInt(itemId.replace('-full', ''))
         const { originalData } = findCoordinationData(coordinationId)
@@ -752,6 +732,38 @@ const MyPageContent = () => {
         uiDispatch({ type: 'SET_CURRENT_TRY_ON', items: newItemState })
       }
 
+      handleFirstTryOn()
+
+      const selectedMannequin = mannequins[selectedMannequinIndex]
+      if (!selectedMannequin) {
+        warning('마네킹 선택 필요', '마네킹을 선택해주세요.')
+        return
+      }
+
+      const tryOnData = prepareTryOnData(itemId, itemType, selectedMannequin)
+
+      // 시착하기 API 호출
+      const response = await tryOnClothes(tryOnData)
+
+      // 마네킹 이미지 즉시 업데이트 - data 객체에서 찾기
+      const imageUrl =
+        response.data?.UnionImageUrl ||
+        response.data?.unionImageUrl ||
+        response.data?.imageUrl ||
+        response.data?.image_url ||
+        response.UnionImageUrl ||
+        response.unionImageUrl ||
+        response.imageUrl ||
+        response.image_url
+
+      if (!imageUrl) {
+        throw new Error(
+          'AI 이미지 URL을 받지 못했습니다. 서버 응답을 확인해주세요.',
+        )
+      }
+
+      // 상태 업데이트는 이미 클릭 시점에 완료됨
+
       // 캐시 방지를 위한 타임스탬프 추가
       const cacheBustingUrl = `${imageUrl}?t=${Date.now()}`
 
@@ -771,6 +783,9 @@ const MyPageContent = () => {
       }, 100)
     } catch (error) {
       console.error('시착하기 실패:', error)
+
+      // 실패시 원래 상태로 되돌리기 (즉시 하이라이팅 해제)
+      uiDispatch({ type: 'SET_CURRENT_TRY_ON', items: originalTryOnState })
 
       let errorMessage = '시착하기에 실패했습니다.'
 
@@ -869,6 +884,62 @@ const MyPageContent = () => {
     Boolean(
       uiState.selection.items.upperId || uiState.selection.items.lowerId,
     ) && !uiState.loading.save
+
+  // 시착 중인 아이템이 있는지 확인
+  const hasTryOnItems = Boolean(
+    uiState.tryOn.currentItems.upperId || uiState.tryOn.currentItems.lowerId,
+  )
+
+  // 시착 아이템 저장 가능 여부 확인
+  const canTryOnSave = hasTryOnItems && !uiState.loading.save
+
+  // 시착 중인 아이템 저장 처리
+  const handleTryOnSaveClick = async () => {
+    if (uiState.loading.save) return
+
+    // 현재 시착 중인 아이템이 있는지 확인
+    if (
+      !uiState.tryOn.currentItems.upperId &&
+      !uiState.tryOn.currentItems.lowerId
+    ) {
+      warning('저장 실패', '시착 중인 아이템이 없습니다.')
+      return
+    }
+
+    // 유효성 검사
+    const validation = validateCoordinationData(uiState.tryOn.currentItems)
+    if (!validation.isValid) {
+      warning('유효성 검사 실패', validation.message)
+      return
+    }
+
+    try {
+      uiDispatch({ type: 'SET_LOADING', key: 'save', value: true })
+
+      // API 호출 - 현재 시착 중인 아이템들을 저장
+      const result = await saveCoordination(uiState.tryOn.currentItems)
+
+      if (result.success) {
+        success(
+          '저장 완료',
+          result.message || '시착 중인 코디가 저장되었습니다!',
+        )
+
+        // 저장 후 처리
+        setActiveTab('mycodi') // 내코디 탭으로 전환
+
+        // 내코디 목록 새로고침
+        fetchCoordination()
+      }
+    } catch (error) {
+      console.error('코디 저장 실패:', error)
+      const errorMessage =
+        error instanceof Error ? error.message : '코디 저장에 실패했습니다'
+      showError('코디 저장 실패', errorMessage)
+    } finally {
+      uiDispatch({ type: 'SET_LOADING', key: 'save', value: false })
+    }
+  }
 
   // 코디 선택 취소 처리
   const handleCancelClick = () => {
@@ -1004,8 +1075,14 @@ const MyPageContent = () => {
     setOriginalMannequinImages(mannequinImages)
   }
 
-  // 마네킹 이미지 초기화
+  // 마네킹 이미지 초기화 - 시착을 한 번도 하지 않았다면 초기화하지 않음
   const handleResetMannequin = () => {
+    // 아직 시착을 한 번도 하지 않았다면 초기화하지 않음
+    if (uiState.tryOn.isFirstTryOn) {
+      warning('초기화 불가', '시착한 상품이 없어서 초기화할 수 없습니다.')
+      return
+    }
+
     setMannequinImage(originalMannequinImage)
 
     // 썸네일 이미지 원본 복원 - 최적화
@@ -1441,6 +1518,7 @@ const MyPageContent = () => {
               isDeleteMode={uiState.deleteMode.isMode}
               selectedCodiIds={uiState.deleteMode.selectedCodiIds}
               onCodiSelect={handleCodiSelect}
+              currentTryOnItems={uiState.tryOn.currentItems}
             />
           </GridContainer>
 
@@ -1456,6 +1534,9 @@ const MyPageContent = () => {
             onDeleteSaveClick={handleDeleteSaveClick}
             onDeleteCancelClick={handleDeleteCancelClick}
             canDelete={canDelete}
+            hasTryOnItems={hasTryOnItems}
+            onTryOnSaveClick={handleTryOnSaveClick}
+            canTryOnSave={canTryOnSave}
           />
         </SidePanel>
       </MainContent>

@@ -31,7 +31,7 @@ export const Toast = ({
       gsap.fromTo(
         toastRef.current,
         {
-          y: -100,
+          y: -60,
           opacity: 0,
           scale: 0.9,
         },
@@ -53,7 +53,7 @@ export const Toast = ({
     const handleAutoClose = () => {
       if (toastRef.current) {
         gsap.to(toastRef.current, {
-          y: -100,
+          y: -60,
           opacity: 0,
           scale: 0.9,
           duration: 0.4,
@@ -81,7 +81,7 @@ export const Toast = ({
   const handleClose = () => {
     if (toastRef.current) {
       gsap.to(toastRef.current, {
-        y: -100,
+        y: -60,
         opacity: 0,
         scale: 0.9,
         duration: 0.4,
@@ -114,16 +114,17 @@ export const Toast = ({
 const ToastContainer = styled.div<{ $type: ToastProps['type'] }>`
   background: linear-gradient(90deg, #1f2333, #22232b);
   color: #f5f5f5;
-  padding: 1rem 2rem 1rem 4.5rem;
+  padding: 1rem 2rem 1rem 6rem;
   text-align: left;
   border-radius: 0.25rem;
   position: relative;
   font-weight: 300;
   margin: 1rem 0;
   width: auto;
+  height: 100%;
   min-width: 320px;
   max-width: 450px;
-  min-height: 3.5rem;
+  min-height: 6rem;
   display: flex;
   align-items: center;
   transition: all 0.5s ease;
@@ -131,7 +132,7 @@ const ToastContainer = styled.div<{ $type: ToastProps['type'] }>`
   border: 0.15rem solid rgba(255, 255, 255, 0.133);
   box-shadow: inset 0 0 0.5rem 0 #1d1e26;
   font-family: 'Varela Round', sans-serif;
-  overflow: hidden;
+  overflow: visible;
 
   /* CSS Variables based on type */
   ${({ $type }) => {
@@ -168,36 +169,36 @@ const ToastContainer = styled.div<{ $type: ToastProps['type'] }>`
   &::before {
     content: '';
     position: absolute;
-    width: 4.5rem;
-    height: 3.5rem;
-    bottom: 0;
-    left: 0;
+    width: 6.5rem;
+    height: 6.15rem;
+    bottom: -0.15rem;
+    left: -0.15rem;
     z-index: 0;
-    border-radius: 0.25rem 0 0 0.25rem;
+    border-radius: 0.35rem;
     background:
-      radial-gradient(circle at 30% 50%, var(--clr), transparent 3rem),
-      radial-gradient(circle at 0% 50%, var(--bg), transparent 3rem);
+      radial-gradient(circle at 0% 50%, var(--clr), transparent 5rem),
+      radial-gradient(circle at -50% 50%, var(--bg), transparent 5rem);
     opacity: 0.5;
   }
 
   &::after {
     content: '';
     position: absolute;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 3.5rem;
+    height: 3.5rem;
     background: radial-gradient(
       circle at 50% 50%,
-      var(--clr) 1rem,
-      var(--brd) calc(1rem + 1px) 100%
+      var(--clr) 1.25rem,
+      var(--brd) calc(1.25rem + 1px) 100%
     );
-    top: 50%;
+    top: 1.2rem;
     left: 1rem;
-    transform: translateY(-50%);
-    border-radius: 50%;
+    border-radius: 3rem;
+    padding-top: 0.2rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.4rem;
+    font-size: 1.75rem;
     box-sizing: border-box;
     color: white;
     z-index: 1;
@@ -208,18 +209,22 @@ const ToastContainer = styled.div<{ $type: ToastProps['type'] }>`
           content: '?';
         `,
         success: css`
-          content: '✓';
-          font-size: 1.2rem;
+          content: 'L';
+          font-size: 1.5rem;
           font-weight: bold;
+          padding-bottom: 0.35rem;
+          transform: rotateY(180deg) rotate(-38deg);
+          text-indent: 0.1rem;
         `,
         warning: css`
           content: '!';
           font-weight: bold;
         `,
         error: css`
-          content: '×';
-          font-size: 1.6rem;
-          font-weight: bold;
+          content: '+';
+          font-size: 2.85rem;
+          line-height: 1.2rem;
+          transform: rotate(45deg);
         `,
         info: css`
           content: 'i';

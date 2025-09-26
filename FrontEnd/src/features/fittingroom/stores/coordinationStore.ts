@@ -88,11 +88,14 @@ export const useCoordinationStore = create<CoordinationState>()((set) => ({
       const response = await getCoordination()
 
       if (response.success) {
-        const coordinations = response.data || []
-        const transformedItems = transformCoordinationData(coordinations)
+        // 데이터를 최신순으로 정렬 (coordinationId를 기준으로 내림차순)
+        const sortedCoordinations = [...(response.data || [])].sort(
+          (a, b) => b.coordinationId - a.coordinationId,
+        )
+        const transformedItems = transformCoordinationData(sortedCoordinations)
 
         set({
-          rawCoordinationData: coordinations,
+          rawCoordinationData: sortedCoordinations,
           coordinationItems: transformedItems,
           isLoading: false,
           error: null,

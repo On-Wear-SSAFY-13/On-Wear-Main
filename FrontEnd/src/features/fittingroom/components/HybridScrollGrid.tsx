@@ -10,8 +10,47 @@ import {
 import styled from '@emotion/styled'
 import { gsap } from 'gsap'
 import { Observer } from 'gsap/Observer'
+import { Shirt } from 'lucide-react'
+import pantsIcon from '@/common/assets/pants.svg'
 
 gsap.registerPlugin(Observer)
+
+// ClothingTypeIcon 스타일드 컴포넌트
+const ClothingTypeIcon = styled.div`
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  z-index: 20;
+
+  svg,
+  img {
+    width: 16px;
+    height: 16px;
+    color: #333;
+  }
+
+  @media (max-width: 768px) {
+    width: 20px;
+    height: 20px;
+    top: 6px;
+    left: 6px;
+
+    svg,
+    img {
+      width: 14px;
+      height: 14px;
+    }
+  }
+`
 
 // AnimatedCheckbox 컴포넌트 인터페이스
 interface AnimatedCheckboxProps {
@@ -76,6 +115,8 @@ interface HybridScrollGridProps {
   isDeleteMode?: boolean
   selectedCodiIds?: number[]
   onCodiSelect?: (coordinationId: number) => void
+  // 현재 시착중인 아이템들
+  currentTryOnItems?: { upperId?: string; lowerId?: string }
 }
 
 const HybridScrollGrid = ({
@@ -97,6 +138,7 @@ const HybridScrollGrid = ({
   isDeleteMode = false,
   selectedCodiIds = [],
   onCodiSelect,
+  currentTryOnItems,
 }: HybridScrollGridProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const pageInfoRef = useRef<HTMLDivElement>(null)
@@ -627,12 +669,21 @@ const HybridScrollGrid = ({
                     codiItem?.coordinationId !== undefined &&
                     selectedCodiIds.includes(codiItem.coordinationId))
 
+              // 현재 시착중인 아이템인지 확인
+              const isCurrentlyTryingOn =
+                currentTryOnItems &&
+                ((item.type === 'top' &&
+                  currentTryOnItems.upperId === item.id) ||
+                  (item.type === 'bottom' &&
+                    currentTryOnItems.lowerId === item.id))
+
               return (
                 <ClothingItemCard
                   key={cardId}
                   className="clothing-item-card"
                   onClick={shouldShowCheckbox ? handleCardClick : undefined}
                   $isCheckboxMode={shouldShowCheckbox}
+                  $isTryingOn={isCurrentlyTryingOn}
                 >
                   {/* 체크박스 (찜목록에서 선택 모드일 때 또는 내 코디에서 삭제 모드일 때 표시) */}
                   {shouldShowCheckbox && (
@@ -703,6 +754,17 @@ const HybridScrollGrid = ({
                         $isVisible={currentHoveredArea === 'detail'}
                         $area="lower"
                       />
+                      {/* 찜목록 Total 탭일 때만 의류 타입 아이콘 표시 */}
+                      {activeTab === 'wishlist' &&
+                        activeCategory === 'Total' && (
+                          <ClothingTypeIcon>
+                            {item.type === 'top' ? (
+                              <Shirt />
+                            ) : item.type === 'bottom' ? (
+                              <img src={pantsIcon} alt="pants" />
+                            ) : null}
+                          </ClothingTypeIcon>
+                        )}
                     </SingleProductImage>
                   )}
 
@@ -723,7 +785,7 @@ const HybridScrollGrid = ({
                           }}
                           disabled={isTryingOn}
                         >
-                          {isTryingOn ? 'AI 처리중... (최대 1분)' : '시착하기'}
+                          {isTryingOn ? 'AI 처리중...' : '시착하기'}
                         </TryOnButton>
                       </TryOnArea>
                       <DetailArea
@@ -995,7 +1057,10 @@ const ProductGrid = styled.div`
   }
 `
 
-const ClothingItemCard = styled.div<{ $isCheckboxMode?: boolean }>`
+const ClothingItemCard = styled.div<{
+  $isCheckboxMode?: boolean
+  $isTryingOn?: boolean
+}>`
   position: relative;
   width: 100%;
   max-width: 210px; /* 상품 이미지 크기 증가로 첫 페이지와 다른 페이지 일관성 확보 (180px → 210px) */
@@ -1005,12 +1070,19 @@ const ClothingItemCard = styled.div<{ $isCheckboxMode?: boolean }>`
   cursor: ${({ $isCheckboxMode }) => ($isCheckboxMode ? 'pointer' : 'default')};
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
   background: #f8f8f8;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: ${({ $isTryingOn }) =>
+    $isTryingOn
+      ? '0 0 0 3px #072bed, 0 8px 25px rgba(7, 43, 237, 0.3)'
+      : '0 2px 8px rgba(0, 0, 0, 0.06)'};
   margin: 0 auto; /* 중앙 정렬 */
+  border: ${({ $isTryingOn }) => ($isTryingOn ? '2px solid #072bed' : 'none')};
 
   &:hover {
     transform: scale(1.03) translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    box-shadow: ${({ $isTryingOn }) =>
+      $isTryingOn
+        ? '0 0 0 3px #072bed, 0 12px 35px rgba(7, 43, 237, 0.4)'
+        : '0 8px 25px rgba(0, 0, 0, 0.12)'};
   }
 
   /* 카드 호버 시 버튼 오버레이 표시 */
