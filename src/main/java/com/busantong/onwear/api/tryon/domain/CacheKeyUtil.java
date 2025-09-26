@@ -18,7 +18,7 @@ public class CacheKeyUtil {
 		String upperId,
 		String lowerId) {
 
-		if (version == null || mannequinUrl == null || (upperId == null && lowerId == null)) {
+		if (version == null || mannequinUrl == null) {
 			throw new IllegalArgumentException("version과 mannequinUrl는 필수입니다.");
 		}
 
