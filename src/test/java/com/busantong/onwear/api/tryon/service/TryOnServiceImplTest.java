@@ -52,11 +52,7 @@ class TryOnserviceImplTest {
 	void setUp() {
 		member = Member.builder().id(1L).build();
 		userDetails = new CustomUserDetails(member);
-
 		mannequin = mock(Mannequin.class);
-		given(mannequin.getId()).willReturn(1L);
-		given(mannequin.getMember()).willReturn(member);
-		given(mannequin.getMannequinImageUrl()).willReturn(mannequinUrl);
 	}
 
 	@Test
@@ -113,6 +109,7 @@ class TryOnserviceImplTest {
 		// given: 상의, 하의 ID가 모두 null인 요청을 준비
 		Long mannequinId = 1L;
 		TryOnRequestDto requestDto = new TryOnRequestDto(mannequinId, null, null);
+		given(mannequin.getMember()).willReturn(member);
 		given(mannequinRepository.findById(mannequinId)).willReturn(Optional.of(mannequin));
 
 		// when & then: PRODUCT_COUNT_INVALID 예외가 발생하는지 확인
@@ -130,8 +127,18 @@ class TryOnserviceImplTest {
 		String fullCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, upperId, lowerId);
 		String cachedUrl = "http://cache.url/full-set.png";
 
+		given(mannequin.getMember()).willReturn(member);
+		given(mannequin.getMannequinImageUrl()).willReturn(mannequinUrl);
 		given(mannequinRepository.findById(1L)).willReturn(Optional.of(mannequin));
 		given(aiModelClient.getVersion()).willReturn(aiVersion);
+
+		Product upperProduct = mock(Product.class);
+		Product lowerProduct = mock(Product.class);
+		given(upperProduct.getMajorCategory()).willReturn("TOP");
+		given(lowerProduct.getMajorCategory()).willReturn("BOTTOM");
+		given(productService.findProductById(upperId)).willReturn(upperProduct);
+		given(productService.findProductById(lowerId)).willReturn(lowerProduct);
+
 		given(fittingCacheService.getCachedImage(fullCacheKey)).willReturn(Optional.of(cachedUrl));
 
 		// when
@@ -147,17 +154,30 @@ class TryOnserviceImplTest {
 	void createTryOnImage_PartialUpperCacheHit_ShouldCallAiWithCachedImage() {
 		// given
 		TryOnRequestDto requestDto = new TryOnRequestDto(1L, upperId, lowerId);
+		String fullCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, upperId, lowerId);
 		String upperOnlyCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, upperId, null);
 		String cachedUpperUrl = "http://cache.url/upper-only.png";
-		Product lowerProduct = mock(Product.class);
-		given(lowerProduct.getThumbnail()).willReturn("http://lower.url/image.png");
+		String generatedUrl = "http://generated.url/full-set.png";
+		String lowerProductThumbnail = "http://lower.url/image.png";
+		String lowerProductDescription = "lower description";
 
+		Product upperProduct = mock(Product.class);
+		Product lowerProduct = mock(Product.class);
+		given(upperProduct.getMajorCategory()).willReturn("TOP");
+		given(lowerProduct.getMajorCategory()).willReturn("BOTTOM");
+		given(lowerProduct.getThumbnail()).willReturn(lowerProductThumbnail);
+
+		given(mannequin.getMember()).willReturn(member);
+		given(mannequin.getMannequinImageUrl()).willReturn(mannequinUrl);
 		given(mannequinRepository.findById(1L)).willReturn(Optional.of(mannequin));
 		given(aiModelClient.getVersion()).willReturn(aiVersion);
+		given(productService.findProductById(upperId)).willReturn(upperProduct);
 		given(productService.findProductById(lowerId)).willReturn(lowerProduct);
-		given(fittingCacheService.getCachedImage(any())).willReturn(Optional.empty());
+		given(productService.getProductDescription(lowerId)).willReturn(lowerProductDescription);
+
+		given(fittingCacheService.getCachedImage(fullCacheKey)).willReturn(Optional.empty());
 		given(fittingCacheService.getCachedImage(upperOnlyCacheKey)).willReturn(Optional.of(cachedUpperUrl));
-		given(aiModelClient.generateTryOnImage(any(), any(), any(), any(), any())).willReturn("some-generated-url");
+		given(aiModelClient.generateTryOnImage(any(), any(), any(), any(), any())).willReturn(generatedUrl);
 
 		// when
 		tryOnService.createTryOnImage(userDetails, requestDto);
@@ -166,10 +186,57 @@ class TryOnserviceImplTest {
 		verify(aiModelClient, times(1)).generateTryOnImage(
 			eq(cachedUpperUrl),
 			isNull(),
-			eq(lowerProduct.getThumbnail()),
+			eq(lowerProductThumbnail),
 			isNull(),
-			any()
+			eq(lowerProductDescription)
 		);
+		verify(fittingCacheService, times(1)).putCachedImage(eq(fullCacheKey), eq(generatedUrl));
+	}
+
+	@Test
+	@DisplayName("가상 시착 생성 - [Partial Cache Hit] 하의 캐시만 있을 경우, AI에 캐시 이미지와 상의 정보를 보내 호출")
+	void createTryOnImage_PartialLowerCacheHit_ShouldCallAiWithCachedImage() {
+		// given
+		TryOnRequestDto requestDto = new TryOnRequestDto(1L, upperId, lowerId);
+		String fullCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, upperId, lowerId);
+		String upperOnlyCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, upperId, null);
+		String lowerOnlyCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, null, lowerId);
+		String cachedLowerUrl = "http://cache.url/lower-only.png";
+		String generatedUrl = "http://generated.url/full-set.png";
+		String upperProductThumbnail = "http://upper.url/image.png";
+		String upperProductDescription = "upper description";
+
+		Product upperProduct = mock(Product.class);
+		given(upperProduct.getThumbnail()).willReturn(upperProductThumbnail);
+		given(upperProduct.getMajorCategory()).willReturn("TOP");
+		Product lowerProduct = mock(Product.class);
+		given(lowerProduct.getMajorCategory()).willReturn("BOTTOM");
+
+		given(mannequin.getMember()).willReturn(member);
+		given(mannequin.getMannequinImageUrl()).willReturn(mannequinUrl);
+		given(mannequinRepository.findById(1L)).willReturn(Optional.of(mannequin));
+		given(aiModelClient.getVersion()).willReturn(aiVersion);
+		given(productService.findProductById(upperId)).willReturn(upperProduct);
+		given(productService.findProductById(lowerId)).willReturn(lowerProduct);
+		given(productService.getProductDescription(upperId)).willReturn(upperProductDescription);
+
+		given(fittingCacheService.getCachedImage(fullCacheKey)).willReturn(Optional.empty());
+		given(fittingCacheService.getCachedImage(upperOnlyCacheKey)).willReturn(Optional.empty());
+		given(fittingCacheService.getCachedImage(lowerOnlyCacheKey)).willReturn(Optional.of(cachedLowerUrl));
+		given(aiModelClient.generateTryOnImage(any(), any(), any(), any(), any())).willReturn(generatedUrl);
+
+		// when
+		tryOnService.createTryOnImage(userDetails, requestDto);
+
+		// then
+		verify(aiModelClient).generateTryOnImage(
+			eq(cachedLowerUrl),
+			eq(upperProductThumbnail),
+			isNull(),
+			eq(upperProductDescription),
+			isNull()
+		);
+		verify(fittingCacheService).putCachedImage(eq(fullCacheKey), eq(generatedUrl));
 	}
 
 	@Test
@@ -179,12 +246,20 @@ class TryOnserviceImplTest {
 		TryOnRequestDto requestDto = new TryOnRequestDto(1L, null, lowerId);
 		String lowerOnlyCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, null, lowerId);
 		String generatedUrl = "http://generated.url/lower-only.png";
-		Product lowerProduct = mock(Product.class);
-		given(lowerProduct.getThumbnail()).willReturn("http://lower.url/image.png");
+		String lowerProductThumbnail = "http://lower.url/image.png";
+		String lowerProductDescription = "lower description";
 
+		Product lowerProduct = mock(Product.class);
+		given(lowerProduct.getThumbnail()).willReturn(lowerProductThumbnail);
+
+		given(mannequin.getMember()).willReturn(member);
+		given(mannequin.getMannequinImageUrl()).willReturn(mannequinUrl);
 		given(mannequinRepository.findById(1L)).willReturn(Optional.of(mannequin));
 		given(aiModelClient.getVersion()).willReturn(aiVersion);
 		given(productService.findProductById(lowerId)).willReturn(lowerProduct);
+		given(productService.getProductDescription(isNull())).willReturn(null);
+		given(productService.getProductDescription(eq(lowerId))).willReturn(lowerProductDescription);
+
 		given(fittingCacheService.getCachedImage(any())).willReturn(Optional.empty());
 		given(aiModelClient.generateTryOnImage(any(), any(), any(), any(), any())).willReturn(generatedUrl);
 
@@ -195,10 +270,55 @@ class TryOnserviceImplTest {
 		verify(aiModelClient, times(1)).generateTryOnImage(
 			eq(mannequinUrl),
 			isNull(),
-			eq(lowerProduct.getThumbnail()),
+			eq(lowerProductThumbnail),
+			isNull(),
+			eq(lowerProductDescription)
+		);
+		verify(fittingCacheService, times(1)).putCachedImage(eq(lowerOnlyCacheKey), eq(generatedUrl));
+	}
+
+	@Test
+	@DisplayName("가상 시착 생성 - [Cache Miss] 세트 요청 시 캐시가 없으면, AI 호출 후 세트 캐시 저장")
+	void createTryOnImage_CacheMiss_ForSet_ShouldCallAiAndCacheFullSet() {
+		// given
+		TryOnRequestDto requestDto = new TryOnRequestDto(1L, upperId, lowerId);
+		String fullCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, upperId, lowerId);
+		String upperOnlyCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, upperId, null);
+		String lowerOnlyCacheKey = CacheKeyUtil.makeKey(aiVersion, mannequinUrl, null, lowerId);
+		String generatedUrl = "http://generated.url/full-set.png";
+		String upperProductThumbnail = "http://upper.url/image.png";
+		String lowerProductThumbnail = "http://lower.url/image.png";
+
+		Product upperProduct = mock(Product.class);
+		given(upperProduct.getThumbnail()).willReturn(upperProductThumbnail);
+		given(upperProduct.getMajorCategory()).willReturn("TOP");
+		Product lowerProduct = mock(Product.class);
+		given(lowerProduct.getThumbnail()).willReturn(lowerProductThumbnail);
+		given(lowerProduct.getMajorCategory()).willReturn("BOTTOM");
+
+		given(mannequin.getMember()).willReturn(member);
+		given(mannequin.getMannequinImageUrl()).willReturn(mannequinUrl);
+		given(mannequinRepository.findById(1L)).willReturn(Optional.of(mannequin));
+		given(aiModelClient.getVersion()).willReturn(aiVersion);
+		given(productService.findProductById(upperId)).willReturn(upperProduct);
+		given(productService.findProductById(lowerId)).willReturn(lowerProduct);
+
+		given(fittingCacheService.getCachedImage(any())).willReturn(Optional.empty());
+		given(aiModelClient.generateTryOnImage(any(), any(), any(), any(), any())).willReturn(generatedUrl);
+
+		// when
+		tryOnService.createTryOnImage(userDetails, requestDto);
+
+		// then
+		verify(aiModelClient).generateTryOnImage(
+			eq(mannequinUrl),
+			eq(upperProductThumbnail),
+			eq(lowerProductThumbnail),
 			any(),
 			any()
 		);
-		verify(fittingCacheService, times(1)).putCachedImage(eq(lowerOnlyCacheKey), eq(generatedUrl));
+		verify(fittingCacheService, never()).putCachedImage(eq(upperOnlyCacheKey), anyString());
+		verify(fittingCacheService, never()).putCachedImage(eq(lowerOnlyCacheKey), anyString());
+		verify(fittingCacheService).putCachedImage(eq(fullCacheKey), eq(generatedUrl));
 	}
 }
