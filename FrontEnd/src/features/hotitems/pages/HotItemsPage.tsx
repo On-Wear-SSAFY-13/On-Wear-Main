@@ -20,10 +20,10 @@ import NeedLoginToast from '@/common/components/NeedLoginToast'
 
 type CategoryType = 'upper' | 'lower'
 
-type LikeActionLog = {
+type UserActionLog = {
   userId: number
   timestamp: string
-  actionType: 'like' | 'unlike'
+  actionType: 'like' | 'unlike' | 'goDetail'
   productId: string | null
   searchTerm: string | null
 }
@@ -293,6 +293,24 @@ export default function HotItemsPage() {
         }
         setSelectedProduct(clothesData)
         setIsModalOpen(true)
+
+        // goDetail 액션 실시간 전송
+        if (member) {
+          const goDetailLog: UserActionLog = {
+            userId: member.memberId,
+            timestamp: new Date().toISOString(),
+            actionType: 'goDetail',
+            productId: productId,
+            searchTerm: null,
+          }
+
+          try {
+            await sendUserMetrics([goDetailLog])
+            console.log('상품 클릭 goDetail 액션이 실시간으로 전송되었습니다.')
+          } catch (error) {
+            console.error('goDetail 액션 전송 중 오류 발생:', error)
+          }
+        }
       }
     } catch (err) {
       console.error('Error fetching product detail:', err)
@@ -369,16 +387,15 @@ export default function HotItemsPage() {
       }
 
       // 세션 스토리지에 찜하기 로그 저장 (recommend 폴더와 동일한 패턴)
-      const existingLogs: LikeActionLog[] = JSON.parse(
-        sessionStorage.getItem('liked_products') || '[]',
+      const existingLogs: UserActionLog[] = JSON.parse(
+        sessionStorage.getItem('user_actions') || '[]',
       )
 
-      // 해당 상품이 이미 찜 목록에 있는지 확인
       const isAlreadyLiked = existingLogs.some(
         (log) => log.productId === productId,
       )
 
-      const newLog: LikeActionLog = {
+      const newLog: UserActionLog = {
         userId: member?.memberId || 0,
         timestamp: new Date().toISOString(),
         actionType: isAlreadyLiked ? 'unlike' : 'like',
@@ -386,26 +403,31 @@ export default function HotItemsPage() {
         searchTerm: null,
       }
 
-      // filter로 새로운 배열 반환하기 때문에 사용
-      let updatedLogs: LikeActionLog[]
+      let updatedLogs: UserActionLog[]
 
       if (!isAlreadyLiked) {
-        // 찜하기: 로그 추가
         updatedLogs = [...existingLogs, newLog]
       } else {
-        // 찜 취소: 해당 상품 로그 제거
         updatedLogs = existingLogs.filter((log) => log.productId !== productId)
       }
 
       // 로그를 세션 스토리지에 저장
-      sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
+      sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
+
+      // 실시간으로 사용자 액션 전송
+      try {
+        await sendUserMetrics([newLog])
+        console.log('사용자 액션이 실시간으로 전송되었습니다.')
+      } catch (error) {
+        console.error('사용자 액션 전송 중 오류 발생:', error)
+      }
 
       // 찜한 상품이 5개 이상이면 서버에 저장
       if (updatedLogs.length >= 5) {
         try {
           await sendUserMetrics(updatedLogs)
           // 저장 후 세션 스토리지 비우기 등 추가 로직
-          sessionStorage.removeItem('liked_products')
+          sessionStorage.removeItem('user_actions')
         } catch (error) {
           console.error('서버 저장 중 오류 발생:', error)
         }

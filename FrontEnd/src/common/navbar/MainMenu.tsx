@@ -108,13 +108,7 @@ export default function MainMenu({ onSearchClick }: MainMenuProps) {
             <span className="menu-text">Sign in with Google</span>
           </button>
         ) : (
-          <button
-            css={[
-              menuItemStyle,
-              location.pathname === '/fittingroom' && activeMenuItemStyle,
-            ]}
-            onClick={storeLogout}
-          >
+          <button css={menuItemStyle} onClick={storeLogout}>
             <LogOut />
             <span className="menu-text">Logout</span>
           </button>

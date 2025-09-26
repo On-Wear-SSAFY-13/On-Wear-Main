@@ -118,7 +118,7 @@ export default function ClothesDetailModal({
   }, [isLoggedIn, data.productId])
 
   // 모달 열기 로깅 함수
-  const logModalView = useCallback(() => {
+  const logModalView = useCallback(async () => {
     if (!member || !data.productId) return
 
     const modalViewLog: UserActionLog = {
@@ -145,6 +145,14 @@ export default function ClothesDetailModal({
     if (!isAlreadyLogged) {
       const updatedLogs = [...existingLogs, modalViewLog]
       sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
+
+      // 실시간으로 모달 열기 액션 전송
+      try {
+        await sendUserMetrics([modalViewLog])
+        console.log('모달 열기 액션이 실시간으로 전송되었습니다.')
+      } catch (error) {
+        console.error('모달 열기 액션 전송 중 오류 발생:', error)
+      }
 
       // 모달 열기 로그가 5개 이상이면 서버에 전송
       if (updatedLogs.length >= 5) {
@@ -237,6 +245,14 @@ export default function ClothesDetailModal({
         // 로그를 세션 스토리지에 저장
         sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
 
+        // 실시간으로 사용자 액션 전송
+        try {
+          await sendUserMetrics([newLog])
+          console.log('사용자 액션이 실시간으로 전송되었습니다.')
+        } catch (error) {
+          console.error('사용자 액션 전송 중 오류 발생:', error)
+        }
+
         // 찜한 상품이 5개 이상이면 서버에 저장
         if (updatedLogs.length >= 5) {
           try {
@@ -285,6 +301,14 @@ export default function ClothesDetailModal({
 
           const updatedLogs = [...existingLogs, newLog]
           sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
+
+          // 실시간으로 사용자 액션 전송
+          try {
+            await sendUserMetrics([newLog])
+            console.log('사용자 액션이 실시간으로 전송되었습니다.')
+          } catch (error) {
+            console.error('사용자 액션 전송 중 오류 발생:', error)
+          }
 
           if (updatedLogs.length >= 5) {
             try {

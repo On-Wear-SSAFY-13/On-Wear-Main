@@ -8,10 +8,10 @@ import { useAuthStore } from '@/common/auth'
 import NeedLoginToast from '@/common/components/NeedLoginToast'
 import { sendUserMetrics } from '@/common/clothes_detail/apis/clothesDetailApi'
 
-type LikeActionLog = {
+type UserActionLog = {
   userId: number
   timestamp: string
-  actionType: 'like' | 'unlike'
+  actionType: 'like' | 'unlike' | 'goDetail'
   productId: string | null
   searchTerm: string | null
 }
@@ -82,42 +82,49 @@ export default function CodiDetailModal({
     callback()
   }
 
-  // 세션스토리지 로그 저장 공통 함수
-  const saveLikeActionToSession = async (
-    productId: string,
-    isLiked: boolean,
-  ) => {
-    const existingLogs: LikeActionLog[] = JSON.parse(
-      sessionStorage.getItem('liked_products') || '[]',
+  // 세션스토리지 로그 저장 및 실시간 전송 공통 함수
+  const saveLikeActionToSession = async (productId: string) => {
+    const existingLogs: UserActionLog[] = JSON.parse(
+      sessionStorage.getItem('user_actions') || '[]',
     )
 
-    const newLog: LikeActionLog = {
+    const isAlreadyLiked = existingLogs.some(
+      (log) => log.productId === productId,
+    )
+
+    const newLog: UserActionLog = {
       userId: member?.memberId || 0,
       timestamp: new Date().toISOString(),
-      actionType: isLiked ? 'like' : 'unlike',
+      actionType: isAlreadyLiked ? 'unlike' : 'like',
       productId: productId,
       searchTerm: null, // 코디 모달에서는 검색어 정보 없음
     }
 
-    let updatedLogs: LikeActionLog[]
+    let updatedLogs: UserActionLog[]
 
-    if (isLiked) {
-      // 찜하기: 로그 추가
+    if (!isAlreadyLiked) {
       updatedLogs = [...existingLogs, newLog]
     } else {
-      // 찜 취소: 해당 상품 로그 제거
       updatedLogs = existingLogs.filter((log) => log.productId !== productId)
     }
 
     // 로그를 세션 스토리지에 저장
-    sessionStorage.setItem('liked_products', JSON.stringify(updatedLogs))
+    sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
+
+    // 실시간으로 사용자 액션 전송
+    try {
+      await sendUserMetrics([newLog])
+      console.log('사용자 액션이 실시간으로 전송되었습니다.')
+    } catch (error) {
+      console.error('사용자 액션 전송 중 오류 발생:', error)
+    }
 
     // 찜한 상품이 5개 이상이면 서버에 저장
     if (updatedLogs.length >= 5) {
       try {
         await sendUserMetrics(updatedLogs)
         // 저장 후 세션 스토리지 비우기
-        sessionStorage.removeItem('liked_products')
+        sessionStorage.removeItem('user_actions')
       } catch (error) {
         console.error('서버 저장 중 오류 발생:', error)
       }
@@ -128,12 +135,12 @@ export default function CodiDetailModal({
   // 현재 UI에는 버튼이 없지만 prop이 넘어오면 상위에서 트리거 가능
   // intentionally unused for now; keep for future use
 
-  // 찜하기 핸들러 (로그인 체크 + 세션스토리지 저장 포함)
+  // 찜하기 핸들러 (로그인 체크 + 세션스토리지 저장 및 실시간 전송 포함)
   const handleToggleUpperLike = () => {
     checkLoginAndExecute(async () => {
       await onToggleUpperLike()
       if (data.upper?.id) {
-        await saveLikeActionToSession(data.upper.id, !upperLiked)
+        await saveLikeActionToSession(data.upper.id)
       }
     })
   }
@@ -142,7 +149,7 @@ export default function CodiDetailModal({
     checkLoginAndExecute(async () => {
       await onToggleLowerLike()
       if (data.lower?.id) {
-        await saveLikeActionToSession(data.lower.id, !lowerLiked)
+        await saveLikeActionToSession(data.lower.id)
       }
     })
   }

@@ -21,11 +21,11 @@ const PRICE_RANGES = {
 } as const
 
 const PRICE_BUTTONS = [
-  { key: 'under-30k', label: `~ 30k` },
-  { key: '30k-50k', label: `30k ~ 50k` },
-  { key: '50k-80k', label: `50k ~ 80k` },
-  { key: '80k-100k', label: `80k ~ 100k` },
-  { key: 'over-100k', label: `100k ~` },
+  { key: 'under-30k', label: `~ 30,000` },
+  { key: '30k-50k', label: `30,000 ~ 50,000` },
+  { key: '50k-80k', label: `50,000 ~ 80,000` },
+  { key: '80k-100k', label: `80,000 ~ 100,000` },
+  { key: 'over-100k', label: `100,000 ~` },
   { key: 'custom', label: 'CUSTOM' },
 ] as const
 
