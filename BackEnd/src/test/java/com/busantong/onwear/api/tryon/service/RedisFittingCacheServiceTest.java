@@ -78,9 +78,19 @@ class RedisFittingCacheServiceTest {
 	}
 
 	@Test
-	@DisplayName("evictByPattern 호출 시 null 또는 빈 Set이면 삭제 안 함")
-	void testEvictByPattern_noKeys() {
+	@DisplayName("evictByPattern 호출 시 null이면 삭제 안 함")
+	void testEvictByPattern_noKeys_whenNull() {
 		when(redisTemplate.keys("pattern*")).thenReturn(null);
+
+		cacheService.evictByPattern("pattern*");
+
+		verify(redisTemplate, never()).delete(anySet());
+	}
+
+	@Test
+	@DisplayName("evictByPattern 호출 시 빈 Set이면 삭제 안 함")
+	void testEvictByPattern_noKeys_whenEmpty() {
+		when(redisTemplate.keys("pattern*")).thenReturn(Set.of());
 
 		cacheService.evictByPattern("pattern*");
 
