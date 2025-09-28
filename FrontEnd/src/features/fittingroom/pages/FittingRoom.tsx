@@ -1586,7 +1586,6 @@ const MyPageContainer = styled.div`
   margin: 0;
   background: #0f1115;
   border: none;
-  border-radius: 0;
   overflow: hidden;
   transition: left 0.3s ease;
 
@@ -1608,7 +1607,6 @@ const MainContent = styled.div`
   gap: 24px;
   overflow: visible;
   background: #0f1115;
-  border-radius: 0;
   box-shadow: 0 4px 32px rgba(0, 0, 0, 0.3);
   @media (max-width: 1200px) {
     min-height: 500px;
@@ -1911,7 +1909,6 @@ const ResetButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   transition: all 0.3s ease;
   z-index: 12;
@@ -1966,14 +1963,15 @@ const ResetButton = styled.button`
 `
 
 const SidePanel = styled.div`
-  flex: 0 0 40%;
+  flex: 0 0 35%; /* 40% → 35%로 축소하여 과도한 너비 문제 해결 */
   height: 100%;
+  width: 100%;
   display: flex;
   flex-direction: column;
   padding-top: 25px;
   padding-bottom: 25px;
   position: relative;
-  min-width: 400px;
+  min-width: 350px; /* 400px → 350px로 축소하여 최적화 */
   overflow: visible;
   transition: all 0.3s ease;
   align-items: center; /* SidePanel 내부 요소들을 중앙 정렬 */
@@ -2028,15 +2026,13 @@ const TabsContainer = styled.div`
 const GridContainer = styled.div`
   flex: 1;
   position: relative;
-  overflow-y: auto;
+  overflow-y: hidden; /* auto → hidden으로 변경하여 스크롤 제거 */
   overflow-x: visible; /* 페이지네이션 바가 잘리지 않도록 수평 오버플로 허용 */
-  max-height: 100%;
+  max-height: 100%; /* 70%에서 55%로 높이 감소 */
   min-height: 100px;
-  padding: 16px;
   padding-right: 50px; /* 페이지네이션 바를 위한 추가 여백 */
   padding-bottom: 0; /* 하단 패딩 제거 - ButtonsContainer와 분리됨 */
   background: #0f1115;
-  margin: 0;
   width: 100%; /* GridContainer가 SidePanel의 전체 너비를 사용하도록 설정 */
   align-self: stretch; /* SidePanel의 중앙 정렬에 영향받지 않고 전체 너비 사용 */
 
@@ -2047,17 +2043,17 @@ const GridContainer = styled.div`
 
   @media (min-width: 1200px) and (max-width: 1439px) {
     min-height: 175px;
-    padding: 1.8% 45px 0 1.5%; /* 하단 패딩 제거 */
+    padding: 1.8% 1.5%; /* 하단 패딩 제거 */
   }
 
   @media (max-width: 768px) {
     min-height: 120px;
-    padding: 1% 40px 0 1%; /* 하단 패딩 제거 */
+    padding: 1% 1%; /* 하단 패딩 제거 */
   }
 
   @media (max-width: 480px) {
     min-height: 100px;
-    padding: 0.8% 35px 0 0.8%; /* 하단 패딩 제거 */
+    padding: 0.8% 0.8%; /* 하단 패딩 제거 */
   }
 `
 

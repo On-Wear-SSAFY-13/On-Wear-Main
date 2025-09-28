@@ -153,59 +153,163 @@ const HybridScrollGrid = ({
   const isAnimatingRef = useRef(false)
 
   // 반응형 페이지당 아이템 수 계산 (4개씩 한 줄로 유지)
-  const [itemsPerPage, setItemsPerPage] = useState(8)
+  // FHD 이상 해상도에서 최소 8개 보장
+  const [itemsPerPage, setItemsPerPage] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth >= 1200 ? 8 : window.innerWidth >= 768 ? 8 : 4
+    }
+    return 8
+  })
 
   // 화면 크기에 따른 페이지당 아이템 수 계산
   useEffect(() => {
     const calculateItemsPerPage = () => {
+      // containerRef가 없으면 기본값 반환
+      if (!containerRef.current) {
+        return 8 // 기본 2행
+      }
+
+      const containerRect = containerRef.current.getBoundingClientRect()
+      const containerHeight = containerRect.height
+      const containerWidth = containerRect.width
       const width = window.innerWidth
-      const height = window.innerHeight
 
-      // 실제 사용 가능한 화면 높이 계산
-      // 헤더(약 60px) + 네비게이션(약 100px) + 여백(약 60px) = 220px 제외
-      const reservedHeight = 220
-      const availableHeight = height - reservedHeight
+      // 컨테이너가 아직 렌더링되지 않았다면 기본값 사용
+      if (containerHeight === 0 || containerWidth === 0) {
+        if (width >= 1200) {
+          return 8 // FHD 이상에서 최소 8개 보장
+        } else if (width >= 768) {
+          return 8 // 태블릿에서 8개
+        } else {
+          return 4 // 모바일에서 4개
+        }
+      }
 
-      // 각 상품 카드의 예상 높이 (이미지 + 패딩 + 간격)
-      const cardHeight = width < 768 ? 200 : 220 // 모바일에서 더 컴팩트
+      // 실제 사용 가능한 높이 (패딩 제외)
+      const padding = 20
+      const availableHeight = containerHeight - padding * 2
 
-      // 최적 행 수 계산 (최소 1행)
-      let rowsPerPage = Math.max(1, Math.floor(availableHeight / cardHeight))
+      // 그리드 간격 (CSS와 일치하도록 12px로 공백 감소)
+      const gap = 12
 
-      // 화면 크기별 최소/최대 제한 설정
+      // 카드 너비 계산 (4개씩 배치)
+      const cardWidth = (containerWidth - gap * 3) / 4
+
+      // 카드 높이 계산 (모든 카드를 3:4 비율로 통일)
+      // 의류 카드와 코디 카드 모두 동일한 3:4 비율 사용 (안전 마진 제거로 정확한 비율 유지)
+      const cardHeight = (cardWidth * 4) / 3 // 정확한 3:4 비율
+
+      // 한 페이지에 들어갈 행의 개수 계산 (행 간격 고려)
+      // 필요한 높이 = (행 수 * 카드높이) + ((행 수-1) * 행간격)
+      // availableHeight >= rows * cardHeight + (rows-1) * gap
+      // availableHeight + gap >= rows * (cardHeight + gap)
+      const maxRows = Math.floor((availableHeight + gap) / (cardHeight + gap))
+
+      // 화면 크기별 최소/최대 제한
+      let finalRows = Math.max(1, maxRows) // 최소 1행
+
       if (width >= 1200) {
-        // 큰 모니터: 최소 3행, 최대 8행
-        rowsPerPage = Math.min(Math.max(rowsPerPage, 3), 8)
+        // 큰 화면: 최소 2행, 최대 4행 (FHD 해상도에서 최소 8개 보장)
+        finalRows = Math.min(Math.max(finalRows, 2), 4)
       } else if (width >= 768) {
-        // 데스크톱/노트북: 최소 2행, 최대 6행
-        rowsPerPage = Math.min(Math.max(rowsPerPage, 2), 6)
+        // 중간 화면: 최소 2행, 최대 3행
+        finalRows = Math.min(Math.max(finalRows, 2), 3)
       } else {
-        // 모바일: 최소 2행, 최대 10행 (세로 스크롤 활용)
-        rowsPerPage = Math.min(Math.max(rowsPerPage, 2), 10)
+        // 모바일: 최소 1행, 최대 2행
+        finalRows = Math.min(Math.max(finalRows, 1), 2)
       }
 
-      // 매우 작은 화면에서는 최소 1행 보장
-      if (height < 400) {
-        rowsPerPage = Math.max(rowsPerPage, 1)
+      const itemsCount = finalRows * 4 // 4개씩 한 줄
+
+      // 최종 안전장치: 최소 4개는 항상 보장 (단, 모바일 제외)
+      if (width >= 768 && itemsCount < 4) {
+        return 4
       }
 
-      return rowsPerPage * 4 // 4개씩 한 줄
+      return itemsCount
     }
 
     const updateItemsPerPage = () => {
       setItemsPerPage(calculateItemsPerPage())
     }
 
-    // 초기 설정
-    updateItemsPerPage()
+    // 초기 설정 (약간의 지연을 두어 DOM이 완전히 렌더링된 후 계산)
+    const timer = setTimeout(updateItemsPerPage, 100)
 
     // 리사이즈 이벤트 리스너
-    window.addEventListener('resize', updateItemsPerPage)
+    const handleResize = () => {
+      // 리사이즈 시에도 약간의 지연을 두어 안정적인 계산
+      setTimeout(updateItemsPerPage, 50)
+    }
+
+    window.addEventListener('resize', handleResize)
 
     return () => {
-      window.removeEventListener('resize', updateItemsPerPage)
+      clearTimeout(timer)
+      window.removeEventListener('resize', handleResize)
     }
-  }, [])
+  }, [activeTab]) // activeTab 변경 시에도 재계산
+
+  // activeTab 변경 시 itemsPerPage 재계산
+  useEffect(() => {
+    const updateItemsPerPage = () => {
+      if (!containerRef.current) return
+
+      const containerRect = containerRef.current.getBoundingClientRect()
+      const containerHeight = containerRect.height
+      const containerWidth = containerRect.width
+      const width = window.innerWidth
+
+      if (containerHeight === 0 || containerWidth === 0) {
+        if (width >= 1200) {
+          setItemsPerPage(8) // FHD 이상에서 최소 8개 보장
+        } else if (width >= 768) {
+          setItemsPerPage(8) // 태블릿에서 8개
+        } else {
+          setItemsPerPage(4) // 모바일에서 4개
+        }
+        return
+      }
+
+      const padding = 20
+      const availableHeight = containerHeight - padding * 2
+      const gap = 12 // CSS와 일치하도록 12px로 공백 감소
+      const cardWidth = (containerWidth - gap * 3) / 4
+
+      // 카드 높이 계산 (모든 카드를 3:4 비율로 통일)
+      // 의류 카드와 코디 카드 모두 동일한 3:4 비율 사용 (안전 마진 제거로 정확한 비율 유지)
+      const cardHeight = (cardWidth * 4) / 3 // 정확한 3:4 비율
+
+      // 한 페이지에 들어갈 행의 개수 계산 (행 간격 고려)
+      const maxRows = Math.floor((availableHeight + gap) / (cardHeight + gap))
+      let finalRows = Math.max(1, maxRows)
+
+      if (width >= 1200) {
+        // 큰 화면: 최소 2행, 최대 4행 (FHD 해상도에서 최소 8개 보장)
+        finalRows = Math.min(Math.max(finalRows, 2), 4)
+      } else if (width >= 768) {
+        // 중간 화면: 최소 2행, 최대 3행
+        finalRows = Math.min(Math.max(finalRows, 2), 3)
+      } else {
+        // 모바일: 최소 1행, 최대 2행
+        finalRows = Math.min(Math.max(finalRows, 1), 2)
+      }
+
+      const itemsCount = finalRows * 4
+
+      // 최종 안전장치: 최소 4개는 항상 보장 (단, 모바일 제외)
+      if (width >= 768 && itemsCount < 4) {
+        setItemsPerPage(4)
+        return
+      }
+
+      setItemsPerPage(itemsCount)
+    }
+
+    // 탭 변경 후 약간의 지연을 두고 재계산
+    const timer = setTimeout(updateItemsPerPage, 100)
+    return () => clearTimeout(timer)
+  }, [activeTab])
 
   // 호버 상태 추적 (카드ID별로 어떤 영역이 호버되었는지 추적)
   const [hoveredAreaState, setHoveredAreaState] = useState<{
@@ -684,6 +788,7 @@ const HybridScrollGrid = ({
                   onClick={shouldShowCheckbox ? handleCardClick : undefined}
                   $isCheckboxMode={shouldShowCheckbox}
                   $isTryingOn={isCurrentlyTryingOn}
+                  $isCodiCard={activeTab === 'mycodi'}
                 >
                   {/* 체크박스 (찜목록에서 선택 모드일 때 또는 내 코디에서 삭제 모드일 때 표시) */}
                   {shouldShowCheckbox && (
@@ -729,13 +834,18 @@ const HybridScrollGrid = ({
                     >
                       <MemoizedUpperHalf
                         $imageUrl={upperImage}
-                        $isGrayscale={currentHoveredArea === 'try-on'}
                         $isSelected={isSelected}
                       />
                       <MemoizedLowerHalf
                         $imageUrl={lowerImage}
-                        $isGrayscale={currentHoveredArea === 'detail'}
                         $isSelected={isSelected}
+                      />
+                      {/* 카드 전체를 상하로 나누어 호버 시 흑백 필터 적용 */}
+                      <CardUpperHoverOverlay
+                        $isVisible={currentHoveredArea === 'try-on'}
+                      />
+                      <CardLowerHoverOverlay
+                        $isVisible={currentHoveredArea === 'detail'}
                       />
                     </SplitCoordinationImage>
                   ) : (
@@ -936,123 +1046,120 @@ const HybridScrollGrid = ({
 const HybridContainer = styled.div`
   position: relative;
   width: 100%;
-  height: 100%;
-  min-height: 450px; /* 상품 출력 부분 세로 영역 확장 (300px → 450px) */
-  max-height: none; /* 높이 제한 제거 */
-  overflow: visible; /* 스크롤 제거 */
+  height: 100%; /* GridContainer의 동적 크기를 따라가도록 변경 */
+  overflow: hidden; /* 넘침 방지 */
   background: transparent;
   margin-top: 16px;
-  padding-right: 60px; /* PageSidebar 영역을 고려한 우측 여백 확보 (20px → 60px) */
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* 상품 카드들을 수직으로 중앙정렬 */
+  box-sizing: border-box; /* 크기 계산 일관성 유지 */
 
-  /* 대형 디스플레이에서 더 큰 높이 확보 */
+  /* 모든 화면 크기에서 동적 높이 사용 */
   @media (min-width: 1440px) {
-    min-height: 600px; /* 대형 화면에서 더 큰 세로 영역 (400px → 600px) */
+    height: 100%; /* GridContainer 크기에 맞춰 동적 조정 */
+    min-height: 300px; /* 최소 높이만 유지 */
   }
 
   @media (min-width: 1200px) and (max-width: 1439px) {
-    min-height: 550px; /* 중간 화면에서 더 큰 세로 영역 (350px → 550px) */
+    height: 100%; /* GridContainer 크기에 맞춰 동적 조정 */
+    min-height: 250px; /* 최소 높이만 유지 */
   }
 
-  /* 반응형 최소 높이 조정 */
+  /* 반응형 높이 조정 */
   @media (max-width: 768px) {
-    min-height: 400px; /* 태블릿에서 더 큰 세로 영역 (300px → 400px) */
+    height: 100%; /* GridContainer 크기에 맞춰 동적 조정 */
+    min-height: 200px; /* 최소 높이만 유지 */
     padding-right: 15px; /* 모바일에서 더 작은 여백 */
   }
 
   @media (max-width: 480px) {
-    min-height: 350px; /* 모바일에서 더 큰 세로 영역 (250px → 350px) */
+    height: 100%; /* GridContainer 크기에 맞춰 동적 조정 */
+    min-height: 150px; /* 최소 높이만 유지 */
     padding-right: 12px; /* 작은 화면에서 최소 여백 */
   }
 `
 
 const PageSection = styled.div`
-  position: absolute; /* 모든 페이지 동일한 absolute positioning */
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
   width: 100%;
-  height: 100%; /* 모든 페이지가 부모 컨테이너 전체 높이 활용 */
-  min-height: 450px; /* HybridContainer와 일치하는 최소 높이 */
+  height: 100%;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start; /* ProductGrid를 상단에 위치하여 공백 문제 해결 */
+  justify-content: center; /* ProductGrid를 수평 중앙에 위치 */
+  flex-direction: column; /* 세로 방향으로 배치하여 자연스러운 높이 계산 */
   opacity: 0;
   visibility: hidden;
-  padding: 8px 10px 15px 10px; /* 세로 패딩 증가로 더 많은 공간 확보 */
-  box-sizing: border-box; /* 패딩을 포함한 정확한 크기 계산 */
-  flex-shrink: 0; /* 페이지 크기가 축소되지 않도록 보장 */
+  box-sizing: border-box; /* 패딩을 전체 크기에 포함하여 크기 불일치 해결 */
 
-  /* 첫 번째 페이지도 다른 페이지들과 동일한 스타일 적용 - positioning 통일 */
-
-  /* 대형 디스플레이에서 더 큰 높이 확보 - HybridContainer와 일치 */
+  /* 대형 디스플레이 */
   @media (min-width: 1440px) {
-    min-height: 600px; /* HybridContainer와 동일한 높이 */
-    padding: 12px 12px 20px 12px;
+    padding: 18px; /* 공백 감소 (24px → 18px) */
   }
 
   @media (min-width: 1200px) and (max-width: 1439px) {
-    min-height: 550px; /* HybridContainer와 동일한 높이 */
-    padding: 10px 11px 18px 11px;
+    padding: 16px; /* 공백 감소 (22px → 16px) */
   }
 
-  /* 반응형 최소 높이 조정 - HybridContainer와 일치 */
+  /* 반응형 패딩 조정 */
   @media (max-width: 768px) {
-    min-height: 400px; /* HybridContainer와 동일한 높이 */
-    padding: 6px 8px 12px 8px;
+    padding: 12px; /* 공백 감소 (16px → 12px) */
   }
 
   @media (max-width: 480px) {
-    min-height: 350px; /* HybridContainer와 동일한 높이 */
-    padding: 5px 6px 10px 6px;
+    padding: 8px; /* 공백 감소 (12px → 8px) */
   }
 `
 
 const ProductGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 18px; /* 상품 카드 크기 증가에 따른 gap 조정 (16px → 18px) */
-  padding: 0px 70px 0px 0; /* PageSidebar와의 겹침 방지를 위한 우측 여백 확대 (40px → 70px) */
+  gap: 12px; /* 공백 감소를 위해 gap 축소 (18px → 12px) */
   max-width: 1450px; /* 그리드 최대 너비 추가 확장 (1400px → 1450px) */
   width: 100%;
-  align-items: stretch;
+  /* height: 100% 제거 - 카드들이 자연스러운 비율을 유지할 수 있도록 함 */
+  align-items: start; /* stretch에서 start로 변경 - 카드가 강제로 늘어나지 않도록 함 */
   justify-items: center;
   justify-content: space-between; /* 공간 효율적 활용 */
   isolation: isolate;
   margin: 0 auto; /* 중앙 정렬 */
-  box-sizing: border-box; /* 일관된 크기 계산 */
-  min-height: 100%; /* 모든 페이지에서 동일한 최소 높이 */
+  box-sizing: border-box; /* 크기 계산 일관성 보장 */
+  /* min-height: 100% 제거 - aspect-ratio가 우선되도록 함 */
 
   /* 대형 디스플레이에서 최적화된 레이아웃 */
   @media (min-width: 1401px) {
     grid-template-columns: repeat(4, 1fr);
-    gap: 20px; /* 큰 화면에서 더 넓은 간격 */
-    padding: 0px 40px 0px 0; /* 충분한 우측 여백 유지 */
+    gap: 14px; /* 공백 감소 (20px → 14px) */
+    padding: 0px 10px 0px 0; /* 충분한 우측 여백 유지 */
   }
 
   @media (min-width: 1200px) and (max-width: 1400px) {
-    gap: 16px;
-    padding: 0px 35px 0px 0; /* 축소된 사이드바에 맞춰 적절한 여백 (28px → 35px) */
+    gap: 12px; /* 공백 감소 (16px → 12px) */
+    padding: 0px 10px 0px 0; /* 축소된 사이드바에 맞춰 적절한 여백 (28px → 35px) */
     max-width: 1350px; /* 중간 크기 화면에서 적절한 너비 */
   }
 
   @media (max-width: 1024px) {
     grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-    padding: 0px 30px 0px 0; /* 태블릿에서 적절한 여백 (25px → 30px) */
+    gap: 10px; /* 공백 감소 (16px → 10px) */
+    padding: 0px 10px 0px 0; /* 태블릿에서 적절한 여백 (25px → 30px) */
     max-width: 1200px;
   }
 
   @media (max-width: 768px) {
     grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
-    padding: 0px 25px 0px 0; /* 모바일에서 적절한 여백 (20px → 25px) */
+    gap: 8px; /* 공백 감소 (14px → 8px) */
+    padding: 0px 10px 0px 0; /* 모바일에서 적절한 여백 (20px → 25px) */
     max-width: 100%;
   }
 
   @media (max-width: 480px) {
     grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    padding: 0px 22px 0px 0; /* 작은 화면에서 적절한 여백 (18px → 22px) */
+    gap: 6px; /* 공백 감소 (12px → 6px) */
+    padding: 0px 10px 0px 0; /* 작은 화면에서 적절한 여백 (18px → 22px) */
     max-width: 100%;
   }
 `
@@ -1060,13 +1167,11 @@ const ProductGrid = styled.div`
 const ClothingItemCard = styled.div<{
   $isCheckboxMode?: boolean
   $isTryingOn?: boolean
+  $isCodiCard?: boolean
 }>`
   position: relative;
   width: 100%;
-  max-width: 210px; /* 상품 이미지 크기 증가로 첫 페이지와 다른 페이지 일관성 확보 (180px → 210px) */
-  max-height: 280px; /* 비율에 맞춰 높이도 증가 (210px * 4/3 = 280px) */
-  aspect-ratio: 3/4; /* 모든 카드 3:4 비율 통일 (찜목록과 동일) */
-  overflow: hidden; /* visible에서 hidden으로 변경하여 이미지 잘림 방지 */
+  overflow: hidden;
   cursor: ${({ $isCheckboxMode }) => ($isCheckboxMode ? 'pointer' : 'default')};
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
   background: #f8f8f8;
@@ -1074,8 +1179,14 @@ const ClothingItemCard = styled.div<{
     $isTryingOn
       ? '0 0 0 3px #072bed, 0 8px 25px rgba(7, 43, 237, 0.3)'
       : '0 2px 8px rgba(0, 0, 0, 0.06)'};
-  margin: 0 auto; /* 중앙 정렬 */
+  margin: 0 auto;
   border: ${({ $isTryingOn }) => ($isTryingOn ? '2px solid #072bed' : 'none')};
+
+  /* 모든 카드를 정확한 3:4 비율로 통일 */
+  aspect-ratio: 3 / 4 !important; /* 가로:세로 = 3:4 비율 강제 적용 */
+  height: auto !important; /* aspect-ratio에 의해 높이가 자동 계산되도록 강제 설정 */
+  min-height: unset !important; /* 부모에서 오는 min-height 제약 제거 */
+  max-height: unset !important; /* 부모에서 오는 max-height 제약 제거 */
 
   &:hover {
     transform: scale(1.03) translateY(-2px);
@@ -1090,33 +1201,12 @@ const ClothingItemCard = styled.div<{
     opacity: 1;
     visibility: visible;
   }
-
-  @media (max-width: 1200px) {
-    max-width: 195px; /* 일관성을 위한 크기 증가 (170px → 195px) */
-    max-height: 260px;
-  }
-
-  @media (max-width: 1024px) {
-    max-width: 175px; /* 일관성을 위한 크기 증가 (150px → 175px) */
-    max-height: 233px;
-  }
-
-  @media (max-width: 768px) {
-    max-width: 160px; /* 일관성을 위한 크기 증가 (140px → 160px) */
-    max-height: 213px;
-  }
-
-  @media (max-width: 480px) {
-    max-width: 135px; /* 일관성을 위한 크기 증가 (120px → 135px) */
-    max-height: 180px;
-  }
 `
 
 // 전체 코디용 분할 이미지 컨테이너
 const SplitCoordinationImage = styled.div<{ $isFullCoordination?: boolean }>`
   width: 100%;
   height: 100%;
-  max-height: 213px; /* 모든 카드 통일 높이 (160px * 4/3 = 213px) */
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1127,7 +1217,6 @@ const SplitCoordinationImage = styled.div<{ $isFullCoordination?: boolean }>`
 // 상의 이미지 (상단 절반) - 상의 전체 이미지 표시
 const UpperHalf = styled.div<{
   $imageUrl?: string
-  $isGrayscale?: boolean
   $isSelected?: boolean
 }>`
   width: 100%;
@@ -1136,13 +1225,11 @@ const UpperHalf = styled.div<{
   background-image: ${(props) =>
     props.$imageUrl ? `url(${props.$imageUrl})` : 'none'};
   background-repeat: no-repeat;
-  background-size: cover; /* 카드 전체를 덮도록 cover 사용 */
-  background-position: center; /* 중앙 정렬 */
+  background-size: contain; /* 이미지 전체가 보이도록 contain 사용 */
+  background-position: center top; /* 상의 이미지는 상단 중앙 정렬로 최적화 */
   position: relative;
   filter: ${(props) =>
-    props.$isGrayscale || props.$isSelected
-      ? 'grayscale(100%) brightness(0.15)'
-      : 'none'};
+    props.$isSelected ? 'grayscale(100%) brightness(0.15)' : 'none'};
   transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
   &::after {
@@ -1159,7 +1246,6 @@ const UpperHalf = styled.div<{
 // 하의 이미지 (하단 절반) - 하의 전체 이미지 표시
 const LowerHalf = styled.div<{
   $imageUrl?: string
-  $isGrayscale?: boolean
   $isSelected?: boolean
 }>`
   width: 100%;
@@ -1168,12 +1254,10 @@ const LowerHalf = styled.div<{
   background-image: ${(props) =>
     props.$imageUrl ? `url(${props.$imageUrl})` : 'none'};
   background-repeat: no-repeat;
-  background-size: cover; /* 카드 전체를 덮도록 cover 사용 */
-  background-position: center; /* 중앙 정렬 */
+  background-size: contain; /* 이미지 전체가 보이도록 contain 사용 */
+  background-position: center bottom; /* 하의 이미지는 하단 중앙 정렬로 최적화 */
   filter: ${(props) =>
-    props.$isGrayscale || props.$isSelected
-      ? 'grayscale(100%) brightness(0.15)'
-      : 'none'};
+    props.$isSelected ? 'grayscale(100%) brightness(0.15)' : 'none'};
   transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 `
 
@@ -1194,7 +1278,6 @@ const SingleProductImage = styled.div<{
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   transition: box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   filter: ${(props) =>
     props.$isSelected ? 'grayscale(100%) brightness(0.15)' : 'none'};
@@ -1231,6 +1314,44 @@ const SingleProductFilterOverlay = styled.div<{
     `
     bottom: 0;
   `}
+`
+
+// 전체 코디 카드용 상단 호버 오버레이 (카드 상단 50% 전체에 흑백 필터 적용)
+const CardUpperHoverOverlay = styled.div<{
+  $isVisible?: boolean
+}>`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 50%;
+  background: rgba(0, 0, 0, 0.7);
+  opacity: ${(props) => (props.$isVisible ? 1 : 0)};
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  z-index: 15; /* 이미지 위에, 버튼 아래에 위치 */
+  backdrop-filter: grayscale(100%) brightness(0.3);
+  -webkit-backdrop-filter: grayscale(100%) brightness(0.3);
+`
+
+// 전체 코디 카드용 하단 호버 오버레이 (카드 하단 50% 전체에 흑백 필터 적용)
+const CardLowerHoverOverlay = styled.div<{
+  $isVisible?: boolean
+}>`
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 50%;
+  background: rgba(0, 0, 0, 0.7);
+  opacity: ${(props) => (props.$isVisible ? 1 : 0)};
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  z-index: 15; /* 이미지 위에, 버튼 아래에 위치 */
+  backdrop-filter: grayscale(100%) brightness(0.3);
+  -webkit-backdrop-filter: grayscale(100%) brightness(0.3);
 `
 
 const EmptyState = styled.div`
@@ -1431,8 +1552,8 @@ const PageInfo = styled.div`
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   backdrop-filter: blur(10px);
   z-index: 1000;
-  opacity: 0; /* 기본적으로 숨김 */
-  visibility: hidden;
+  opacity: 1; /* 항상 표시되도록 변경 */
+  visibility: visible;
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
   pointer-events: none; /* 클릭 이벤트 차단 */
 
@@ -1662,16 +1783,9 @@ const DetailButton = styled.button`
 // React.memo로 최적화된 UpperHalf 컴포넌트
 const MemoizedUpperHalf = memo<{
   $imageUrl?: string
-  $isGrayscale?: boolean
   $isSelected?: boolean
-}>(({ $imageUrl, $isGrayscale, $isSelected }) => {
-  return (
-    <UpperHalf
-      $imageUrl={$imageUrl}
-      $isGrayscale={$isGrayscale}
-      $isSelected={$isSelected}
-    />
-  )
+}>(({ $imageUrl, $isSelected }) => {
+  return <UpperHalf $imageUrl={$imageUrl} $isSelected={$isSelected} />
 })
 
 MemoizedUpperHalf.displayName = 'MemoizedUpperHalf'
@@ -1679,16 +1793,9 @@ MemoizedUpperHalf.displayName = 'MemoizedUpperHalf'
 // React.memo로 최적화된 LowerHalf 컴포넌트
 const MemoizedLowerHalf = memo<{
   $imageUrl?: string
-  $isGrayscale?: boolean
   $isSelected?: boolean
-}>(({ $imageUrl, $isGrayscale, $isSelected }) => {
-  return (
-    <LowerHalf
-      $imageUrl={$imageUrl}
-      $isGrayscale={$isGrayscale}
-      $isSelected={$isSelected}
-    />
-  )
+}>(({ $imageUrl, $isSelected }) => {
+  return <LowerHalf $imageUrl={$imageUrl} $isSelected={$isSelected} />
 })
 
 MemoizedLowerHalf.displayName = 'MemoizedLowerHalf'
