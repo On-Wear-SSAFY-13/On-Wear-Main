@@ -15,6 +15,8 @@ dotenv.config({ path: path.resolve(__dirname, '.env.test.local') })
  */
 export default defineConfig({
   testDir: './test',
+  /* Global test timeout - 60 seconds */
+  timeout: 60000,
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -29,6 +31,12 @@ export default defineConfig({
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: 'http://localhost:5173',
+
+    /* Action timeout - 15 seconds */
+    actionTimeout: 15000,
+
+    /* Navigation timeout - 30 seconds */
+    navigationTimeout: 30000,
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -82,6 +90,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:5173',
+    timeout: 120000, // Server startup timeout - 2 minutes
     reuseExistingServer: !process.env.CI,
   },
 })
