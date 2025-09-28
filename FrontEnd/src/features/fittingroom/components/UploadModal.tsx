@@ -1,4 +1,5 @@
 import styled from '@emotion/styled'
+import { FolderUp } from 'lucide-react'
 
 interface UploadModalProps {
   showUploadModal: boolean
@@ -41,7 +42,14 @@ const UploadModal = ({
             id="fileInput"
           />
           <UploadLabel htmlFor="fileInput">
-            <UploadIcon>📁</UploadIcon>
+            <FolderUp
+              style={{
+                width: '70px',
+                height: '70px',
+                color: 'currentColor',
+                strokeWidth: 1.5,
+              }}
+            />
             <UploadText>
               {isDragOver
                 ? '파일을 여기에 놓으세요'
@@ -136,11 +144,6 @@ const FileInput = styled.input`
 const UploadLabel = styled.label`
   display: block;
   cursor: pointer;
-`
-
-const UploadIcon = styled.div`
-  font-size: 48px;
-  margin-bottom: 16px;
 `
 
 const UploadText = styled.div`
