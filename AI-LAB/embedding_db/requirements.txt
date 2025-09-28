@@ -1,0 +1,14 @@
+Pillow
+tqdm
+pymongo
+fashion-clip
+scikit-learn
+pandas
+sentencepiece
+redis
+chromadb
+umap-learn
+koreanize-matplotlib
+python-multipart
+fastapi
+uvicorn
