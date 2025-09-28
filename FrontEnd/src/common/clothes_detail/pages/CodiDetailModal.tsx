@@ -119,8 +119,8 @@ export default function CodiDetailModal({
       console.error('사용자 액션 전송 중 오류 발생:', error)
     }
 
-    // 찜한 상품이 5개 이상이면 서버에 저장
-    if (updatedLogs.length >= 5) {
+    // 찜한 상품이 1개 이상이면 서버에 저장
+    if (updatedLogs.length >= 1) {
       try {
         await sendUserMetrics(updatedLogs)
         // 저장 후 세션 스토리지 비우기

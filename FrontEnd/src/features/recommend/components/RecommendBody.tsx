@@ -211,10 +211,10 @@ export default function RecommendBody() {
 
     sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
 
-    if (updatedLogs.length >= 5) {
+    if (updatedLogs.length >= 1) {
       try {
         await sendUserMetrics(updatedLogs)
-        console.log('찜 목록이 5개가 되어 서버로 전송되었습니다.')
+        console.log('찜 목록이 1개가 되어 서버로 전송되었습니다.')
         sessionStorage.removeItem('user_actions')
       } catch (error) {
         console.error('서버 저장 중 오류 발생:', error)
@@ -241,28 +241,28 @@ export default function RecommendBody() {
         setIsModalOpen(true)
 
         // // 상품 조회 로그 저장
-        // const existingLogs: UserActionLog[] = JSON.parse(
-        //   sessionStorage.getItem('user_actions') || '[]',
-        // )
-        // const newLog: UserActionLog = {
-        //   userId: member?.memberId || 0,
-        //   timestamp: new Date().toISOString(),
-        //   actionType: 'goDetail',
-        //   productId,
-        //   searchTerm: null,
-        // }
-        // const updatedLogs = [...existingLogs, newLog]
-        // sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
+        const existingLogs: UserActionLog[] = JSON.parse(
+          sessionStorage.getItem('user_actions') || '[]',
+        )
+        const newLog: UserActionLog = {
+          userId: member?.memberId || 0,
+          timestamp: new Date().toISOString(),
+          actionType: 'goDetail',
+          productId,
+          searchTerm: null,
+        }
+        const updatedLogs = [...existingLogs, newLog]
+        sessionStorage.setItem('user_actions', JSON.stringify(updatedLogs))
 
-        // if (updatedLogs.length >= 5) {
-        //   try {
-        //     await sendUserMetrics(updatedLogs)
-        //     console.log('사용자 행동 로그가 5개가 되어 서버로 전송되었습니다.')
-        //     sessionStorage.removeItem('user_actions')
-        //   } catch (error) {
-        //     console.error('서버 저장 중 오류 발생:', error)
-        //   }
-        // }
+        if (updatedLogs.length >= 1) {
+          try {
+            await sendUserMetrics(updatedLogs)
+            console.log('사용자 행동 로그가 1개가 되어 서버로 전송되었습니다.')
+            sessionStorage.removeItem('user_actions')
+          } catch (error) {
+            console.error('서버 저장 중 오류 발생:', error)
+          }
+        }
         return
       }
     } catch (err) {
@@ -355,6 +355,9 @@ export default function RecommendBody() {
           <div css={dividerContainerStyle}>
             <div css={dividerStyle} />
             <p css={textTitleStyle}>{member?.memberName}님의 취향은?</p>
+            <p css={textSubTitleStyle}>
+              관심 있는 상품을 찜하고, 취향에 맞는 추천을 받아보세요!
+            </p>
           </div>
           <div css={styleTagsContainerStyle}>
             {styleTagsList.map((tag, index) => (
@@ -639,6 +642,15 @@ const textTitleStyle = css`
   color: #ffffff;
   letter-spacing: -1px;
   margin: 0;
+`
+
+const textSubTitleStyle = css`
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: -1px;
+  margin-top: 10px;
+  margin-bottom: -20px;
 `
 
 const bgTextContainerStyle = css`
