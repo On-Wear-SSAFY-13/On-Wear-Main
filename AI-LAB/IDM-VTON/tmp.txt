@@ -1,0 +1,24 @@
+# 기본 의존성
+accelerate==0.26.1
+av
+basicsr
+bitsandbytes
+boto3
+cloudpickle
+config==0.5.1
+diffusers==0.25.0
+einops==0.7.0
+fastapi
+fvcore
+huggingface_hub==0.25.0
+matplotlib==3.7.4
+numpy
+omegaconf
+pillow-avif-plugin
+protobuf
+pycocotools
+sympy
+tqdm==4.64.1
+transformers==4.36.2
+uvicorn
+gunicorn 

@@ -1,0 +1,12 @@
+Requirement already satisfied: pydantic in /usr/local/lib/python3.10/dist-packages (2.10.6)
+Requirement already satisfied: annotated-types>=0.6.0 in /usr/local/lib/python3.10/dist-packages (from pydantic) (0.7.0)
+Collecting pydantic-core==2.27.2 (from pydantic)
+  Using cached pydantic_core-2.27.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (6.6 kB)
+Requirement already satisfied: typing-extensions>=4.12.2 in /usr/local/lib/python3.10/dist-packages (from pydantic) (4.15.0)
+Using cached pydantic_core-2.27.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (2.0 MB)
+Installing collected packages: pydantic-core
+  Attempting uninstall: pydantic-core
+    Found existing installation: pydantic_core 2.23.1
+    Uninstalling pydantic_core-2.23.1:
+      Successfully uninstalled pydantic_core-2.23.1
+Successfully installed pydantic-core-2.27.2
