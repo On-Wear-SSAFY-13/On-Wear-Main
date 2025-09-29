@@ -1,0 +1,193 @@
+pipeline {
+    agent any
+
+    parameters {
+        string(name: 'BRANCH_NAME', defaultValue: 'develop', description: 'Branch to build')
+        choice(name: 'ENDPOINT', choices: ['frontend', 'backend', 'data', 'nginx'], description: 'Service endpoint')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout([
+                    $class: 'GitSCM',
+                    branches: [[name: "*/${params.BRANCH_NAME}"]],
+                    userRemoteConfigs: [[
+                        credentialsId: 'main-repo-auth',
+                        url: 'https://lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git'
+                    ]]
+                ])
+            }
+        }
+
+
+        stage('Prepare Env (Frontend)') {
+            when { expression { params.ENDPOINT == 'frontend' } }
+            steps {
+                dir('FrontEnd') {
+                    withCredentials([file(credentialsId: 'frontend-env-file', variable: 'FRONT_ENV')]) {
+                        sh '''
+                        echo "[DEBUG] Injecting .env file for frontend"
+                        rm -f .env
+                        chmod u+w .
+                        chown -R $(id -u):$(id -g) .
+                        cp "$FRONT_ENV" .env
+                        chmod 600 .env
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Prepare Env (Backend)') {
+            when { expression { params.ENDPOINT == 'backend' } }
+            steps {
+                dir('BackEnd') {
+                    withCredentials([file(credentialsId: 'backend-env-file', variable: 'BACK_ENV')]) {
+                        sh '''
+                        echo "[DEBUG] Injecting .env file for backend"
+                        rm -f .env
+                        chmod u+w .
+                        chown -R $(id -u):$(id -g) .
+                        cp "$BACK_ENV" .env
+                        chmod 600 .env
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Prepare Env (Data)') {
+            when { expression { params.ENDPOINT == 'data' } }
+            steps {
+                dir('Data') {
+                    withCredentials([file(credentialsId: 'data-env-file', variable: 'DATA_ENV')]) {
+                        sh '''
+                        echo "[DEBUG] Injecting .env file for data"
+                        rm -f .env
+                        chmod u+w .
+                        chown -R $(id -u):$(id -g) .
+                        cp "$DATA_ENV" .env
+                        chmod 600 .env
+                        '''
+                    }
+                }
+            }
+        }
+
+
+        stage('Update Subtree') {
+            steps {
+                script {
+                    if (params.ENDPOINT == 'frontend') {
+                        withCredentials([usernamePassword(credentialsId: 'front-repo-auth',
+                                                          usernameVariable: 'FRONT_USER',
+                                                          passwordVariable: 'FRONT_PASS')]) {
+                            sh """
+                                git checkout -B ${params.BRANCH_NAME} origin/${params.BRANCH_NAME}
+                                git config user.name "이재훈"
+                                git config user.email "dlwogns6818@lab.ssafy.com"
+
+                                git subtree pull --prefix=FrontEnd https://$FRONT_USER:$FRONT_PASS@lab.ssafy.com/specialized-pjt-e202/frontend.git ${params.BRANCH_NAME} -m "Update frontend subtree from ${params.BRANCH_NAME}"
+                            """
+                        }
+                    } else if (params.ENDPOINT == 'backend') {
+                        withCredentials([usernamePassword(credentialsId: 'back-repo-auth',
+                                                          usernameVariable: 'BACK_USER',
+                                                          passwordVariable: 'BACK_PASS')]) {
+                            sh """
+                                git checkout -B ${params.BRANCH_NAME} origin/${params.BRANCH_NAME}
+                                git config user.name "이재훈"
+                                git config user.email "dlwogns6818@lab.ssafy.com"
+
+                                git subtree pull --prefix=BackEnd https://$BACK_USER:$BACK_PASS@lab.ssafy.com/specialized-pjt-e202/backend.git ${params.BRANCH_NAME} -m "Update backend subtree from ${params.BRANCH_NAME}"
+                            """
+                        }
+                    } else if (params.ENDPOINT == 'data') {
+                        withCredentials([usernamePassword(credentialsId: 'data-repo-auth',
+                                                          usernameVariable: 'DATA_USER',
+                                                          passwordVariable: 'DATA_PASS')]) {
+                            sh """
+                                git checkout -B ${params.BRANCH_NAME} origin/${params.BRANCH_NAME}
+                                git config user.name "이재훈"
+                                git config user.email "dlwogns6818@lab.ssafy.com"
+
+                                git subtree pull --prefix=Data https://$DATA_USER:$DATA_PASS@lab.ssafy.com/specialized-pjt-e202/data.git ${params.BRANCH_NAME} -m "Update data subtree from ${params.BRANCH_NAME}"
+                            """
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'main-repo-auth',
+                                                usernameVariable: 'MAIN_USER',
+                                                passwordVariable: 'MAIN_PASS')]) {
+                    sh """
+                        git checkout ${params.BRANCH_NAME} || git checkout -b ${params.BRANCH_NAME}
+                        git pull https://$MAIN_USER:$MAIN_PASS@lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git ${params.BRANCH_NAME}
+                        git push https://$MAIN_USER:$MAIN_PASS@lab.ssafy.com/s13-bigdata-recom-sub1/S13P21E202.git ${params.BRANCH_NAME}
+                    """
+                }
+            }
+        }
+
+
+        stage('Deploy') {
+            steps {
+                script {
+                if (params.ENDPOINT == 'frontend') {
+                    sh """
+                    docker compose -f docker-compose.yml build frontend
+                    docker compose -f docker-compose.yml up -d frontend
+                    docker compose -f docker-compose.yml up -d test-app
+                    """
+                } else if (params.ENDPOINT == 'backend') {
+                    sh "docker compose -f docker-compose.yml up -d --build backend"
+                } else if (params.ENDPOINT == 'data') {
+                    sh "docker compose -f docker-compose.yml up -d --build fastapi"
+                } else {
+                    sh "docker compose -f docker-compose.yml up -d --build"
+                }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            script {
+                withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                    mattermostSend(
+                        color: 'good',
+                        message: ":white_check_mark: **메인 파이프라인 성공**\n" +
+                                 "*Job*: `${env.JOB_NAME}`\n" +
+                                 "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n" +
+                                 "*Branch*: `${params.BRANCH_NAME}` / *Endpoint*: `${params.ENDPOINT}`",
+                        endpoint: MM_WEBHOOK
+                    )
+                }
+            }
+        }
+        failure {
+            script {
+                def errorMsg = env.ERROR_LOG ?: "로그 캡처 실패"
+                def logLink = "${env.BUILD_URL}consoleFull"
+
+                withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                    mattermostSend(
+                        color: 'danger',
+                        message: ":x: **메인 파이프라인 실패**\n" +
+                                 "*Job*: `${env.JOB_NAME}`\n" +
+                                 "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n\n" +
+                                 "```" + errorMsg + "```\n" +
+                                 ":page_facing_up: [전체 로그 보기](${logLink})",
+                        endpoint: MM_WEBHOOK
+                    )
+                }
+            }
+        }
+    }
+}

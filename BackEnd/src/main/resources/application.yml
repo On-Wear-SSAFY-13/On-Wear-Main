@@ -1,0 +1,75 @@
+spring:
+  application:
+    name: onwear
+  profiles:
+    active: local
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  data:
+    mongodb:
+      uri: ${MONGO_URI}
+      database: ${MONGO_DB_NAME}
+    redis:
+      host: ${REDIS_HOST}
+      port: 6379
+      password: ${REDIS_PASSWORD}
+
+  cloud:
+    aws:
+      credentials:
+        access-key: ${S3_KEY_ID}
+        secret-key: ${S3_SECRET_ACCESS_KEY}
+      region:
+        static: ${S3_REGION}
+      s3:
+        bucket: ${S3_BUCKET_NAME}
+      stack:
+        auto: false
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope:
+              - email
+              - profile
+            redirect-uri: "${BASE_URL}/login/oauth2/code/google"
+
+server:
+  port: 8080
+
+jwt:
+  secret: ${JWT_SECRET}
+  expire-time:
+    access: 14d
+    refresh: 14d
+
+onwear:
+  oauth2:
+    redirect-url: ${OAUTH2_REDIRECT_URL}
+
+ai:
+  model:
+    server:
+      url: ${VTON_URL}

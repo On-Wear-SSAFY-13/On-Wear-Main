@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*.log
+.env
+crawl/data/*
+venv310/
+venv/ 

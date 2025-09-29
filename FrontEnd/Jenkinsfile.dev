@@ -1,0 +1,147 @@
+pipeline {
+    agent any
+    stages {
+        stage('Build') {
+            when {
+                expression {
+                    (env.gitlabMergeRequestState == "opened" &&
+                     env.gitlabTargetBranch == "develop" &&
+                     (env.gitlabSourceBranch?.startsWith("feature/") || env.gitlabSourceBranch?.startsWith("hotfix/"))) ||
+
+                    (env.gitlabActionType == "PUSH" &&
+                     env.gitlabTargetBranch == "develop" &&
+                     (env.gitlabBranch?.startsWith("feature/") || env.gitlabBranch?.startsWith("hotfix/")))
+                }
+            }
+            steps {
+                echo "테스트 서버 빌드 실행 (소스 브랜치: ${env.gitlabSourceBranch ?: env.gitlabBranch})"
+
+                checkout([$class: 'GitSCM',
+                    branches: [[name: "*/${env.gitlabSourceBranch ?: env.gitlabBranch}"]],
+                    userRemoteConfigs: [[
+                        url: 'https://lab.ssafy.com/specialized-pjt-e202/frontend.git',
+                        credentialsId: 'front-repo-auth'
+                    ]]
+                ])
+
+                script {
+                    try {
+                        sh '''
+                        docker build -t frontend .
+                        docker run --rm frontend
+                        '''
+                    } catch (Exception e) {
+                        env.ERROR_LOG = e.getMessage()
+                        throw e
+                    }
+                }
+            }
+            post {
+                success {
+                    script {
+                        def Author_Email = sh(script: "git show -s --pretty=%ae", returnStdout: true).trim()
+                        def Author_Name = Author_Email.split('@')[0]
+                        def MR_URL = "${env.gitlabSourceRepoHomepage}/-/merge_requests/${env.gitlabMergeRequestIid}"
+
+                        withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                            mattermostSend(
+                                color: 'good',
+                                message: ":white_check_mark: **테스트 서버 빌드 성공**\n" +
+                                         "*Job*: `${env.JOB_NAME}`\n" +
+                                         "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n" +
+                                         "*MR*: [Merge Request](${MR_URL})\n\n" +
+                                         ":rocket: @${Author_Name} 님, 확인해주세요!",
+                                endpoint: MM_WEBHOOK
+                            )
+                        }
+                    }
+                }
+                failure {
+                    script {
+                        def Author_Email = sh(script: "git show -s --pretty=%ae", returnStdout: true).trim()
+                        def Author_Name = Author_Email.split('@')[0]
+
+                        def errorMsg = env.ERROR_LOG ?: "로그 캡처 실패"
+                        def logLink = "${env.BUILD_URL}consoleFull"
+
+                        withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                            mattermostSend(
+                                color: 'danger',
+                                message: ":x: **테스트 서버 빌드 실패**\n" +
+                                         "*Job*: `${env.JOB_NAME}`\n" +
+                                         "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n\n" +
+                                         "```" + errorMsg + "```\n" +
+                                         ":page_facing_up: [전체 로그 보기](${logLink})\n" +
+                                         ":warning: @${Author_Name} 님, 확인이 필요합니다!",
+                                endpoint: MM_WEBHOOK
+                            )
+                        }
+
+                        addGitLabMRComment(comment:
+                            ":x: **Jenkins 테스트 서버 빌드 실패**\n" +
+                            "*Job*: `${env.JOB_NAME}`\n" +
+                            "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n\n" +
+                            "```" + errorMsg + "```\n" +
+                            ":page_facing_up: [전체 로그 보기](${logLink})\n" +
+                            ":bangbang: 원인 확인 후 재시도 부탁드립니다."
+                        )
+                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
+            when {
+                expression {
+                    env.gitlabActionType == "MERGE" &&
+                    env.gitlabTargetBranch == "develop" &&
+                    env.gitlabMergeRequestState == "merged"
+                }
+            }
+            steps {
+                script {
+                    echo "하위 모듈 merge 완료 → 상위 모듈 Job 호출"
+                    // 상위 모듈 Job 실행 (wait: false 로 비동기 실행 가능)
+                    build job: 'main-deploy',
+                    parameters: [string(name: 'BRANCH_NAME', value: 'develop'), string(name: 'ENDPOINT', value: 'frontend')],
+                    wait: false
+                }
+            }
+            post {
+                success {
+                    script {
+                        withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                            mattermostSend(
+                                color: 'good',
+                                message: ":rocket: **상위 모듈 배포 Job 호출 성공**\n" +
+                                        "*Job*: `${env.JOB_NAME}`\n" +
+                                        "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n\n" +
+                                        "상위 저장소 Job에서 실제 배포가 진행됩니다.",
+                                endpoint: MM_WEBHOOK
+                            )
+                        }
+                    }
+                }
+                failure {
+                    script {
+                        def errorMsg = env.ERROR_LOG ?: "로그 캡처 실패"
+                        def logLink = "${env.BUILD_URL}consoleFull"
+
+                        withCredentials([string(credentialsId: 'mattermost-webhook-url', variable: 'MM_WEBHOOK')]) {
+                            mattermostSend(
+                                color: 'danger',
+                                message: ":x: **상위 모듈 Job 호출 실패**\n" +
+                                        "*Job*: `${env.JOB_NAME}`\n" +
+                                        "*Build*: [#${env.BUILD_NUMBER}](${env.BUILD_URL})\n\n" +
+                                        "```" + errorMsg + "```\n" +
+                                        ":page_facing_up: [전체 로그 보기](${logLink})",
+                                endpoint: MM_WEBHOOK
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

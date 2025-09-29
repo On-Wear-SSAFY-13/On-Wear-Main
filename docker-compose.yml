@@ -1,0 +1,94 @@
+services:
+  frontend:
+    build:
+      context: ./FrontEnd
+      dockerfile: Dockerfile
+    command: sh -c "npm run build && cp -r dist/* /app/dist"
+    volumes:
+      - dist-data:/app/dist   # build 결과 저장소
+
+  test-app:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: test_app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - dist-data:/usr/share/nginx/html:ro  # 같은 volume에서 서빙
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    restart: always
+    depends_on:
+      - frontend
+
+  backend:
+    build:
+      context: ./BackEnd
+      dockerfile: Dockerfile
+    env_file:
+      - ./BackEnd/.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  fastapi:
+    build:
+      context: ./Data
+      dockerfile: Dockerfile
+    env_file:
+      - ./Data/.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+        
+  mysql:
+    build:
+      context: ./db
+      dockerfile: Dockerfile-mysql
+    container_name: mysql
+    ports:
+      - "3306:3306"
+    env_file:
+      - ./BackEnd/.env
+    volumes:
+      - /home/ubuntu/data/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root --password=$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    build:
+      context: ./db
+      dockerfile: Dockerfile-redis
+    container_name: redis
+    ports:
+      - "6379:6379"
+    env_file:
+      - ./BackEnd/.env
+    volumes:
+      - /home/ubuntu/data/redis:/data
+    restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: chromadb
+    ports:
+      - "8000:8000"
+    volumes:
+      - /home/ubuntu/data/chroma_data:/data
+    restart: always
+
+volumes:
+  dist-data:
